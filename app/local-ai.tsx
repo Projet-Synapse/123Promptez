@@ -239,7 +239,7 @@ export default function LocalAIStudioScreen() {
             ) : null}
             {pullError ? <Text style={{ fontSize: 11, color: C.error }}>{pullError}</Text> : null}
             <Text style={{ fontSize: 11, color: C.textMuted, lineHeight: 16 }}>
-              ⚠️ Les modèles pèsent plusieurs Go et s'installent sur C:. Vérifiez l'espace libre avant de télécharger.
+              ⚠️ Les modèles pèsent plusieurs Go et s’installent sur C:. Vérifiez l’espace libre avant de télécharger.
             </Text>
           </Card>
 
@@ -255,7 +255,7 @@ export default function LocalAIStudioScreen() {
                 </View>
               ))}
               <Text style={{ fontSize: 11, color: C.textMuted, lineHeight: 16 }}>
-                Ces modèles tournent chez ollama.com (payant à l'usage) et non sur votre PC — votre moteur sans quota est un modèle local ci-dessus.
+                Ces modèles tournent chez ollama.com (payant à l’usage) et non sur votre PC — votre moteur sans quota est un modèle local ci-dessus.
               </Text>
             </Card>
           ) : null}
@@ -287,7 +287,7 @@ export default function LocalAIStudioScreen() {
             </Pressable>
             {pullStatus ? <Text style={{ fontSize: 11, color: C.textSecondary }}>{pullStatus.status}</Text> : null}
             <Text style={{ fontSize: 11, color: C.textMuted, lineHeight: 16 }}>
-              Après création, le modèle apparaît dans la liste ci-dessus — touchez « Discuter » pour l'utiliser.
+              Après création, le modèle apparaît dans la liste ci-dessus — touchez « Discuter » pour l’utiliser.
             </Text>
           </Card>
         </ScrollView>
