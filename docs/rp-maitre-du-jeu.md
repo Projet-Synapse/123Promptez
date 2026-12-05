@@ -1,6 +1,7 @@
 # Simulation : l'appli devient maître du jeu
 
-Document de conception à valider avant tout code. Objectif : des RP qui ne
+Document de conception. Les trois choix ouverts ont été tranchés (voir
+« Décisions »). Objectif : des RP qui ne
 dérivent pas, ne se répètent pas, où le PNJ ne lit pas dans les pensées, et où
 l'on peut réellement gagner ou perdre.
 
@@ -19,25 +20,51 @@ transmis au modèle comme un fait, pas comme une suggestion.
   décisions de fin de tour.
 - `SimulationCharacter` n'a que `description` et `traits` : pas d'état intérieur.
 - Les liens relationnels de la mémoire (`types/simulationMemory.ts`) ont déjà
-  attitude et niveau d'attachement, en texte : on les transformera en jauges.
+  attitude et niveau d'attachement (−10…+10), en texte et affichés dans la
+  Mémoire : les nouvelles jauges (lot 4) sont un état séparé et caché, voir
+  plus bas.
+- `types/simulationSaves.ts` et `SimulationSavesScreen` : points de sauvegarde
+  existants (instantané de `SimulationData` + position dans le fil,
+  `nearestSaveAtOrBefore`). Le lot 4 s'appuie dessus pour la reprise d'une
+  partie perdue.
+- Les fiches de personnages vivent dans `memory.characters`
+  (`SimulationMemoryItem` : âge, physique, personnalité, infos, emplacement).
+  Les champs ajoutés au lot 1 y vont ; `SimulationData.characters` est l'ancien
+  format, toujours lu par le prompt.
 
 ## Lot 1 : règles de narration et fidélité au personnage
 
-Ne dépend ni du modèle ni de nouvelles données. Petite PR.
+Ne dépend ni du modèle ni de nouvelles tables. Petite PR. Doit fonctionner
+aussi bien avec un petit modèle Ollama sur processeur qu'avec une API (xAI).
 
 1. **Règles fixes du narrateur** ajoutées au bloc stable : ne jamais reformuler
    le message de la joueuse ; ne jamais décider des pensées, gestes ou paroles
-   de son persona ; faire agir ou parler au moins un PNJ à chaque tour ; finir
-   sur une ouverture (menace, question, choix).
-2. **Garde-fou « pas la version connue »** : nouveau champ facultatif par PNJ,
-   *Ce que ce personnage n'est PAS* (ex. « pas le Homelander adulte de la
-   série : ni sadique ni calculateur, il se croit le héros »), plus 1 ou 2
-   *répliques modèles*.
-3. **Fiche condensée réinjectée à chaque tour** dans `volatile` : 5 à 8 traits
-   clés par PNJ présent (âge, contradictions, peur, désir), pour que la fiche
-   ne s'efface pas quand l'historique grossit.
-4. **Pas de saut de temps** (`[TEMPS:+…]`) quand la scène est tendue
-   (risque d'être repérée au-dessus d'un seuil, voir lot 3).
+   de son persona (ni écrire une réplique pour lui) ; faire agir ou parler au
+   moins un PNJ à chaque tour ; ne pas répéter une phrase déjà écrite aux tours
+   précédents ; finir sur une ouverture (menace, question, choix). Format :
+   actions en italique (`*…*`), répliques précédées du nom, en alternance
+   courte, dans le format de blocs existant (`<<<narr>>>` / `<<<char:Nom>>>`).
+   Un **court exemple de bonne réponse**, générique, accompagne les règles :
+   un petit modèle imite mieux qu'il n'obéit.
+2. **Garde-fou « version propre à cette fiche »** : champs facultatifs sur la
+   fiche d'un personnage : *Ce que ce personnage n'est PAS* (ex. « pas le
+   Homelander adulte de la série : ni sadique ni calculateur, il se croit le
+   héros »), *Traits clés* (résumé court) et 1 ou 2 *répliques modèles* dans le
+   ton voulu.
+3. **Fiche condensée réinjectée à chaque tour** dans `volatile`, juste avant la
+   réponse : pour chaque PNJ présent (cité dans les derniers messages, 3 au
+   maximum) les traits clés (5 à 8 : âge, contradictions, peur, désir), le
+   « n'est PAS » et les répliques modèles. Sans *Traits clés* saisis, l'appli
+   en tire un extrait court de la fiche. La fiche complète reste dans le bloc
+   stable ; seul le résumé est répété, pour qu'il ne s'efface pas quand
+   l'historique grossit.
+4. **Pas de saut de temps pendant une scène tendue.** Règle dans le prompt et
+   application côté appli : si la scène est tendue, le marqueur `[TEMPS:+…]`
+   est ignoré (retiré, horloge inchangée) et le modèle est prévenu de ne pas en
+   écrire. Tant que la jauge de risque n'existe pas (lot 4), « scène tendue »
+   est estimé par une liste de mots-clés dans les derniers messages (se cacher,
+   fuir, danger, sang, cri…). Au lot 4, la jauge de risque remplace cette
+   heuristique.
 
 ## Lot 2 : anti-répétition et anti-clichés
 
@@ -54,23 +81,32 @@ Ne dépend ni du modèle ni de nouvelles données. Petite PR.
 ## Lot 3 : l'appli décide de ce que le PNJ perçoit
 
 1. **Trois types de contenu dans le message de la joueuse** : paroles, actions,
-   pensées. Convention simple : pensées entre `((double parenthèse))` ou via un
-   bouton dédié dans la zone de saisie. Les pensées sont affichées en gris.
+   pensées. Les pensées se saisissent des **deux façons** (décision) :
+   `((double parenthèses))` dans le message, **et** un bouton « Pensée » dans la
+   zone de saisie (il bascule la saisie en mode pensée : le texte est enveloppé
+   dans `((…))` à l'envoi, de sorte que les deux chemins donnent le même
+   résultat). Un message peut mélanger paroles, actions et pensées. Les pensées
+   sont affichées en gris côté joueuse. Parenthèses non fermées : tout ce qui
+   suit `((` est traité comme une pensée (mieux vaut cacher à tort que fuiter).
 2. **Filtre de perception** avant l'envoi : les pensées sont retirées de
    l'historique transmis au modèle (remplacées par rien). Il est impossible que
-   le PNJ y réponde, puisqu'il ne les reçoit pas.
+   le PNJ y réponde, puisqu'il ne les reçoit pas. Même filtre pour tout ce qui
+   dérive de l'historique et revient dans le prompt : la mise à jour
+   automatique de la Mémoire, les résumés et les sauvegardes lues par le modèle,
+   sinon les pensées fuiteraient par là.
 3. **Jet de discrétion** pour les actions risquées (se cacher, bouger, fuir,
    mentir) : l'appli tire un dé, applique des modificateurs (super-sens du PNJ,
    bruit, distance) et injecte le résultat dans `volatile` :
    « Homelander N'A PAS repéré Kyani. Il a entendu un bruit vers la porte. »
-   Le modèle doit raconter ce résultat, réussite comme échec.
+   Le modèle doit raconter ce résultat, réussite comme échec. Le résultat chiffré
+   n'est pas montré à la joueuse (voir jauges cachées, lot 4).
 4. Détection des actions risquées : d'abord par mots-clés + bouton « action
    risquée » ; plus tard par un petit appel de classement si le modèle est
    rapide.
 
-## Lot 4 : jauges, état intérieur et vraies fins
+## Lot 4 : jauges, état intérieur, vraies fins et reprise
 
-1. **État intérieur par PNJ**, caché par défaut (visible dans la fiche) :
+1. **État intérieur par PNJ**, **caché** (jamais affiché pendant la partie) :
    humeur, ce qu'il veut maintenant, deux pulsions contraires
    (ex. « être aimé » contre « peur d'être démasqué »). Le modèle propose une
    mise à jour en fin de réponse (marqueur invisible), l'appli la borne et
@@ -79,13 +115,41 @@ Ne dépend ni du modèle ni de nouvelles données. Petite PR.
    confiance, attachement. Elles bougent selon les actions et les jets, et
    peuvent tomber à zéro : le PNJ se désintéresse, part, ne revient pas.
    L'appli injecte « Il est indifférent à Kyani » et le modèle doit s'y tenir.
-3. **Jauge de risque** (être repérée) pour les scénarios de fuite/horreur.
-4. **Fins décidées par l'appli** : conditions écrites dans les objectifs et
+3. **Jauge de risque** (être repérée) pour les scénarios de fuite/horreur ;
+   elle remplace l'heuristique de « scène tendue » du lot 1.
+4. **Jauges cachées, comme dans un roman** (décision) : aucune jauge, barre ni
+   chiffre n'est affichée pendant la partie. La joueuse ne la perçoit que par la
+   narration : l'appli traduit les paliers en indices que le modèle doit
+   raconter (risque élevé : « il est tout près, il hésite à tourner la tête » ;
+   intérêt qui chute : réponses plus courtes, regard ailleurs). Les valeurs
+   sont stockées dans l'état de la partie (donc dans les sauvegardes). Le niveau
+   d'attachement −10…+10 de la Mémoire, qui est lui visible, reste un résumé
+   descriptif ; en mode maître du jeu il est masqué pour ne pas dévoiler la
+   jauge cachée (à confirmer au moment du lot).
+5. **Fins décidées par l'appli** : conditions écrites dans les objectifs et
    traduites en règles simples (risque à 100 = PERDU ; sortie atteinte sans
-   repérage = GAGNÉ ; relation à 0 = le PNJ quitte l'histoire). À la fin, la
-   partie est verrouillée : on peut recommencer ou revenir à une sauvegarde,
-   pas continuer comme si de rien n'était. `[FIN:…]` du modèle devient une
-   simple proposition que l'appli confirme ou ignore.
+   repérage = GAGNÉ ; relation à 0 = le PNJ quitte l'histoire). `[FIN:…]` du
+   modèle devient une simple proposition que l'appli confirme ou ignore. À la
+   fin, la partie est **verrouillée** : on ne peut plus écrire, régénérer,
+   modifier ni supprimer un message pour contourner le résultat (pas
+   d'annulation libre).
+6. **Reprise depuis une sauvegarde** (décision) : la seule issue, hors
+   recommencer, est de reprendre depuis un point de sauvegarde. Sur
+   `types/simulationSaves.ts` (déjà là : instantané de l'état + position dans le
+   fil) :
+   - l'écran de fin propose « Reprendre depuis une sauvegarde » (liste des
+     points, le plus récent d'abord, via `nearestSaveAtOrBefore`) et
+     « Recommencer » ;
+   - l'appli crée des **sauvegardes automatiques** (début de partie, puis
+     toutes les N répliques et avant une action risquée, anneau de
+     sauvegardes auto limité pour ne pas saturer `SIMULATION_SAVES_MAX`), pour
+     qu'il y ait toujours un point de reprise raisonnable ; les sauvegardes
+     manuelles restent possibles ;
+   - la reprise restaure l'état complet, jauges et état intérieur compris, et
+     supprime les messages postérieurs ; les dés ne rejouent pas à
+     l'identique (nouveau tirage), le hasard n'est donc pas « rembobinable » ;
+   - la partie perdue et sa fin ne sont pas effacées de l'historique des
+     parties tant que la joueuse n'a pas repris.
 
 ## Lot 5 (facultatif) : courte réflexion cachée
 
@@ -98,9 +162,22 @@ sans carte graphique : désactivé par défaut, conseillé avec une API.
 Lot 1, puis 2, puis 3, puis 4. Chaque lot est une PR testable seule. Les lots
 1 et 2 améliorent tous les modèles ; les lots 3 et 4 donnent les enjeux réels.
 
-## Questions à trancher
+## Décisions
 
-- Convention pour les pensées : `((…))`, un bouton, ou les deux ?
-- Une partie terminée : verrouillée définitivement, ou « rejouer depuis la
-  dernière sauvegarde » autorisé ?
-- Les jauges : visibles par la joueuse (façon jeu) ou cachées (façon roman) ?
+Tranchées par Marianne le 5 décembre 2026.
+
+- **Pensées du protagoniste** : les deux, `((double parenthèses))` dans le
+  message **et** un bouton dans la zone de saisie (lot 3).
+- **Partie perdue** : on peut la reprendre depuis une sauvegarde. Pas
+  d'annulation libre : la partie est verrouillée et seule la reprise depuis un
+  point de sauvegarde (ou recommencer) est possible (lot 4).
+- **Jauges** (intérêt, confiance, risque…) : cachées, comme dans un roman.
+  Rien n'est affiché pendant la partie ; la narration porte les indices
+  (lots 3 et 4).
+
+## Points encore ouverts (propositions, non décidées)
+
+- Afficher à la fin d'une partie un court bilan de ce qui a fait basculer la
+  partie (sans les chiffres) ?
+- Compter les reprises depuis une sauvegarde et l'indiquer à la fin
+  (« GAGNÉ après 2 reprises ») ?
