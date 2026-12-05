@@ -10,6 +10,7 @@
 import { buildSimulationPromptInjection, type SimulationData, type SceneState } from '@/types/simulation';
 import { formatClockFr, defaultClock, normalizeClock } from '@/types/simulationClock';
 import { buildKnowledgePromptBlock } from '@/types/simulationKnowledge';
+import { buildCharacterGuardBlock, isTenseScene, TENSE_SCENE_RULE } from '@/services/roleplayNarration';
 
 export interface RoleplayTurn {
   stable: string;
@@ -50,12 +51,28 @@ export function buildRoleplayTurn(
     langInjection?: string;
     /** Injections propres à ce tour : mode de réponse, automatisations… */
     turnInjections?: string[];
+    /**
+     * Derniers messages de la partie (texte brut, le plus ancien d'abord), y
+     * compris celui de la joueuse pour ce tour. Sert à savoir quels PNJ sont
+     * présents et si la scène est tendue.
+     */
+    recentTexts?: string[];
   },
 ): RoleplayTurn {
   const { stable, scene } = buildSimulationPromptInjection(sim, { maxBotChars: opts.maxBotChars, split: true });
   const kb = buildKnowledgePromptBlock(opts.knowledgeFolders ?? [], sim.world?.knowledgeFolderIds ?? []);
+  const recent = opts.recentTexts ?? [];
+  // Le rappel de narration et la fiche condensée des PNJ présents viennent EN
+  // DERNIER : c'est ce que le modèle lit juste avant de répondre.
+  const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent);
+  const tense = isTenseScene(recent) ? TENSE_SCENE_RULE : '';
   return {
     stable: `${opts.langInjection ?? ''}${stable}${kb ? `\n\n${kb}` : ''}`,
-    volatile: [buildWorldStateBlock(sim, scene), ...(opts.turnInjections ?? []).map((s) => s.trim())].filter(Boolean).join('\n\n'),
+    volatile: [
+      buildWorldStateBlock(sim, scene),
+      ...(opts.turnInjections ?? []).map((s) => s.trim()),
+      guard,
+      tense,
+    ].filter(Boolean).join('\n\n'),
   };
 }

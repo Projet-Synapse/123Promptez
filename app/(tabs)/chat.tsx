@@ -51,6 +51,7 @@ import { SimulationNeedsScreen } from '@/components/feature/SimulationNeedsScree
 import { listKnowledgeFolderOptions } from '@/types/simulationKnowledge';
 import { decideAutoMemoryPass } from '@/types/simulationMemory';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
+import { isTenseScene } from '@/services/roleplayNarration';
 import { parseDilemma, DILEMMA_PREFIX } from '@/types/simulationDilemma';
 import { parseEnding } from '@/types/simulationEnding';
 import { generateContinuationSummary ,
@@ -1431,6 +1432,7 @@ export default function ChatScreen() {
             knowledgeFolders: (activeWorkspace.database?.folders ?? []) as any,
             langInjection: systemInjection ?? '',
             turnInjections: [modeInjection, ...autoInjections],
+            recentTexts: [...history.map((h) => h.content), msg],
           })
         : null;
       await sendChatMessage(
@@ -1606,7 +1608,9 @@ export default function ChatScreen() {
         if (tm) {
           finalContent = tm.rest;
           const before = clockOverrideRef.current ?? simData.world.clock ?? defaultClock();
-          const after = tm.absolute ?? (tm.minutes ? advanceClock(before, tm.minutes) : before);
+          // Scène tendue : pas de saut de temps (le marqueur est retiré, l'horloge ne bouge pas).
+          const tenseNoJump = isTenseScene([...history.map((h) => h.content), msg, finalContent]);
+          const after = tenseNoJump ? before : (tm.absolute ?? (tm.minutes ? advanceClock(before, tm.minutes) : before));
           if (after !== before) {
             clockOverrideRef.current = after;
             let nextFcClock = simData.featureContent;

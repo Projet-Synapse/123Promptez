@@ -48,6 +48,9 @@ type EditPatch = {
   physique?: string;
   personality?: string;
   extraInfo?: string;
+  coreTraits?: string;
+  notThis?: string;
+  sampleLines?: string;
   location?: string;
   participants?: string;
   time?: string;
@@ -521,7 +524,7 @@ function ItemCard({
                   value={String(it[f.key] ?? '')}
                   multiline={f.multiline}
                   numeric={f.key === 'age'}
-                  placeholder={f.key === 'age' ? 'ex. 24' : undefined}
+                  placeholder={f.key === 'age' ? 'ex. 24' : f.placeholder}
                   onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
                   C={C}
                 />
