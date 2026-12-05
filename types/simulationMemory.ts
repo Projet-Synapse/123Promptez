@@ -64,15 +64,36 @@ export const MEMORY_LINK_SUBSECTION_META: Record<
 
 /** Champs fiche Personnage (remplacent les bulles catégories). */
 export const MEMORY_CHARACTER_FICHE_FIELDS: {
-  key: 'age' | 'physique' | 'personality' | 'extraInfo' | 'location';
+  key: 'age' | 'physique' | 'personality' | 'extraInfo' | 'location' | 'coreTraits' | 'notThis' | 'sampleLines';
   label: string;
   multiline?: boolean;
+  placeholder?: string;
 }[] = [
   { key: 'age', label: 'Âge' },
   { key: 'physique', label: 'Description physique', multiline: true },
   { key: 'personality', label: 'Personnalité', multiline: true },
   { key: 'extraInfo', label: 'Informations complémentaires', multiline: true },
   { key: 'location', label: 'Emplacement' },
+  // Garde-fou « version propre à cette fiche » (facultatifs) : rappelés au
+  // narrateur à chaque tour tant que le personnage est dans la scène.
+  {
+    key: 'coreTraits',
+    label: 'Traits clés (résumé court, rappelé à chaque tour)',
+    multiline: true,
+    placeholder: '5 à 8 traits : âge, contradictions, peur, désir… Vide = extrait de la personnalité.',
+  },
+  {
+    key: 'notThis',
+    label: 'Ce que ce personnage n’est PAS',
+    multiline: true,
+    placeholder: 'ex. Pas le Homelander adulte de la série : ni sadique ni calculateur, il se croit le héros.',
+  },
+  {
+    key: 'sampleLines',
+    label: 'Répliques modèles (1 ou 2, une par ligne)',
+    multiline: true,
+    placeholder: 'ex. Je ne voulais pas que ça arrive… Il y a quelqu’un ? Dites quelque chose, s’il vous plaît.',
+  },
 ];
 
 /** Champs fiche Évènement marquant (Description = summary). */
@@ -203,6 +224,11 @@ export interface SimulationMemoryItem {
   physique?: string;
   personality?: string;
   extraInfo?: string;
+  /** Personnages — garde-fou (facultatifs, saisis par l'utilisatrice, jamais écrasés par la MAJ auto) :
+   *  résumé court rappelé à chaque tour, « ce que ce personnage n'est PAS », répliques modèles (1 par ligne). */
+  coreTraits?: string;
+  notThis?: string;
+  sampleLines?: string;
   /** Emplacement (personnage ou évènement) */
   location?: string;
   /** Évènements / accords : participants */
@@ -346,6 +372,9 @@ export function emptyMemoryItem(
     physique: optStr(partial?.physique),
     personality: optStr(partial?.personality),
     extraInfo: optStr(partial?.extraInfo),
+    coreTraits: optStr(partial?.coreTraits),
+    notThis: optStr(partial?.notThis),
+    sampleLines: optStr(partial?.sampleLines),
     location: optStr(partial?.location),
     participants: optStr(partial?.participants),
     time: optStr(partial?.time),
@@ -446,6 +475,9 @@ function normalizeItemList(raw: any): SimulationMemoryItem[] {
       physique: r.physique ?? r.physicalDescription ?? r.descriptionPhysique,
       personality: r.personality ?? r.personnalite,
       extraInfo: r.extraInfo ?? r.infosComplementaires ?? r.notes,
+      coreTraits: r.coreTraits,
+      notThis: r.notThis,
+      sampleLines: r.sampleLines,
       location: r.location ?? r.emplacement ?? r.place,
       participants: r.participants,
       time: r.time ?? r.temps ?? r.when,

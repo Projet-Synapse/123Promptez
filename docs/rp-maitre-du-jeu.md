@@ -66,6 +66,13 @@ aussi bien avec un petit modèle Ollama sur processeur qu'avec une API (xAI).
    fuir, danger, sang, cri…). Au lot 4, la jauge de risque remplace cette
    heuristique.
 
+**Livré (lot 1).** `services/roleplayNarration.ts` (règles, exemple, fiche
+condensée, scène tendue) ; champs de fiche *Traits clés*, *Ce que ce personnage
+n'est PAS* et *Répliques modèles* dans Mémoire › Personnages ; tests dans
+`tests/` (`pnpm test`, lancé par la CI). Limites connues : la règle « ne répète
+aucune phrase » n'est qu'une consigne (le détecteur côté appli arrive au
+lot 2) ; la détection de scène tendue est une heuristique par mots-clés.
+
 ## Lot 2 : anti-répétition et anti-clichés
 
 1. **Liste noire de clichés**, modifiable dans Réglages (pré-remplie :

@@ -11,6 +11,7 @@
   "scripts": {
     "prepare": "husky",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
@@ -241,7 +242,8 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.4.1",
     "react-dev-inspector": "^2.0.1",
-    "typescript": "~5.8.3"
+    "typescript": "~5.8.3",
+    "vitest": "^3.2.7"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [

@@ -835,6 +835,9 @@ export function applyManualMemoryEdit(
     physique?: string;
     personality?: string;
     extraInfo?: string;
+    coreTraits?: string;
+    notThis?: string;
+    sampleLines?: string;
     location?: string;
     participants?: string;
     time?: string;
@@ -881,6 +884,9 @@ export function applyManualMemoryEdit(
       physique: pick('physique', it.physique),
       personality: pick('personality', it.personality),
       extraInfo: pick('extraInfo', it.extraInfo),
+      coreTraits: pick('coreTraits', it.coreTraits),
+      notThis: pick('notThis', it.notThis),
+      sampleLines: pick('sampleLines', it.sampleLines),
       location: pick('location', it.location),
       participants: pick('participants', it.participants),
       time: pick('time', it.time),

@@ -85,7 +85,7 @@ export function advanceClock(clock: string | undefined, minutes: number): string
 export const CLOCK_MARKER_RULE = [
   '### TEMPS IN-GAME',
   'Tiens compte du moment (jour/nuit, horaires, délais, fatigue, ouverture des lieux…).',
-  'Si ta réponse fait passer du temps de façon notable (ex. le persona dort jusqu’au lendemain, voyage, ellipse), commence ta réponse par UNE ligne seule au format [TEMPS:+Xh] / [TEMPS:+Xh30] / [TEMPS:+Nj] / [TEMPS:+Nmin] (durée écoulée AVANT la scène que tu racontes), ou [TEMPS:=AAAA-MM-JJ HH:MM] pour une date précise. Pour de petits passages (quelques minutes), tu peux mettre [TEMPS:+Nmin]. N’écris jamais la date toi-même en tête : l’application l’affiche.',
+  'Si ta réponse fait passer du temps de façon notable (ex. le persona dort jusqu’au lendemain, voyage, ellipse), commence ta réponse par UNE ligne seule au format [TEMPS:+Xh] / [TEMPS:+Xh30] / [TEMPS:+Nj] / [TEMPS:+Nmin] (durée écoulée AVANT la scène que tu racontes), ou [TEMPS:=AAAA-MM-JJ HH:MM] pour une date précise. Pour de petits passages (quelques minutes), tu peux mettre [TEMPS:+Nmin]. JAMAIS pendant une scène tendue (danger, fuite, cachette, combat, confrontation) : le temps y reste continu, sans ellipse. N’écris jamais la date toi-même en tête : l’application l’affiche.',
 ].join('\n');
 
 export function clockPromptBlock(clock?: string): string {
