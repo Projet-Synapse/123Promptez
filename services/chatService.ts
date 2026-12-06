@@ -8,6 +8,7 @@ import { getSupabaseClient } from '@/template';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { buildCapabilitiesPrompt, buildWorkspaceContextPrompt } from '@/services/agentCapabilities';
 import { isOllamaModel, ollamaModelName, streamOllamaChat } from '@/services/ollamaService';
+import { RP_MIN_TEMPERATURE, RP_REPEAT_PENALTY } from '@/services/roleplayRepetition';
 
 export function buildSystemPrompt(
   bot: BotConfig,
@@ -234,11 +235,20 @@ export async function sendChatMessage(
     else messages.push({ ...m });
   }
 
+  // Réglages de roleplay : un peu plus de variété (température plancher) et, sur
+  // les moteurs locaux, une pénalité de répétition. Le moteur xAI/Claude passe
+  // par l'Edge Function, qui ne transmet pas de pénalité : seule la température
+  // s'applique.
+  const temperature = roleplay
+    ? Math.max(bot.llmConfig.temperature, RP_MIN_TEMPERATURE)
+    : bot.llmConfig.temperature;
+  const repeatPenalty = roleplay ? RP_REPEAT_PENALTY : undefined;
+
   const local = bot.llmConfig.localAI;
   if (local?.enabled) {
     try {
       return await localCompletion({ config: local, purpose: 'narrative', messages,
-        temperature: bot.llmConfig.temperature, maxTokens: bot.llmConfig.maxTokens,
+        temperature, repeatPenalty, maxTokens: bot.llmConfig.maxTokens,
         stream: bot.llmConfig.streaming, android: Platform.OS === 'android', signal, onToken });
     } catch (e) {
       if (signal?.aborted || !local.fallbackGemini || !bot.apiKey?.trim()) throw e;
@@ -262,7 +272,8 @@ export async function sendChatMessage(
       return await streamOllamaChat({
         model: ollamaModelName(model),
         messages,
-        temperature: bot.llmConfig.temperature,
+        temperature,
+        repeatPenalty,
         thinking: extra?.thinking === true,
         onToken,
         onThinking: extra?.onThinking,
@@ -311,7 +322,7 @@ export async function sendChatMessage(
       body: JSON.stringify({
         messages,
         model,
-        temperature: bot.llmConfig.temperature,
+        temperature,
         // Le « thinking » adaptatif (Sonnet/Opus) puise DANS max_tokens : avec
         // un budget faible, la réflexion consomme tout et la réponse arrive
         // vide. 16384 = plancher confortable (plafond Edge : 32000).

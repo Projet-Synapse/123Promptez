@@ -85,6 +85,16 @@ lot 2) ; la détection de scène tendue est une heuristique par mots-clés.
    répétition quand le moteur la supporte (Ollama `repeat_penalty`, OpenRouter
    `frequency_penalty`). Remarque : `llmConfig` n'a pas encore ce champ.
 
+**Livré (lot 2).** `services/roleplayRepetition.ts` ; Réglages › Roleplay :
+interrupteur *Anti-répétition* et *Liste noire de clichés* (une expression par
+ligne, `*` = 0 à 3 mots, appliquée à toutes les parties). Détection : suite de
+6 mots identiques (avec au moins 2 mots porteurs de sens) ou phrase de 6 mots et
+plus à 75 % identique à une des 3 réponses précédentes, ou cliché de la liste.
+Une seule réécriture (« évite : … »), la meilleure des deux versions est gardée.
+En roleplay, température plancher de 0,85 et `repeat_penalty` 1,15 sur Ollama
+(équivalent `frequency_penalty` sur un serveur local OpenAI-compatible) ; le
+moteur xAI/Claude passe par l'Edge Function, qui ne transmet pas de pénalité.
+
 ## Lot 3 : l'appli décide de ce que le PNJ perçoit
 
 1. **Trois types de contenu dans le message de la joueuse** : paroles, actions,
