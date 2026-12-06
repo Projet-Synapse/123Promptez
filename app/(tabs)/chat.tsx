@@ -52,6 +52,7 @@ import { listKnowledgeFolderOptions } from '@/types/simulationKnowledge';
 import { decideAutoMemoryPass } from '@/types/simulationMemory';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { isTenseScene } from '@/services/roleplayNarration';
+import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
 import { parseDilemma, DILEMMA_PREFIX } from '@/types/simulationDilemma';
 import { parseEnding } from '@/types/simulationEnding';
 import { generateContinuationSummary ,
@@ -1435,7 +1436,7 @@ export default function ChatScreen() {
             recentTexts: [...history.map((h) => h.content), msg],
           })
         : null;
-      await sendChatMessage(
+      const callModel = (extraVolatile = '') => sendChatMessage(
         msg, history as any, adjustedBot, activeWorkspace,
         (token) => {
           full = token; setStreamingText(full);
@@ -1456,7 +1457,7 @@ export default function ChatScreen() {
           enabledTools: bot.agentTools.filter((t: any) => t.enabled).map((t: any) => t.id),
           // Raisonnement étendu visible : activé par le mode Réfléchie
           thinking: !isSimulation && responseMode === 'deep',
-          ...(rpTurn ? { roleplay: { volatile: rpTurn.volatile } } : {}),
+          ...(rpTurn ? { roleplay: { volatile: extraVolatile ? `${rpTurn.volatile}\n\n${extraVolatile}` : rpTurn.volatile } } : {}),
           onThinking: (full) => {
             lastThinkingRef.current = full;
             setThinkingText(full);
@@ -1469,6 +1470,36 @@ export default function ChatScreen() {
           },
         },
       );
+      await callModel();
+      // ── Anti-répétition (Simulation) : au plus UNE réécriture automatique ──
+      // Compare la réponse aux 3 précédentes et à la liste noire de clichés ; si
+      // elle répète, on relance une fois avec « évite : … » et on garde la
+      // meilleure des deux versions (jamais pire que la première).
+      const rpSettings = getRoleplaySettings(profile);
+      if (rpTurn && rpSettings.antiRepeat && full.trim() && !controller.signal.aborted) {
+        const previous = history
+          .filter((h) => h.role === 'assistant' && !h.content.startsWith(TIME_MARKER_PREFIX))
+          .map((h) => h.content)
+          .slice(-3);
+        const firstReport = analyzeRepetition(full, previous, rpSettings.bannedPhrases);
+        if (firstReport.score > 0) {
+          const first = full;
+          recordDiag('rp.antiRépétition', `${firstReport.score} problème(s) : ${firstReport.issues.slice(0, 3).map((i) => i.text).join(' | ').slice(0, 200)}`);
+          pushActivity('regen', 'Réécriture : évite les répétitions et clichés…', 'autorenew');
+          // La 1re version reste affichée jusqu'aux premiers jetons de la réécriture
+          // (un arrêt demandé entre-temps la conserve).
+          full = '';
+          try {
+            await callModel(buildAvoidInstruction(firstReport));
+            full = pickBetter(first, full, firstReport, analyzeRepetition(full, previous, rpSettings.bannedPhrases));
+          } catch (e: any) {
+            // Arrêt demandé : on laisse le flux normal d'interruption s'en charger.
+            if (controller.signal.aborted || e?.name === 'AbortError') throw e;
+            recordDiag('rp.antiRépétition.échec', e?.message ?? 'inconnue');
+            full = first;
+          }
+        }
+      }
       setStreamingText('');
       // Réponse vide : on ne crée PAS de bulle vide. En plein milieu d'une
       // boucle d'outils, on l'explique VISIBLEMENT (et pas juste un toast).

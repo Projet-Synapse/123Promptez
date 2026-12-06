@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, useCallback, useRef } from 'react';
+import { DEFAULT_BANNED_PHRASES, normalizeBannedPhrases } from '@/services/roleplayRepetition';
 
 /** Limites de caractères du mode Simulation / Roleplay. */
 export interface RoleplaySettings {
@@ -6,11 +7,17 @@ export interface RoleplaySettings {
   maxUserChars: number;
   /** Max caractères attendus des réponses du chatbot */
   maxBotChars: number;
+  /** Anti-répétition : une réécriture automatique au plus si la réponse répète ou contient un cliché */
+  antiRepeat: boolean;
+  /** Liste noire de clichés (une entrée par ligne dans Réglages ; `*` = quelques mots quelconques) */
+  bannedPhrases: string[];
 }
 
 export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
   maxUserChars: 1000,
   maxBotChars: 2000,
+  antiRepeat: true,
+  bannedPhrases: [...DEFAULT_BANNED_PHRASES],
 };
 
 export const ROLEPLAY_CHAR_BOUNDS = {
@@ -39,6 +46,11 @@ export function normalizeRoleplaySettings(raw: unknown): RoleplaySettings {
       ROLEPLAY_CHAR_BOUNDS.bot.max,
       DEFAULT_ROLEPLAY_SETTINGS.maxBotChars,
     ),
+    antiRepeat: typeof r.antiRepeat === 'boolean' ? r.antiRepeat : DEFAULT_ROLEPLAY_SETTINGS.antiRepeat,
+    // Une liste vidée volontairement reste vide ; absente (ancien profil) → liste par défaut.
+    bannedPhrases: Array.isArray(r.bannedPhrases)
+      ? normalizeBannedPhrases(r.bannedPhrases)
+      : [...DEFAULT_ROLEPLAY_SETTINGS.bannedPhrases],
   };
 }
 

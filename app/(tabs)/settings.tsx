@@ -27,6 +27,7 @@ import { useLanguage, type LangCode } from '@/contexts/LanguageContext';
 import { checkForUpdate, type UpdateCheckResult } from '@/services/updateService';
 import { collectDiagnostics } from '@/services/diagnostics';
 import * as Clipboard from 'expo-clipboard';
+import { normalizeBannedPhrases } from '@/services/roleplayRepetition';
 import { useDesktopUpdates } from '@/hooks/useDesktopUpdates';
 import {
   useProfile,
@@ -145,12 +146,14 @@ export default function SettingsScreen() {
   const roleplay = getRoleplaySettings(profile);
   const [draftUserChars, setDraftUserChars] = useState(String(roleplay.maxUserChars));
   const [draftBotChars, setDraftBotChars] = useState(String(roleplay.maxBotChars));
+  const [draftBanned, setDraftBanned] = useState(roleplay.bannedPhrases.join('\n'));
 
   useEffect(() => {
     const r = getRoleplaySettings(profile);
     setDraftUserChars(String(r.maxUserChars));
     setDraftBotChars(String(r.maxBotChars));
-  }, [profile.roleplay?.maxUserChars, profile.roleplay?.maxBotChars]);
+    setDraftBanned(r.bannedPhrases.join('\n'));
+  }, [profile.roleplay?.maxUserChars, profile.roleplay?.maxBotChars, profile.roleplay?.bannedPhrases]);
   const { workspaces, hydrateFromCloud: hydrateWorkspaces } = useWorkspace();
   const { showToast } = useToast();
 
@@ -1002,11 +1005,74 @@ export default function SettingsScreen() {
                 />
               </View>
 
+              <View style={{ backgroundColor: C.bgCardAlt, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.sm }}>
+                <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>
+                  Anti-répétition
+                </Text>
+                <Text style={{ fontSize: FontSize.xs, color: C.textMuted, lineHeight: 18 }}>
+                  Si une réponse reprend des phrases des 3 réponses précédentes ou contient un cliché de la liste
+                  ci-dessous, l’appli la fait réécrire UNE seule fois (jamais plus) et garde la meilleure version.
+                  Avec un modèle local lent, la réponse peut alors prendre deux fois plus de temps : tu peux désactiver.
+                </Text>
+                <Pressable
+                  onPress={() => updateProfile({ roleplay: { ...roleplay, antiRepeat: !roleplay.antiRepeat } })}
+                  style={({ pressed }) => [{
+                    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6,
+                    paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill, borderWidth: 1,
+                    borderColor: roleplay.antiRepeat ? C.accent : C.border,
+                    backgroundColor: roleplay.antiRepeat ? C.accentGlow : C.bg,
+                  }, pressed && { opacity: 0.8 }]}
+                >
+                  <MaterialIcons name={roleplay.antiRepeat ? 'check-circle' : 'radio-button-unchecked'} size={16} color={roleplay.antiRepeat ? C.accent : C.textMuted} />
+                  <Text style={{ fontSize: FontSize.xs, color: C.textPrimary, fontWeight: '600' }}>
+                    {roleplay.antiRepeat ? 'Activée' : 'Désactivée'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={{ backgroundColor: C.bgCardAlt, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.sm }}>
+                <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>
+                  Liste noire de clichés
+                </Text>
+                <Text style={{ fontSize: FontSize.xs, color: C.textMuted, lineHeight: 18 }}>
+                  Une expression par ligne. Sans tenir compte des majuscules, des accents ni de la ponctuation.
+                  Utilise * pour remplacer 0 à 3 mots (ex. « un frisson * l’échine »). Appliquée à toutes tes parties de roleplay.
+                </Text>
+                <TextInput
+                  value={draftBanned}
+                  onChangeText={setDraftBanned}
+                  onBlur={() => {
+                    const next = getRoleplaySettings({
+                      ...profile,
+                      roleplay: { ...roleplay, bannedPhrases: normalizeBannedPhrases(draftBanned) },
+                    });
+                    updateProfile({ roleplay: next });
+                    setDraftBanned(next.bannedPhrases.join('\n'));
+                  }}
+                  multiline
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder="comme un prédateur"
+                  placeholderTextColor={C.textMuted}
+                  style={{
+                    borderWidth: 1, borderColor: C.border, borderRadius: Radius.md,
+                    paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
+                    color: C.textPrimary, backgroundColor: C.bg, fontSize: FontSize.body,
+                    minHeight: 160, maxHeight: 320, textAlignVertical: 'top',
+                  }}
+                />
+                <Text style={{ fontSize: FontSize.xs, color: C.textMuted }}>
+                  {roleplay.bannedPhrases.length} expression(s) · l’enregistrement se fait en quittant le champ.
+                </Text>
+              </View>
+
               <Pressable
                 onPress={() => {
-                  updateProfile({ roleplay: { ...DEFAULT_ROLEPLAY_SETTINGS } });
-                  setDraftUserChars(String(DEFAULT_ROLEPLAY_SETTINGS.maxUserChars));
-                  setDraftBotChars(String(DEFAULT_ROLEPLAY_SETTINGS.maxBotChars));
+                  const defaults = getRoleplaySettings(null);
+                  updateProfile({ roleplay: defaults });
+                  setDraftUserChars(String(defaults.maxUserChars));
+                  setDraftBotChars(String(defaults.maxBotChars));
+                  setDraftBanned(defaults.bannedPhrases.join('\n'));
                 }}
                 style={({ pressed }) => [{
                   alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 8,

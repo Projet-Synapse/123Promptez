@@ -93,6 +93,8 @@ export interface OllamaChatOptions {
   model: string;
   messages: { role: 'system' | 'user' | 'assistant'; content: string }[];
   temperature?: number;
+  /** Pénalité de répétition (1 = aucune ; roleplay : 1,15) */
+  repeatPenalty?: number;
   thinking?: boolean;
   onToken?: (fullText: string) => void;
   onThinking?: (fullThinking: string) => void;
@@ -113,6 +115,7 @@ export async function streamOllamaChat(opts: OllamaChatOptions): Promise<string>
       num_ctx: pickNumCtx(opts.model, messages),
       num_predict: NUM_PREDICT,
       ...(typeof opts.temperature === 'number' ? { temperature: opts.temperature } : {}),
+      ...(typeof opts.repeatPenalty === 'number' ? { repeat_penalty: opts.repeatPenalty } : {}),
     },
   };
 

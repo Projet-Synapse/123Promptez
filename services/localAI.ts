@@ -53,6 +53,8 @@ export async function localCompletion(opts: {
   purpose: 'narrative' | 'memory';
   messages: { role: string; content: string }[];
   temperature?: number;
+  /** Pénalité de répétition (1 = aucune). Ollama : repeat_penalty ; protocole OpenAI : frequency_penalty équivalent. */
+  repeatPenalty?: number;
   maxTokens?: number;
   json?: boolean;
   stream?: boolean;
@@ -76,10 +78,14 @@ export async function localCompletion(opts: {
     const body = openai ? {
       model, messages: opts.messages, stream,
       temperature: opts.temperature ?? 0.2, max_tokens: opts.maxTokens ?? 4096,
+      ...(typeof opts.repeatPenalty === 'number' ? { frequency_penalty: Math.min(1, Math.max(0, (opts.repeatPenalty - 1) * 2)) } : {}),
       ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
     } : {
       model, messages: opts.messages, stream, think: false,
-      options: { temperature: opts.temperature ?? 0.2, num_predict: opts.maxTokens ?? 4096 },
+      options: {
+        temperature: opts.temperature ?? 0.2, num_predict: opts.maxTokens ?? 4096,
+        ...(typeof opts.repeatPenalty === 'number' ? { repeat_penalty: opts.repeatPenalty } : {}),
+      },
       ...(opts.json ? { format: 'json' } : {}),
     };
     const res = await checked(await fetch(`${base}${openai ? '/v1/chat/completions' : '/api/chat'}`, {
