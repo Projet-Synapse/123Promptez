@@ -191,13 +191,24 @@ export function analyzeRepetition(
   return { issues, score: issues.length };
 }
 
-/** Consigne ajoutée au tour de réécriture. */
+/**
+ * Consigne ajoutée au tour de réécriture.
+ * Ne cite JAMAIS les tournures repérées : les nommer les remettrait en tête du
+ * modèle (effet « éléphant rose »). On guide uniquement par du positif.
+ */
 export function buildAvoidInstruction(report: RepetitionReport): string {
-  const items = report.issues.slice(0, MAX_AVOID_ITEMS).map((i) => `« ${i.text} »`);
+  const hasRepeat = report.issues.some((i) => i.kind === 'repeat');
+  const hasBanned = report.issues.some((i) => i.kind === 'banned');
+  const why = hasRepeat && hasBanned
+    ? 'Ta réponse précédente reprenait ses propres formulations et des images trop attendues.'
+    : hasRepeat
+      ? 'Ta réponse précédente reprenait ses propres formulations.'
+      : 'Ta réponse précédente utilisait des images trop attendues.';
   return [
     '### RÉÉCRITURE DEMANDÉE (fournie par l’application)',
-    `Ta réponse précédente répétait des tournures déjà utilisées ou des clichés. ÉVITE absolument : ${items.join(' ; ')}.`,
-    'Réécris la réponse en entier avec d’autres mots, d’autres images et un autre angle, en respectant toutes les règles ci-dessus.',
+    why,
+    'Réécris la réponse en entier en partant de ce qui est propre à CETTE scène : ce que le personnage ressent et veut à cet instant, ce qui vient de changer, un détail concret et précis du lieu.',
+    'Décris directement, avec des mots simples et des phrases complètes, en respectant toutes les règles ci-dessus.',
   ].join('\n');
 }
 

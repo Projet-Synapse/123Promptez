@@ -98,12 +98,13 @@ describe('liste noire de clichés', () => {
 describe('réécriture', () => {
   const report = analyzeRepetition('Il avance comme un prédateur. Votre cœur bat à tout rompre, amplifié par l’horreur qui s’est abattue sur vous.', [PREV_1], DEFAULT_BANNED_PHRASES);
 
-  it('la consigne cite les tournures à éviter, en nombre limité', () => {
+  it('la consigne ne cite jamais les tournures repérées (pas d’éléphant rose)', () => {
     const txt = buildAvoidInstruction(report);
-    expect(txt).toContain('ÉVITE');
-    expect(txt).toContain('comme un prédateur');
+    expect(txt).toContain('RÉÉCRITURE DEMANDÉE');
+    expect(txt).not.toContain('comme un prédateur');
+    expect(txt).not.toMatch(/ÉVITE|«/);
     const many = { issues: Array.from({ length: 12 }, (_, i) => ({ kind: 'banned' as const, text: `cliché ${i}` })), score: 12 };
-    expect(buildAvoidInstruction(many).match(/« cliché/g)?.length).toBe(6);
+    expect(buildAvoidInstruction(many)).not.toContain('cliché');
   });
 
   it('garde la réécriture seulement si elle est meilleure', () => {
