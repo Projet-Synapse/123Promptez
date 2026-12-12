@@ -9,6 +9,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { buildCapabilitiesPrompt, buildWorkspaceContextPrompt } from '@/services/agentCapabilities';
 import { isOllamaModel, ollamaModelName, streamOllamaChat } from '@/services/ollamaService';
 import { RP_MIN_TEMPERATURE, RP_REPEAT_PENALTY } from '@/services/roleplayRepetition';
+import { sanitizeHistory } from '@/services/historyMarker';
 
 export function buildSystemPrompt(
   bot: BotConfig,
@@ -193,6 +194,9 @@ export async function sendChatMessage(
   signal?: AbortSignal,
   extra?: ChatToolExtras,
 ): Promise<string> {
+  // Jamais de marqueur « tronqués dans l'historique » envoyé au modèle : il le recopierait.
+  // Copie nettoyée : les messages enregistrés ne sont pas modifiés.
+  history = sanitizeHistory(history);
   const resolvedProfile = profile ?? null;
   const resolvedDueTasks = dueTasks ?? [];
   const roleplay = extra?.roleplay;
