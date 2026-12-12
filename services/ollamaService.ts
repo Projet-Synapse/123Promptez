@@ -95,6 +95,8 @@ export interface OllamaChatOptions {
   temperature?: number;
   /** Pénalité de répétition (1 = aucune ; roleplay : 1,15) */
   repeatPenalty?: number;
+  /** Plafond de jetons de la réponse (roleplay : déduit de la limite de caractères) */
+  maxTokens?: number;
   thinking?: boolean;
   onToken?: (fullText: string) => void;
   onThinking?: (fullThinking: string) => void;
@@ -113,7 +115,7 @@ export async function streamOllamaChat(opts: OllamaChatOptions): Promise<string>
     keep_alive: '30m',
     options: {
       num_ctx: pickNumCtx(opts.model, messages),
-      num_predict: NUM_PREDICT,
+      num_predict: opts.maxTokens ?? NUM_PREDICT,
       ...(typeof opts.temperature === 'number' ? { temperature: opts.temperature } : {}),
       ...(typeof opts.repeatPenalty === 'number' ? { repeat_penalty: opts.repeatPenalty } : {}),
     },

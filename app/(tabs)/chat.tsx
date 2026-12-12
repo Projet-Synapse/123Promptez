@@ -19,6 +19,7 @@ import { Spacing, Radius, FontSize } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { sendChatMessage } from '@/services/chatService';
 import { cleanModelReply, stripHistoryMarkers, RETRY_AFTER_MARKER_NOTE } from '@/services/historyMarker';
+import { enforceReplyLimit, roleplayMaxTokens } from '@/services/roleplayLength';
 import { useAlert } from '@/template';
 import { useLanguage } from '@/contexts/LanguageContext';
 import * as DocumentPicker from 'expo-document-picker';
@@ -1458,7 +1459,7 @@ export default function ChatScreen() {
           enabledTools: bot.agentTools.filter((t: any) => t.enabled).map((t: any) => t.id),
           // Raisonnement étendu visible : activé par le mode Réfléchie
           thinking: !isSimulation && responseMode === 'deep',
-          ...(rpTurn ? { roleplay: { volatile: extraVolatile ? `${rpTurn.volatile}\n\n${extraVolatile}` : rpTurn.volatile } } : {}),
+          ...(rpTurn ? { roleplay: { maxTokens: roleplayMaxTokens(getRoleplaySettings(profile).maxBotChars), volatile: extraVolatile ? `${rpTurn.volatile}\n\n${extraVolatile}` : rpTurn.volatile } } : {}),
           onThinking: (full) => {
             lastThinkingRef.current = full;
             setThinkingText(full);
@@ -1525,6 +1526,15 @@ export default function ChatScreen() {
         }
       }
       full = cleanModelReply(full).text; // aussi après la réécriture anti-répétition
+      // Limite de caractères (roleplay) : la consigne et max_tokens suffisent d'ordinaire ;
+      // si la réponse dépasse nettement ou s'arrête en plein mot, on coupe en fin de phrase.
+      if (rpTurn) {
+        const limited = enforceReplyLimit(full, getRoleplaySettings(profile).maxBotChars);
+        if (limited.trimmed) {
+          recordDiag('rp.limiteCaractères', full.length + ' → ' + limited.text.length + ' car.');
+          full = limited.text;
+        }
+      }
       setStreamingText('');
       // Réponse vide : on ne crée PAS de bulle vide. En plein milieu d'une
       // boucle d'outils, on l'explique VISIBLEMENT (et pas juste un toast).
