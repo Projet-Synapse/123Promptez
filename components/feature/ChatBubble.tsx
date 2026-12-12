@@ -9,6 +9,7 @@ import { MarkdownView } from '@/components/feature/Markdown';
 import { ThinkingCard } from '@/components/feature/ThinkingCard';
 import { QuestionnaireCard, QuestionnaireAnswer } from '@/components/feature/QuestionnaireCard';
 import { parseSimulationRoleplayContent } from '@/services/simulationRoleplayFormat';
+import { stripHistoryMarkers } from '@/services/historyMarker';
 import { normalizeMemoryKey } from '@/types/simulationMemory';
 import { TIME_MARKER_PREFIX } from '@/types/simulationClock';
 
@@ -113,7 +114,7 @@ export function ChatBubble({
 
   const rpSegments = useMemo(() => {
     if (!roleplayMode || isUser) return null;
-    return parseSimulationRoleplayContent(message.content, (simCharacters ?? []).map((c) => c.name).filter(Boolean));
+    return parseSimulationRoleplayContent(stripHistoryMarkers(message.content), (simCharacters ?? []).map((c) => c.name).filter(Boolean));
   }, [roleplayMode, isUser, message.content, simCharacters]);
 
   if (message.content.startsWith(TIME_MARKER_PREFIX)) {
@@ -410,7 +411,7 @@ export function ChatBubble({
             ) : (
               <>
                 {message.thinking ? <ThinkingCard text={message.thinking} /> : null}
-                <MarkdownView content={message.content} variant="assistant" onWikilinkPress={onWikilinkPress} />
+                <MarkdownView content={stripHistoryMarkers(message.content)} variant="assistant" onWikilinkPress={onWikilinkPress} />
                 {message.questionnaire ? (
                   <QuestionnaireCard
                     data={message.questionnaire}

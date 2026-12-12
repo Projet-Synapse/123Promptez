@@ -18,6 +18,7 @@ import { MarkdownView } from '@/components/feature/Markdown';
 import { Spacing, Radius, FontSize } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { sendChatMessage } from '@/services/chatService';
+import { cleanModelReply, stripHistoryMarkers, RETRY_AFTER_MARKER_NOTE } from '@/services/historyMarker';
 import { useAlert } from '@/template';
 import { useLanguage } from '@/contexts/LanguageContext';
 import * as DocumentPicker from 'expo-document-picker';
@@ -1439,7 +1440,7 @@ export default function ChatScreen() {
       const callModel = (extraVolatile = '') => sendChatMessage(
         msg, history as any, adjustedBot, activeWorkspace,
         (token) => {
-          full = token; setStreamingText(full);
+          full = token; setStreamingText(stripHistoryMarkers(full));
           pushActivity('gen', 'Rédaction de la réponse…', 'chat-bubble');
         },
         profile,
@@ -1471,6 +1472,29 @@ export default function ChatScreen() {
         },
       );
       await callModel();
+      // ── Marqueur « tronqués dans l'historique » imité par le modèle ──
+      // La réponse s'est arrêtée net (souvent en plein mot) : on retire le marqueur,
+      // et en roleplay on relance UNE fois avec une consigne explicite ; on garde
+      // la meilleure des deux versions (la plus longue une fois nettoyée).
+      {
+        const c1 = cleanModelReply(full);
+        full = c1.text;
+        if (c1.hadMarker) {
+          recordDiag('rp.marqueurHistorique', 'réponse coupée sur le marqueur (' + c1.text.length + ' car. conservés)');
+          if (rpTurn && !controller.signal.aborted) {
+            pushActivity('regen', 'Réponse interrompue : relance…', 'autorenew');
+            try {
+              full = '';
+              await callModel(RETRY_AFTER_MARKER_NOTE);
+              const c2 = cleanModelReply(full);
+              full = c2.text.trim().length >= c1.text.trim().length ? c2.text : c1.text;
+            } catch (e: any) {
+              if (controller.signal.aborted || e?.name === 'AbortError') throw e;
+              full = c1.text;
+            }
+          }
+        }
+      }
       // ── Anti-répétition (Simulation) : au plus UNE réécriture automatique ──
       // Compare la réponse aux 3 précédentes et à la liste noire de clichés ; si
       // elle répète, on relance une fois avec « évite : … » et on garde la
@@ -1500,6 +1524,7 @@ export default function ChatScreen() {
           }
         }
       }
+      full = cleanModelReply(full).text; // aussi après la réécriture anti-répétition
       setStreamingText('');
       // Réponse vide : on ne crée PAS de bulle vide. En plein milieu d'une
       // boucle d'outils, on l'explique VISIBLEMENT (et pas juste un toast).
@@ -2722,7 +2747,7 @@ export default function ChatScreen() {
                     : undefined
                 }
                 onWikilinkPress={isSimulation ? handleSimWikilink : undefined}
-                onCopy={() => handleCopyMessage(msg.content)}
+                onCopy={() => handleCopyMessage(stripHistoryMarkers(msg.content))}
                 onEdit={
                   !isLoading
                     ? (msg.role === 'user'
