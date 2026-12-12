@@ -169,7 +169,7 @@ export interface ChatToolExtras {
    * message : tout ce qui précède reste identique d'un tour à l'autre et peut
    * être relu depuis le cache du moteur au lieu d'être retraité.
    */
-  roleplay?: { volatile: string };
+  roleplay?: { volatile: string; maxTokens?: number };
 }
 
 /** Fenêtre d'historique par paliers : son début ne bouge que tous les `step`
@@ -252,7 +252,7 @@ export async function sendChatMessage(
   if (local?.enabled) {
     try {
       return await localCompletion({ config: local, purpose: 'narrative', messages,
-        temperature, repeatPenalty, maxTokens: bot.llmConfig.maxTokens,
+        temperature, repeatPenalty, maxTokens: roleplay?.maxTokens ?? bot.llmConfig.maxTokens,
         stream: bot.llmConfig.streaming, android: Platform.OS === 'android', signal, onToken });
     } catch (e) {
       if (signal?.aborted || !local.fallbackGemini || !bot.apiKey?.trim()) throw e;
@@ -278,6 +278,7 @@ export async function sendChatMessage(
         messages,
         temperature,
         repeatPenalty,
+        maxTokens: roleplay?.maxTokens,
         thinking: extra?.thinking === true,
         onToken,
         onThinking: extra?.onThinking,

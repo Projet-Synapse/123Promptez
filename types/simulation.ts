@@ -14,6 +14,7 @@ import { normalizeClock, defaultClock, formatClockFr, CLOCK_MARKER_RULE, clockPr
 import { formatNarrationStyleForPrompt } from '@/types/simulationNarrationStyles';
 import { SIMULATION_OUTPUT_FORMAT_INSTRUCTIONS } from '@/services/simulationRoleplayFormat';
 import { NARRATION_RULES_AND_EXAMPLE } from '@/services/roleplayNarration';
+import { buildLengthRule } from '@/services/roleplayLength';
 import {
   normalizeSimulationThemeId,
   type SimulationThemeId,
@@ -449,12 +450,7 @@ export function buildSimulationPromptInjection(
   ];
   const maxBot = opts?.maxBotChars;
   if (typeof maxBot === 'number' && maxBot > 0) {
-    lines.push(
-      '### LIMITE DE LONGUEUR DES RÉPONSES',
-      `Tes réponses doivent faire AU MAXIMUM ${maxBot} caractères (espaces inclus).`,
-      'Adapte-toi : sois concis si besoin, coupe proprement, ne dépasse JAMAIS cette limite.',
-      'Cette contrainte de longueur s’applique à chaque message que tu produis.',
-    );
+    lines.push(buildLengthRule(maxBot));
   }
   // PRIORITÉ MAXIMALE : les règles battent intro, bienvenue, contexte et persona.
   if (w.rules?.trim()) {

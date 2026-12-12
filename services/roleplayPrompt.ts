@@ -11,6 +11,7 @@ import { buildSimulationPromptInjection, type SimulationData, type SceneState } 
 import { formatClockFr, defaultClock, normalizeClock } from '@/types/simulationClock';
 import { buildKnowledgePromptBlock } from '@/types/simulationKnowledge';
 import { NO_MARKER_RULE } from '@/services/historyMarker';
+import { buildLengthReminder } from '@/services/roleplayLength';
 import { buildCharacterGuardBlock, isTenseScene, TENSE_SCENE_RULE } from '@/services/roleplayNarration';
 
 export interface RoleplayTurn {
@@ -73,6 +74,7 @@ export function buildRoleplayTurn(
       buildWorldStateBlock(sim, scene),
       ...(opts.turnInjections ?? []).map((s) => s.trim()),
       guard,
+      opts.maxBotChars && opts.maxBotChars > 0 ? buildLengthReminder(opts.maxBotChars) : '',
       NO_MARKER_RULE,
       tense,
     ].filter(Boolean).join('\n\n'),
