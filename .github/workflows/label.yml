@@ -6,11 +6,15 @@
 # https://github.com/actions/labeler
 
 name: Labeler
-on: [pull_request_target]
+# Depuis le 2 décembre 2026, GitHub bloque par défaut `pull_request_target`
+# dans les dépôts publics (échec « startup_failure » à chaque PR). Le labeler
+# ne lit que les chemins modifiés : `pull_request` suffit pour les PR du dépôt.
+on: [pull_request]
 
 jobs:
   label:
-
+    # Les PR Dependabot reçoivent un jeton en lecture seule : on les ignore.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
