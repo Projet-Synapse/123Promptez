@@ -29,6 +29,7 @@ import { collectDiagnostics } from '@/services/diagnostics';
 import * as Clipboard from 'expo-clipboard';
 import { normalizeBannedPhrases } from '@/services/roleplayRepetition';
 import { useDesktopUpdates } from '@/hooks/useDesktopUpdates';
+import { ReleaseNotesCard } from '@/components/feature/ReleaseNotesCard';
 import {
   useProfile,
   type AiMemoryItem,
@@ -265,6 +266,14 @@ export default function SettingsScreen() {
       ? { id: currentModelId, label: ollamaModelName(currentModelId), provider: OLLAMA_PROVIDER, tokens: 16384 }
       : LLM_MODELS[0]);
   const usingLocalModel = isOllamaModel(currentModelId);
+
+  // Journal des nouveautés : dès qu'une mise à jour est détectée (desktop
+  // disponible/téléchargée ou web plus récente), on affiche les notes sous le
+  // détecteur — toutes les versions entre l'installée et la dernière.
+  const notesLatestVersion = desktopUpdates.isDesktop
+    ? (['available', 'downloading', 'ready'].includes(desktopUpdates.stage) ? desktopUpdates.latestVersion : null)
+    : (updateCheck?.available ? updateCheck.latestVersion : null);
+  const notesCurrentVersion = desktopUpdates.isDesktop ? (desktopUpdates.currentVersion ?? appVersion) : appVersion;
 
   const desktopStatusLabel = (): string => {
     switch (desktopUpdates.stage) {
@@ -1219,6 +1228,11 @@ export default function SettingsScreen() {
                 </Text>
               </Pressable>
             )}
+
+            {/* Journal des nouveautés, sous le détecteur de mise à jour */}
+            {notesLatestVersion ? (
+              <ReleaseNotesCard currentVersion={notesCurrentVersion} latestVersion={notesLatestVersion} />
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
