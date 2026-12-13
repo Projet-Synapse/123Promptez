@@ -8,7 +8,7 @@ import { LocalAISettings } from '@/components/feature/LocalAISettings';
 // Instructions IA = comportement (température, prompt système…) ;
 // Compte = session, synchronisation et gestion des données.
 // Keep new settings inside these sections, or add a new section rather than a flat list.
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { secretStorageKind } from '@/services/secretStore';
 import { View, Text, ScrollView, Pressable, Linking, TextInput, Platform } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +17,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useBot } from '@/hooks/useBot';
 import { ThemedInput, SliderRow, IconButton } from '@/components';
-import { Spacing, Radius, FontSize, FontWeight, normalizeHex } from '@/constants/theme';
+import { Spacing, Radius, FontSize, FontWeight, normalizeHex, buildThemeColors } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { LLM_MODELS, WEB_SEARCH_ENGINES, APP_LANGUAGES } from '@/constants/config';
 import {
@@ -25,7 +25,7 @@ import {
   OLLAMA_PROVIDER, type LocalModel,
 } from '@/services/ollamaService';
 import { useAlert, useAuth } from '@/template';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useTheme, type ResolvedTheme } from '@/contexts/ThemeContext';
 import { useLanguage, type LangCode } from '@/contexts/LanguageContext';
 import { checkForUpdate, type UpdateCheckResult } from '@/services/updateService';
 import { collectDiagnostics } from '@/services/diagnostics';
@@ -147,7 +147,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { bot, updateBot, updateLLMConfig, updateAgentToolConfig, resetBot, hydrateFromCloud: hydrateBotFromHook } = useBot();
   const { showAlert } = useAlert();
-  const { mode, toggleTheme, setTheme, customPalette, setCustomColor, resetCustomPalette, colors: themeColors } = useTheme();
+  const { mode, resolvedMode, toggleTheme, setTheme, customPalette, setCustomColor, resetCustomPalette } = useTheme();
   const { lang, setLang, t } = useLanguage();
   const C = useThemeColors();
   const { profile, updateProfile, addMemory, updateMemory, removeMemory, hydrateFromCloud: hydrateProfile } = useProfile();
@@ -170,6 +170,16 @@ export default function SettingsScreen() {
   const [section, setSection] = useState<SettingsSection>('ui');
   const [showModels, setShowModels] = useState(false);
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
+
+  // Couleurs personnalisées : chaque thème (sombre / clair) possède sa
+  // propre palette. Par défaut on édite le thème actuellement affiché ;
+  // l'utilisatrice peut viser l'autre via les sous-onglets.
+  const [editTheme, setEditTheme] = useState<ResolvedTheme | null>(null);
+  const paletteTarget: ResolvedTheme = editTheme ?? resolvedMode;
+  const targetColors = useMemo(
+    () => buildThemeColors(paletteTarget, customPalette[paletteTarget]),
+    [paletteTarget, customPalette],
+  );
 
   // Mémoire IA (section dédiée)
   const [showAddMemory, setShowAddMemory] = useState(false);
@@ -381,31 +391,43 @@ export default function SettingsScreen() {
                   borderColor: C.border, padding: Spacing.md,
                 }, pressed && { opacity: 0.8 }]}
               >
-                <View style={{ width: 44, height: 44, borderRadius: Radius.sm, backgroundColor: mode === 'dark' ? '#1E2535' : '#E8ECF8', alignItems: 'center', justifyContent: 'center' }}>
-                  <MaterialIcons name={mode === 'dark' ? 'dark-mode' : 'light-mode'} size={22} color={mode === 'dark' ? '#A0CFFF' : '#D97706'} />
+                <View style={{ width: 44, height: 44, borderRadius: Radius.sm, backgroundColor: resolvedMode === 'dark' ? '#1E2535' : '#E8ECF8', alignItems: 'center', justifyContent: 'center' }}>
+                  <MaterialIcons name={resolvedMode === 'dark' ? 'dark-mode' : 'light-mode'} size={22} color={resolvedMode === 'dark' ? '#A0CFFF' : '#D97706'} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>{mode === 'dark' ? 'Thème sombre' : 'Thème clair'}</Text>
-                  <Text style={{ fontSize: FontSize.xs, color: C.textMuted, marginTop: 2 }}>Appuyez pour basculer vers le thème {mode === 'dark' ? 'clair' : 'sombre'}</Text>
+                  <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>
+                    {mode === 'system'
+                      ? `Thème système · ${resolvedMode === 'dark' ? 'sombre' : 'clair'}`
+                      : resolvedMode === 'dark' ? 'Thème sombre' : 'Thème clair'}
+                  </Text>
+                  <Text style={{ fontSize: FontSize.xs, color: C.textMuted, marginTop: 2 }}>
+                    {mode === 'system'
+                      ? 'Suit le réglage de votre appareil — appuyez pour forcer un thème.'
+                      : `Appuyez pour basculer vers le thème ${resolvedMode === 'dark' ? 'clair' : 'sombre'}`}
+                  </Text>
                 </View>
                 <View style={{
                   width: 52, height: 28, borderRadius: 14,
-                  backgroundColor: mode === 'dark' ? '#1E2535' : '#D97706',
+                  backgroundColor: resolvedMode === 'dark' ? '#1E2535' : '#D97706',
                   borderWidth: 1, borderColor: C.border, justifyContent: 'center', paddingHorizontal: 3,
                 }}>
                   <View style={{
                     width: 22, height: 22, borderRadius: 11,
-                    backgroundColor: mode === 'dark' ? '#A0CFFF' : '#fff',
+                    backgroundColor: resolvedMode === 'dark' ? '#A0CFFF' : '#fff',
                     alignItems: 'center', justifyContent: 'center',
-                    alignSelf: mode === 'dark' ? 'flex-start' : 'flex-end',
+                    alignSelf: resolvedMode === 'dark' ? 'flex-start' : 'flex-end',
                   }}>
-                    <MaterialIcons name={mode === 'dark' ? 'dark-mode' : 'light-mode'} size={12} color={mode === 'dark' ? '#0A0C10' : '#D97706'} />
+                    <MaterialIcons name={resolvedMode === 'dark' ? 'dark-mode' : 'light-mode'} size={12} color={resolvedMode === 'dark' ? '#0A0C10' : '#D97706'} />
                   </View>
                 </View>
               </Pressable>
 
               <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
-                {([['dark', '#0A0C10', '#3D7EFF', 'Sombre'], ['light', '#F4F6FB', '#2563EB', 'Clair']] as const).map(([m, bg, acc, label]) => (
+                {([
+                  ['dark', '#0A0C10', '#3D7EFF', 'Sombre', 'dark-mode'],
+                  ['light', '#F4F6FB', '#2563EB', 'Clair', 'light-mode'],
+                  ['system', '#EDF0F7', '#4B5A78', 'Système', 'brightness-auto'],
+                ] as const).map(([m, bg, acc, label, icon]) => (
                   <Pressable
                     key={m}
                     onPress={() => m !== mode && setTheme(m)}
@@ -418,7 +440,9 @@ export default function SettingsScreen() {
                   >
                     <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: acc }} />
                     <Text style={{ fontSize: FontSize.sm, fontWeight: '600', flex: 1, color: m === 'dark' ? '#F0F4FF' : '#111827' }}>{label}</Text>
-                    {mode === m ? <MaterialIcons name="check-circle" size={14} color={acc} /> : null}
+                    {mode === m
+                      ? <MaterialIcons name="check-circle" size={14} color={acc} />
+                      : <MaterialIcons name={icon} size={14} color={m === 'dark' ? '#8899BB' : '#4B5A78'} />}
                   </Pressable>
                 ))}
               </View>
@@ -429,33 +453,54 @@ export default function SettingsScreen() {
                 <View style={{ flex: 1, paddingRight: Spacing.sm }}>
                   <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>Couleurs personnalisées</Text>
                   <Text style={{ fontSize: FontSize.xs, color: C.textMuted, marginTop: 2 }}>
-                    Texte, boutons, bordures et fond. Le mode clair/sombre adapte automatiquement le contraste selon la luminance du fond.
+                    Texte, boutons, bordures et fond — mémorisés séparément pour le thème sombre et le thème clair. Le contraste s’adapte à la luminance du fond.
                   </Text>
                 </View>
                 <Pressable
-                  onPress={resetCustomPalette}
+                  onPress={() => resetCustomPalette(paletteTarget)}
                   hitSlop={8}
                   style={({ pressed }) => [{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.pill, borderWidth: 1, borderColor: C.border, backgroundColor: C.bgCardAlt }, pressed && { opacity: 0.75 }]}
                 >
-                  <Text style={{ fontSize: FontSize.xs, color: C.textSecondary, fontWeight: '600' }}>Réinitialiser</Text>
+                  <Text style={{ fontSize: FontSize.xs, color: C.textSecondary, fontWeight: '600' }}>
+                    Réinitialiser ({paletteTarget === 'dark' ? 'sombre' : 'clair'})
+                  </Text>
                 </Pressable>
               </View>
 
+              {/* Palette visée : sombre ou clair, indépendamment du thème affiché */}
+              <View style={{ flexDirection: 'row', gap: Spacing.xs }}>
+                {([['dark', 'Personnaliser : sombre'], ['light', 'Personnaliser : clair']] as const).map(([m, label]) => (
+                  <Pressable
+                    key={m}
+                    onPress={() => setEditTheme(m)}
+                    style={[{
+                      flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: Radius.md,
+                      borderWidth: 1, borderColor: paletteTarget === m ? C.primary : C.border,
+                      backgroundColor: paletteTarget === m ? C.primary + '18' : C.bgCardAlt,
+                    }, paletteTarget === m && { borderWidth: 2 }]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: paletteTarget === m }}
+                  >
+                    <Text style={{ fontSize: FontSize.xs, color: paletteTarget === m ? C.primary : C.textSecondary, fontWeight: '700' }}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
               {([
-                { key: 'bg' as const, label: 'Fond', hint: 'Arrière-plan principal', live: themeColors.bg },
-                { key: 'bgCard' as const, label: 'Surfaces', hint: 'Cartes et panneaux', live: themeColors.bgCard },
-                { key: 'textPrimary' as const, label: 'Texte', hint: 'Police principale', live: themeColors.textPrimary },
-                { key: 'primary' as const, label: 'Boutons', hint: 'Actions primaires', live: themeColors.primary },
-                { key: 'accent' as const, label: 'Accent', hint: 'Badges et toggles', live: themeColors.accent },
-                { key: 'border' as const, label: 'Bordures', hint: 'Contours et séparateurs', live: themeColors.border },
+                { key: 'bg' as const, label: 'Fond', hint: 'Arrière-plan principal', live: targetColors.bg },
+                { key: 'bgCard' as const, label: 'Surfaces', hint: 'Cartes et panneaux', live: targetColors.bgCard },
+                { key: 'textPrimary' as const, label: 'Texte', hint: 'Police principale', live: targetColors.textPrimary },
+                { key: 'primary' as const, label: 'Boutons', hint: 'Actions primaires', live: targetColors.primary },
+                { key: 'accent' as const, label: 'Accent', hint: 'Badges et toggles', live: targetColors.accent },
+                { key: 'border' as const, label: 'Bordures', hint: 'Contours et séparateurs', live: targetColors.border },
               ]).map(row => (
                 <ColorRow
                   key={row.key}
                   label={row.label}
                   hint={row.hint}
-                  value={customPalette[row.key] ?? row.live}
-                  isCustom={Boolean(customPalette[row.key])}
-                  onChange={hex => setCustomColor(row.key, hex)}
+                  value={customPalette[paletteTarget][row.key] ?? row.live}
+                  isCustom={Boolean(customPalette[paletteTarget][row.key])}
+                  onChange={hex => setCustomColor(row.key, hex, paletteTarget)}
                 />
               ))}
             </View>
