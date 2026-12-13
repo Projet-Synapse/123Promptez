@@ -52,7 +52,7 @@ export function CommandPalette() {
   const { open, closePalette } = useCommandPalette();
   const { workspaces, activeWorkspace, setActiveWorkspace, setActiveConversation, addConversation } = useWorkspace();
   const { bot } = useBot();
-  const { mode: themeMode, toggleTheme } = useTheme();
+  const { resolvedMode: themeMode, toggleTheme } = useTheme();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);

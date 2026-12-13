@@ -59,6 +59,40 @@ export type CustomPalette = {
   accent?: string;
 };
 
+/** Palettes personnalisées mémorisées séparément pour le thème sombre et le thème clair. */
+export interface PerThemePalettes {
+  dark: CustomPalette;
+  light: CustomPalette;
+}
+
+/**
+ * Normalise la préférence de palettes : accepte le format par-thème et
+ * l'ancien format « une seule palette pour les deux thèmes » (appliquée
+ * aux deux, pour ne rien perdre à la migration).
+ */
+export function normalizePerThemePalettes(raw: unknown): PerThemePalettes {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { dark: {}, light: {} };
+  }
+  const obj = raw as Record<string, unknown>;
+  const isPalette = (v: unknown): v is CustomPalette =>
+    !!v && typeof v === 'object' && !Array.isArray(v)
+    && Object.values(v as Record<string, unknown>).every(x => typeof x === 'string' || x === undefined);
+  // Ancien format : des couleurs en string directement au niveau racine.
+  const hasFlatColors = Object.values(obj).some(v => typeof v === 'string');
+  if (hasFlatColors) {
+    const legacy: Record<string, string> = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (typeof v === 'string') legacy[k] = v;
+    }
+    return { dark: { ...legacy }, light: { ...legacy } };
+  }
+  return {
+    dark: isPalette(obj.dark) ? { ...obj.dark } : {},
+    light: isPalette(obj.light) ? { ...obj.light } : {},
+  };
+}
+
 export type ThemeColorMap = typeof DarkColors;
 
 function clampByte(n: number) {

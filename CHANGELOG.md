@@ -9,6 +9,15 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+### Paramètres
+- Nouvelles sections dédiées : **Config IA** (authentification), **Instructions IA** (température, prompt système…), **Mémoire IA**, **Compte** (session, synchronisation, export/import)
+### Interface
+- Mode de thème « **Système** » : suit automatiquement le réglage clair/sombre de l'appareil
+- Couleurs personnalisées mémorisées **séparément pour le thème sombre et le thème clair**
+### Mises à jour
+- Journal des nouveautés affiché sous le détecteur de mise à jour
+
 ## 1.7.18
 ### Simulation — maître du jeu
 - Règles de narration et fidélité au personnage : le modèle reste dans son rôle et suit le ton de la scène
