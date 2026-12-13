@@ -2,8 +2,11 @@ import { LocalAISettings } from '@/components/feature/LocalAISettings';
 // Theme fix: createStyles(C) pattern — styles are generated inside the component
 // using the reactive color object from useThemeColors(), NOT static StyleSheet.create() at module level.
 //
-// Settings is split into top-level sections (Interface / Agents / Roleplay / À propos).
-// Compte was removed — auth lives on Profil. Mémoire IA lives under Assistant.
+// Settings is split into top-level sections
+// (Interface / Config IA / Instructions IA / Mémoire IA / Roleplay / Compte / À propos).
+// Config IA = authentification de l'IA (clé, modèle, IA locale) ;
+// Instructions IA = comportement (température, prompt système…) ;
+// Compte = session, synchronisation et gestion des données.
 // Keep new settings inside these sections, or add a new section rather than a flat list.
 import React, { useState, useEffect } from 'react';
 import { secretStorageKind } from '@/services/secretStore';
@@ -21,7 +24,7 @@ import {
   listLocalModels, isOllamaModel, ollamaModelName, pingOllamaModel,
   OLLAMA_PROVIDER, type LocalModel,
 } from '@/services/ollamaService';
-import { useAlert } from '@/template';
+import { useAlert, useAuth } from '@/template';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useLanguage, type LangCode } from '@/contexts/LanguageContext';
 import { checkForUpdate, type UpdateCheckResult } from '@/services/updateService';
@@ -38,16 +41,20 @@ import {
   DEFAULT_ROLEPLAY_SETTINGS,
 } from '@/contexts/ProfileContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
+import { useAppData } from '@/contexts/AppDataContext';
 import { buildExportBundle, downloadJson, parseImportBundle } from '@/services/exportService';
 import { useToast } from '@/contexts/ToastContext';
 import * as DocumentPicker from 'expo-document-picker';
 
-type SettingsSection = 'ui' | 'assistant' | 'roleplay' | 'about';
+type SettingsSection = 'ui' | 'aiConfig' | 'aiInstructions' | 'aiMemory' | 'roleplay' | 'account' | 'about';
 
 const SETTINGS_SECTIONS: { id: SettingsSection; label: string; icon: string }[] = [
   { id: 'ui', label: 'Interface', icon: 'palette' },
-  { id: 'assistant', label: 'Agents', icon: 'smart-toy' },
+  { id: 'aiConfig', label: 'Config IA', icon: 'key' },
+  { id: 'aiInstructions', label: 'Instructions IA', icon: 'psychology' },
+  { id: 'aiMemory', label: 'Mémoire IA', icon: 'auto-stories' },
   { id: 'roleplay', label: 'Roleplay', icon: 'theater-comedy' },
+  { id: 'account', label: 'Compte', icon: 'person' },
   { id: 'about', label: 'À propos', icon: 'info' },
 ];
 
@@ -156,13 +163,15 @@ export default function SettingsScreen() {
     setDraftBanned(r.bannedPhrases.join('\n'));
   }, [profile.roleplay?.maxUserChars, profile.roleplay?.maxBotChars, profile.roleplay?.bannedPhrases]);
   const { workspaces, hydrateFromCloud: hydrateWorkspaces } = useWorkspace();
+  const { isSyncing, lastSyncAt, syncError, retrySync, reloadFromCloud } = useAppData();
+  const { user, logout } = useAuth();
   const { showToast } = useToast();
 
   const [section, setSection] = useState<SettingsSection>('ui');
   const [showModels, setShowModels] = useState(false);
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
 
-  // Mémoire IA (Agents)
+  // Mémoire IA (section dédiée)
   const [showAddMemory, setShowAddMemory] = useState(false);
   const [memContent, setMemContent] = useState('');
   const [memCategory, setMemCategory] = useState<AiMemoryItem['category']>('preference');
@@ -304,15 +313,7 @@ export default function SettingsScreen() {
             <Text style={{ fontSize: FontSize.xl, color: C.textPrimary, fontWeight: FontWeight.bold }}>{t('settings')}</Text>
             <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, marginBottom: Spacing.sm }}>LLM, langue, apparence et configuration avancée</Text>
           </View>
-          {/* Le compte n'est plus une section principale : accessible ici */}
-          <Pressable
-            onPress={() => router.push('/(tabs)/profile')}
-            style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: Spacing.md, paddingVertical: 8, borderRadius: Radius.pill, borderWidth: 1, borderColor: C.border, backgroundColor: C.bgCard }, pressed && { opacity: 0.75 }]}
-            accessibilityLabel="Ouvrir mon compte"
-          >
-            <MaterialIcons name="person" size={16} color={C.accent} />
-            <Text style={{ fontSize: FontSize.sm, color: C.textPrimary, fontWeight: '600' }}>Mon compte</Text>
-          </Pressable>
+          {/* Le compte est une section à part entière ci-dessous (onglet Compte) */}
         </View>
         {/* Diagnostic : rapport compact à coller à l'agent — fini les devinettes */}
         <Pressable
@@ -334,7 +335,7 @@ export default function SettingsScreen() {
       </View>
 
       {/* ── Section tabs ─────────────────────────────────────────────── */}
-      <View style={{ flexDirection: 'row', paddingHorizontal: Spacing.md, gap: Spacing.sm, marginBottom: Spacing.sm, justifyContent: 'center' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: Spacing.md, gap: Spacing.sm, marginBottom: Spacing.sm, justifyContent: 'center' }}>
         {SETTINGS_SECTIONS.map(s => (
           <Pressable
             key={s.id}
@@ -488,7 +489,7 @@ export default function SettingsScreen() {
           </>
         ) : null}
 
-        {section === 'assistant' ? (
+        {section === 'aiConfig' ? (
           <>
             {/* ── API Key ────────────────────────────────────────────── */}
             <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
@@ -660,6 +661,26 @@ export default function SettingsScreen() {
               ) : null}
             </View>
 
+            {/* ── Couleur de l'avatar (identité du bot, déplacée ici) ── */}
+            <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
+              <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
+                Couleur de l’avatar
+              </Text>
+              <View style={{ flexDirection: 'row', gap: Spacing.md, flexWrap: 'wrap' }}>
+                {['#3D7EFF', '#00CC6A', '#FF6B35', '#9B59B6', '#FFB800', '#FF4455'].map(c => (
+                  <Pressable
+                    key={c}
+                    onPress={() => updateBot({ avatarColor: c })}
+                    style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c, borderWidth: bot.avatarColor === c ? 3 : 0, borderColor: '#fff' }}
+                  />
+                ))}
+              </View>
+            </View>
+          </>
+        ) : null}
+
+        {section === 'aiInstructions' ? (
+          <>
             {/* ── Generation Params ──────────────────────────────────── */}
             <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
               <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
@@ -755,7 +776,12 @@ export default function SettingsScreen() {
             </View>
 
 
-            {/* ── Memoire IA Agents ─────────────────────────────────── */}
+          </>
+        ) : null}
+
+        {section === 'aiMemory' ? (
+          <>
+            {/* ── Mémoire IA ─────────────────────────────────────────── */}
             <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <View style={{ flex: 1, paddingRight: Spacing.sm }}>
@@ -763,7 +789,7 @@ export default function SettingsScreen() {
                     Mémoire IA
                   </Text>
                   <Text style={{ fontSize: FontSize.xs, color: C.textMuted, marginTop: 3 }}>
-                    Souvenirs injectés dans les conversations — configuration agent
+                    Souvenirs injectés dans les conversations de l’assistant et des agents
                   </Text>
                 </View>
                 <IconButton icon="add" label="Ajouter un souvenir" onPress={() => setShowAddMemory(true)} color={C.bg} backgroundColor={C.accent} borderColor={C.accent} size={18} />
@@ -825,6 +851,117 @@ export default function SettingsScreen() {
               ) : null}
             </View>
 
+
+          </>
+        ) : null}
+
+        {section === 'account' ? (
+          <>
+            {/* ── Compte ─────────────────────────────────────────────── */}
+            <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
+              <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
+                Compte
+              </Text>
+              {user ? (
+                <>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
+                    <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: FontSize.body, color: '#fff', fontWeight: '700' }}>
+                        {profile.name
+                          ? profile.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
+                          : user.email?.[0]?.toUpperCase() ?? '?'}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }} numberOfLines={1}>
+                        {profile.name || 'Mon compte'}
+                      </Text>
+                      <Text style={{ fontSize: FontSize.xs, color: C.textMuted }} numberOfLines={1}>{user.email}</Text>
+                    </View>
+                    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.pill, backgroundColor: C.accentGlow, borderWidth: 1, borderColor: C.accent + '33' }}>
+                      <Text style={{ fontSize: 9, color: C.accent, fontWeight: '700' }}>CONNECTÉ</Text>
+                    </View>
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: Spacing.sm, flexWrap: 'wrap' }}>
+                    <Pressable
+                      onPress={() => router.push('/(tabs)/profile')}
+                      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, backgroundColor: C.bgCardAlt }, pressed && { opacity: 0.75 }]}
+                      accessibilityLabel="Modifier mon profil"
+                    >
+                      <MaterialIcons name="edit" size={15} color={C.primary} />
+                      <Text style={{ fontSize: FontSize.sm, color: C.textPrimary, fontWeight: '600' }}>Modifier mon profil</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => showAlert('Se déconnecter ?', 'Vos données sont sauvegardées sur le cloud.', [
+                        { text: 'Annuler', style: 'cancel' },
+                        { text: 'Déconnexion', style: 'destructive', onPress: () => logout() },
+                      ])}
+                      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.md, borderWidth: 1, borderColor: C.error + '33', backgroundColor: C.error + '15' }, pressed && { opacity: 0.75 }]}
+                      accessibilityLabel="Se déconnecter"
+                    >
+                      <MaterialIcons name="logout" size={15} color={C.error} />
+                      <Text style={{ fontSize: FontSize.sm, color: C.error, fontWeight: '600' }}>Déconnexion</Text>
+                    </Pressable>
+                  </View>
+                </>
+              ) : (
+                <Pressable
+                  onPress={() => router.push('/login' as any)}
+                  style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, backgroundColor: C.primary + '15', borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1, borderColor: C.primary + '33' }, pressed && { opacity: 0.8 }]}
+                  accessibilityLabel="Se connecter"
+                >
+                  <MaterialIcons name="cloud-off" size={16} color={C.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: FontSize.sm, color: C.primary, fontWeight: '600' }}>Données locales uniquement</Text>
+                    <Text style={{ fontSize: FontSize.xs, color: C.textSecondary, lineHeight: 17 }}>Connectez-vous pour sauvegarder workspaces, conversations et réglages sur le cloud.</Text>
+                  </View>
+                  <MaterialIcons name="chevron-right" size={16} color={C.primary} />
+                </Pressable>
+              )}
+            </View>
+
+            {/* ── Synchronisation ─────────────────────────────────────── */}
+            <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
+              <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
+                Synchronisation
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
+                <MaterialIcons name={isSyncing ? 'sync' : lastSyncAt ? 'cloud-done' : 'cloud-queue'} size={16} color={isSyncing ? C.accent : C.textMuted} />
+                <Text style={{ flex: 1, fontSize: FontSize.sm, color: C.textSecondary }}>
+                  {isSyncing
+                    ? 'Synchronisation en cours…'
+                    : lastSyncAt
+                      ? `Dernière sauvegarde : ${lastSyncAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+                      : user
+                        ? 'Pas encore synchronisée — modifiez une donnée ou forcez ci-dessous.'
+                        : 'Connectez-vous pour activer la sauvegarde cloud.'}
+                </Text>
+              </View>
+              {syncError ? (
+                <Text style={{ fontSize: FontSize.xs, color: C.error, lineHeight: 17 }}>{syncError}</Text>
+              ) : null}
+              {user ? (
+                <View style={{ flexDirection: 'row', gap: Spacing.sm, flexWrap: 'wrap' }}>
+                  <Pressable
+                    onPress={() => void retrySync()}
+                    disabled={isSyncing}
+                    style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.md, backgroundColor: C.primary + '18', borderWidth: 1, borderColor: C.primary + '44', opacity: isSyncing ? 0.5 : pressed ? 0.75 : 1 }]}
+                    accessibilityLabel="Renvoyer les données locales vers le cloud"
+                  >
+                    <MaterialIcons name="cloud-upload" size={15} color={C.primary} />
+                    <Text style={{ fontSize: FontSize.sm, color: C.primary, fontWeight: '700' }}>Renvoyer vers le cloud</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => void reloadFromCloud()}
+                    style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, backgroundColor: C.bgCardAlt }, pressed && { opacity: 0.75 }]}
+                    accessibilityLabel="Recharger les données depuis le cloud"
+                  >
+                    <MaterialIcons name="cloud-download" size={15} color={C.textSecondary} />
+                    <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '700' }}>Recharger depuis le cloud</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
 
             {/* ── Export / Import ─────────────────────────────────────── */}
             <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
@@ -918,21 +1055,6 @@ export default function SettingsScreen() {
               </Pressable>
             </View>
 
-            {/* ── Bot Color ──────────────────────────────────────────── */}
-            <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
-              <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
-                Couleur de l’avatar
-              </Text>
-              <View style={{ flexDirection: 'row', gap: Spacing.md, flexWrap: 'wrap' }}>
-                {['#3D7EFF', '#00CC6A', '#FF6B35', '#9B59B6', '#FFB800', '#FF4455'].map(c => (
-                  <Pressable
-                    key={c}
-                    onPress={() => updateBot({ avatarColor: c })}
-                    style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c, borderWidth: bot.avatarColor === c ? 3 : 0, borderColor: '#fff' }}
-                  />
-                ))}
-              </View>
-            </View>
           </>
         ) : null}
 
