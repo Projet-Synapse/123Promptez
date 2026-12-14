@@ -33,6 +33,7 @@ import * as Clipboard from 'expo-clipboard';
 import { normalizeBannedPhrases } from '@/services/roleplayRepetition';
 import { useDesktopUpdates } from '@/hooks/useDesktopUpdates';
 import { ReleaseNotesCard } from '@/components/feature/ReleaseNotesCard';
+import { WritingGuidesCard } from '@/components/feature/WritingGuidesCard';
 import {
   useProfile,
   type AiMemoryItem,
@@ -1242,9 +1243,16 @@ export default function SettingsScreen() {
                 </Text>
               </View>
 
+              <WritingGuidesCard
+                guides={roleplay.writingGuides}
+                onChange={(writingGuides) => updateProfile({ roleplay: { ...roleplay, writingGuides } })}
+                onError={(message) => showAlert('Guides d’écriture', message)}
+              />
+
               <Pressable
                 onPress={() => {
-                  const defaults = getRoleplaySettings(null);
+                  // Les guides importés ne font pas partie des « valeurs par défaut » : on les garde.
+                  const defaults = { ...getRoleplaySettings(null), writingGuides: roleplay.writingGuides };
                   updateProfile({ roleplay: defaults });
                   setDraftUserChars(String(defaults.maxUserChars));
                   setDraftBotChars(String(defaults.maxBotChars));

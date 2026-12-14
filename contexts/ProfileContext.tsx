@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, useCallback, useRef } from 'react';
+import { normalizeWritingGuides, type WritingGuide } from '@/services/writingGuides';
 import { BANNED_DEFAULTS_VERSION, DEFAULT_BANNED_PHRASES, normalizeBannedPhrases, upgradeBannedPhrases } from '@/services/roleplayRepetition';
 
 /** Limites de caractères du mode Simulation / Roleplay. */
@@ -13,6 +14,8 @@ export interface RoleplaySettings {
   bannedPhrases: string[];
   /** Version de la liste par défaut déjà proposée (voir BANNED_DEFAULTS_VERSION) */
   bannedDefaultsVersion?: number;
+  /** Guides d'écriture importés par la joueuse (versions condensées) */
+  writingGuides: WritingGuide[];
 }
 
 export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
@@ -21,6 +24,7 @@ export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
   antiRepeat: true,
   bannedPhrases: [...DEFAULT_BANNED_PHRASES],
   bannedDefaultsVersion: BANNED_DEFAULTS_VERSION,
+  writingGuides: [],
 };
 
 export const ROLEPLAY_CHAR_BOUNDS = {
@@ -59,6 +63,7 @@ export function normalizeRoleplaySettings(raw: unknown): RoleplaySettings {
         : upgradeBannedPhrases(normalizeBannedPhrases(r.bannedPhrases), Number(r.bannedDefaultsVersion) || 1))
       : [...DEFAULT_ROLEPLAY_SETTINGS.bannedPhrases],
     bannedDefaultsVersion: BANNED_DEFAULTS_VERSION,
+    writingGuides: normalizeWritingGuides(r.writingGuides),
   };
 }
 

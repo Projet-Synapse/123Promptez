@@ -1434,6 +1434,7 @@ export default function ChatScreen() {
             maxBotChars: getRoleplaySettings(profile).maxBotChars,
             knowledgeFolders: (activeWorkspace.database?.folders ?? []) as any,
             narrationLanguage: lang,
+            writingGuides: getRoleplaySettings(profile).writingGuides,
             turnInjections: [modeInjection, ...autoInjections],
             recentTexts: [...history.map((h) => h.content), msg],
             // Dilemmes durables : choix de l'état recoupés avec les messages

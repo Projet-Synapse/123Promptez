@@ -163,6 +163,21 @@ sa mise à jour automatique relève de l’état intérieur du lot 4.
 Limite : les conséquences ne sont pas résumées par l’appli (seuls question et
 choix sont rappelés) ; un résumé des effets relève des jauges du lot 4.
 
+**Livré (guides d’écriture).** `services/writingGuides.ts` +
+`components/feature/WritingGuidesCard.tsx` (Paramètres ▸ Roleplay) : la joueuse
+importe ou colle ses guides. Rien n’est en dur dans l’appli. Condensation
+déterministe (sans appel au modèle) : frontmatter, balises MDX, emojis,
+ornements (cadres, flèches, lettres pleine chasse), sommaire, renvois
+`[[…]]` et consignes de lecture retirés ; chaque section devient une ligne
+« Titre : règle ». Au-delà de 3 000 caractères par guide : les descriptions de
+chapitres tombent (titres gardés), puis une phrase par règle, puis les
+intitulés sans règle, puis coupe aux lignes entières (« guide tronqué »). Le
+bloc va dans le prompt **stable** (cache moteur), après les dossiers de
+connaissances, dans un budget global de 3 000 caractères affiché dans les
+réglages ; il ne prime ni sur les règles du roleplay, ni sur les fiches, ni
+sur la scène. La version condensée est retouchable, chaque guide activable.
+Seule la version condensée est enregistrée (profil), pas le fichier source.
+
 ## Lot 3 : l'appli décide de ce que le PNJ perçoit
 
 1. **Trois types de contenu dans le message de la joueuse** : paroles, actions,

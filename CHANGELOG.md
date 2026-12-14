@@ -25,6 +25,9 @@ de la release GitHub (texte auto-généré).
 - La carte du dilemme (question et options) reste visible pour l’IA dans l’historique
 - Le choix est traité comme l’action de la joueuse : l’IA en raconte l’accomplissement et les conséquences
 - Les anciennes parties retrouvent leurs choix passés à partir des messages
+### Roleplay — guides d’écriture
+- Paramètres ▸ Roleplay : importe (.md, .mdx) ou colle tes propres guides d’écriture ; l’appli les condense en règles courtes (titres et règles, sans emojis ni ornements) et les donne à l’IA comme méthode pour toutes tes parties
+- Budget de caractères affiché, version condensée retouchable, guides activables un par un
 
 ## 1.7.18
 ### Simulation — maître du jeu
