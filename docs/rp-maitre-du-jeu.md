@@ -257,6 +257,47 @@ Avant d'écrire, une étape cachée de 3 lignes (« que ressent-il, que veut-il,
 qu'est-ce qui serait surprenant mais cohérent ? »). Coûteux sur un modèle local
 sans carte graphique : désactivé par défaut, conseillé avec une API.
 
+
+## Règles de l'IA visibles et modifiables
+
+Paramètres ▸ Roleplay ▸ **Règles de l'IA (roleplay)** ▸ « Ouvrir les règles ».
+
+- **Registre unique** : `services/roleplayRules.ts` contient tous les blocs injectés
+  (`ROLEPLAY_RULES` : identifiant, groupe, titre, emplacement, texte par défaut,
+  balises, parties techniques). Les modules qui assemblent le prompt
+  (`roleplayNarration`, `simulation.ts`, `simulationDilemma`, `simulationClock`,
+  `simulationEnding`, `simulationNarrationStyles`, `roleplayLength`, `historyMarker`,
+  `simulationRoleplayFormat`, `roleplayRepetition`, `writingGuides`, `roleplayPrompt`,
+  `chatService`) lisent leurs textes ici via un rendu `RuleRender`. Pour faire évoluer
+  un défaut, modifier `defaultText` dans ce fichier.
+- **Surcharges seulement** : `profile.roleplay.ruleOverrides` = `{ [idDuBloc]: texte }`,
+  synchronisé dans `public.user_app_data` (ligne `data_type = 'profile'`, colonne
+  `data` jsonb, chemin `roleplay → ruleOverrides`). Pas de migration : même table,
+  mêmes RLS (chaque utilisatrice ne lit et n'écrit que sa ligne ; lecture serveur
+  avec le rôle service). Un bloc absent suit le texte du code. Lecture :
+  `select user_id, updated_at, data->'roleplay'->'ruleOverrides' from public.user_app_data where data_type = 'profile';`
+- **Balises** `{variable}` remplacées à l'envoi (ex. `{limite}`, `{langue}`,
+  `{scene}`, `{liste}`) ; la liste de chaque bloc est affichée dans l'écran. Une
+  balise inconnue bloque l'enregistrement ; une balise obligatoire oubliée est
+  rajoutée en fin de bloc.
+- **Parties techniques protégées** : `<<<narr>>>` / `<<<char:Nom>>>` (format),
+  `[TEMPS:…]` (horloge), `[CHOIX: …]` (dilemmes), `[FIN:GAGNÉ]` / `[FIN:PERDU]`
+  (objectifs). Si une surcharge les retire, l'appli ajoute une consigne de format
+  (`technicalFallback`) : le parsing ne casse pas. Les marqueurs eux-mêmes et le
+  séparateur « ⟦CONTEXTE DE SCÈNE…⟧ » ne sont pas modifiables.
+- **Voir le prompt envoyé** : dernier prompt réellement assemblé (système et dernier
+  message), tailles en caractères, estimation en jetons (≈ 4 car./jeton), bouton
+  Copier. En mémoire seulement (`services/lastPrompt.ts`), mis à jour à chaque appel,
+  relances et réécritures comprises.
+- **Non-régression** : `tests/roleplayRules.test.ts` compare, sans surcharge, le
+  prompt assemblé à un instantané figé produit par le code d'avant
+  (`tests/fixtures/roleplayPrompt.snapshot.json`, scénarios dans
+  `tests/fixtures/roleplayPromptScenarios.ts`). Quand un défaut change volontairement,
+  régénérer l'instantané.
+- Non couverts (contenu, pas des règles) : les textes des styles de narration, la
+  mise en forme de la mémoire de partie, des modules (inventaire, besoins…) et des
+  dossiers de connaissances.
+
 ## Ordre proposé
 
 Lot 1, puis 2, puis 3, puis 4. Chaque lot est une PR testable seule. Les lots

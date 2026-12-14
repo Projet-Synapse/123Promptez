@@ -36,6 +36,8 @@ import { normalizeBannedPhrases } from '@/services/roleplayRepetition';
 import { useDesktopUpdates } from '@/hooks/useDesktopUpdates';
 import { ReleaseNotesCard } from '@/components/feature/ReleaseNotesCard';
 import { WritingGuidesCard } from '@/components/feature/WritingGuidesCard';
+import { RoleplayRulesScreen } from '@/components/feature/RoleplayRulesScreen';
+import { ROLEPLAY_RULES } from '@/services/roleplayRules';
 import {
   useProfile,
   type AiMemoryItem,
@@ -174,6 +176,7 @@ export default function SettingsScreen() {
   const { showToast } = useToast();
 
   const [section, setSection] = useState<SettingsSection>('general');
+  const [showRulesScreen, setShowRulesScreen] = useState(false);
   const [showModels, setShowModels] = useState(false);
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
 
@@ -1288,6 +1291,35 @@ export default function SettingsScreen() {
                 </Text>
               </View>
 
+              {/* ── Règles de l'IA (roleplay) : blocs injectés, visibles et modifiables ── */}
+              <View style={{ backgroundColor: C.bgCardAlt, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.sm }}>
+                <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>
+                  Règles de l’IA (roleplay)
+                </Text>
+                <Text style={{ fontSize: FontSize.xs, color: C.textMuted, lineHeight: 18 }}>
+                  Les {ROLEPLAY_RULES.length} blocs de règles que l’application envoie à l’IA en mode Simulation (narration, ton, langue, longueur, horloge, dilemmes, rappel de scène, fiche condensée, anti-répétition, format). Lis-les, modifie-les, réinitialise-les ; et vois le dernier prompt réellement envoyé.
+                  {Object.keys(roleplay.ruleOverrides).length ? ' ' + Object.keys(roleplay.ruleOverrides).length + ' bloc(s) modifié(s).' : ''}
+                </Text>
+                <Pressable
+                  onPress={() => setShowRulesScreen(true)}
+                  style={({ pressed }) => [{
+                    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
+                    paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill, backgroundColor: C.primary,
+                  }, pressed && { opacity: 0.8 }]}
+                  accessibilityLabel="Ouvrir les règles de l'IA (roleplay)"
+                >
+                  <MaterialIcons name="rule" size={16} color="#fff" />
+                  <Text style={{ fontSize: FontSize.xs, color: '#fff', fontWeight: '700' }}>Ouvrir les règles</Text>
+                </Pressable>
+              </View>
+              <RoleplayRulesScreen
+                visible={showRulesScreen}
+                onClose={() => setShowRulesScreen(false)}
+                overrides={roleplay.ruleOverrides}
+                onChange={(ruleOverrides) => updateProfile({ roleplay: { ...roleplay, ruleOverrides } })}
+                onToast={(message, tone) => showToast(message, { tone: tone ?? 'success' })}
+              />
+
               <WritingGuidesCard
                 guides={roleplay.writingGuides}
                 onChange={(writingGuides) => updateProfile({ roleplay: { ...roleplay, writingGuides } })}
@@ -1296,8 +1328,9 @@ export default function SettingsScreen() {
 
               <Pressable
                 onPress={() => {
-                  // Les guides importés ne font pas partie des « valeurs par défaut » : on les garde.
-                  const defaults = { ...getRoleplaySettings(null), writingGuides: roleplay.writingGuides };
+                  // Les guides importés et les Règles de l'IA modifiées ne font pas partie
+                  // des « valeurs par défaut » de cette carte : on les garde (elles ont leur propre écran).
+                  const defaults = { ...getRoleplaySettings(null), writingGuides: roleplay.writingGuides, ruleOverrides: roleplay.ruleOverrides };
                   updateProfile({ roleplay: defaults });
                   setDraftUserChars(String(defaults.maxUserChars));
                   setDraftBotChars(String(defaults.maxBotChars));

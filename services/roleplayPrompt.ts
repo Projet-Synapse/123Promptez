@@ -10,11 +10,11 @@
 import { buildSimulationPromptInjection, type SimulationData, type SceneState } from '@/types/simulation';
 import { formatClockFr, defaultClock, normalizeClock } from '@/types/simulationClock';
 import { buildKnowledgePromptBlock } from '@/types/simulationKnowledge';
-import { NO_MARKER_RULE } from '@/services/historyMarker';
+import { createRuleRenderer, defaultRules, type RuleRender } from '@/services/roleplayRules';
 import { buildWritingGuidesBlock, type WritingGuide } from '@/services/writingGuides';
 import { buildDilemmaChoicesBlock, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
 import { buildLengthReminder } from '@/services/roleplayLength';
-import { buildCharacterGuardBlock, buildLanguageReminder, buildLanguageRule, buildSceneRecallBlock, isTenseScene, TENSE_SCENE_RULE } from '@/services/roleplayNarration';
+import { buildCharacterGuardBlock, buildLanguageReminder, buildLanguageRule, buildSceneRecallBlock, isTenseScene } from '@/services/roleplayNarration';
 
 export interface RoleplayTurn {
   stable: string;
@@ -22,7 +22,7 @@ export interface RoleplayTurn {
 }
 
 /** État du monde consolidé — recalculé par l'application, pas par le modèle. */
-export function buildWorldStateBlock(sim: SimulationData, scene: SceneState): string {
+export function buildWorldStateBlock(sim: SimulationData, scene: SceneState, rules: RuleRender = defaultRules): string {
   const lines: string[] = [];
   const c = normalizeClock(scene.clock) ?? defaultClock();
   lines.push(`Date et heure actuelles dans l’histoire : ${formatClockFr(c)}.`);
@@ -42,7 +42,7 @@ export function buildWorldStateBlock(sim: SimulationData, scene: SceneState): st
   if (scene.latestStage) {
     lines.push(`Dernier fait établi : ${scene.latestStage}`);
   }
-  return ['### ÉTAT ACTUEL DU MONDE (fourni par l’application — à respecter)', ...lines].join('\n');
+  return rules('worldState', { etat: lines.join('\n') });
 }
 
 export function buildRoleplayTurn(
@@ -73,11 +73,18 @@ export function buildRoleplayTurn(
     currentChoice?: { question?: string; choice: string } | null;
     /** Guides d'écriture de la joueuse (Paramètres ▸ Roleplay), condensés */
     writingGuides?: WritingGuide[];
+    /**
+     * Blocs de règles : rendu déjà prêt (createRuleRenderer), sinon fabriqué à
+     * partir des surcharges de la joueuse ; sans rien, les textes du code.
+     */
+    rules?: RuleRender;
+    ruleOverrides?: unknown;
   },
 ): RoleplayTurn {
-  const { stable, scene } = buildSimulationPromptInjection(sim, { maxBotChars: opts.maxBotChars, split: true });
+  const rules = opts.rules ?? (opts.ruleOverrides ? createRuleRenderer(opts.ruleOverrides) : defaultRules);
+  const { stable, scene } = buildSimulationPromptInjection(sim, { maxBotChars: opts.maxBotChars, split: true, rules });
   const kb = buildKnowledgePromptBlock(opts.knowledgeFolders ?? [], sim.world?.knowledgeFolderIds ?? []);
-  const guides = buildWritingGuidesBlock(opts.writingGuides);
+  const guides = buildWritingGuidesBlock(opts.writingGuides, rules);
   const recent = opts.recentTexts ?? [];
   // Le rappel de scène, puis le rappel de narration et la fiche condensée des
   // PNJ présents viennent EN DERNIER : c'est ce que le modèle lit juste avant de
@@ -86,18 +93,18 @@ export function buildRoleplayTurn(
     currentScene: sim.world?.currentScene,
     introduction: sim.world?.introduction || sim.world?.welcomeMessage,
     messageCount: recent.length,
-  });
-  const choices = buildDilemmaChoicesBlock(opts.dilemmaChoices ?? sim.dilemmaChoices ?? [], opts.currentChoice);
-  const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent);
-  const tense = isTenseScene(recent) ? TENSE_SCENE_RULE : '';
+  }, rules);
+  const choices = buildDilemmaChoicesBlock(opts.dilemmaChoices ?? sim.dilemmaChoices ?? [], opts.currentChoice, rules);
+  const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent, rules);
+  const tense = isTenseScene(recent) ? rules('tenseScene') : '';
   return {
-    stable: `${buildLanguageRule(opts.narrationLanguage)}${stable}${kb ? `\n\n${kb}` : ''}${guides ? `\n\n${guides}` : ''}`,
+    stable: `${buildLanguageRule(opts.narrationLanguage, rules)}${stable}${kb ? `\n\n${kb}` : ''}${guides ? `\n\n${guides}` : ''}`,
     volatile: [
-      buildWorldStateBlock(sim, scene),
+      buildWorldStateBlock(sim, scene, rules),
       ...(opts.turnInjections ?? []).map((s) => s.trim()),
-      opts.maxBotChars && opts.maxBotChars > 0 ? buildLengthReminder(opts.maxBotChars) : '',
-      NO_MARKER_RULE,
-      buildLanguageReminder(opts.narrationLanguage),
+      opts.maxBotChars && opts.maxBotChars > 0 ? buildLengthReminder(opts.maxBotChars, rules) : '',
+      rules('completeReply'),
+      buildLanguageReminder(opts.narrationLanguage, rules),
       sceneRecall,
       choices,
       guard,

@@ -15,6 +15,11 @@ de la release GitHub (texte auto-généré).
 - La langue de l’application est maintenant mémorisée sur l’appareil (elle repartait en français à chaque lancement)
 - Nouveau réglage « Défilement automatique pendant les réponses de l’IA » (activé par défaut) : désactivé, le chat reste là où tu lis — plus de spoiler en roleplay — et un bouton « ↓ Nouveau message » permet de descendre quand tu veux
 - Réglage « Descendre en bas à l’envoi de mon message » (activé par défaut)
+### Roleplay — règles de l’IA visibles et modifiables
+- Paramètres ▸ Roleplay ▸ « Règles de l’IA (roleplay) » : chaque bloc de règles envoyé à l’IA (narration, fin de réponse, ton, langue, longueur, horloge, dilemmes, rappel de scène, fiche condensée, anti-répétition, format) est affiché avec son texte, modifiable, avec un badge « modifié » et « Réinitialiser »
+- Seules tes modifications sont enregistrées (avec ton profil, synchronisé) ; un bloc non modifié suit le texte de l’application
+- Balises {limite}, {langue}, {scene}… remplacées à l’envoi et documentées dans l’écran ; les parties techniques (<<<narr>>>, [CHOIX: …], [TEMPS:…], [FIN:…]) sont protégées
+- « Voir le prompt envoyé » : le dernier prompt réellement envoyé (système et dernier message), sa taille et une estimation en jetons, avec un bouton Copier
 ### Simulation — ton de la scène
 - Plus d’exemple de scène à imiter dans les instructions : le modèle reçoit des techniques d’écriture (voix propre, ponctuation expressive, rythme, typographie, registre) au lieu d’une réplique qu’il recopiait
 - La tension n’est plus obligatoire : le ton suit la scène et la fiche des personnages, et les styles « Intrigue soutenue » / « Émotionnel » ne passent plus devant la fiche

@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, ReactNode, useCallback, useRef } from 'react';
 import { normalizeWritingGuides, type WritingGuide } from '@/services/writingGuides';
+import { normalizeRuleOverrides, type RuleOverrides } from '@/services/roleplayRules';
 import { normalizeGeneralSettings, type GeneralSettings } from '@/services/generalSettings';
 import { BANNED_DEFAULTS_VERSION, DEFAULT_BANNED_PHRASES, normalizeBannedPhrases, upgradeBannedPhrases } from '@/services/roleplayRepetition';
 
@@ -17,6 +18,12 @@ export interface RoleplaySettings {
   bannedDefaultsVersion?: number;
   /** Guides d'écriture importés par la joueuse (versions condensées) */
   writingGuides: WritingGuide[];
+  /**
+   * Règles de l'IA modifiées par la joueuse (Paramètres ▸ Roleplay ▸ Règles de
+   * l'IA) : uniquement les blocs modifiés ; les autres suivent le texte du code.
+   * Synchronisé : user_app_data.data → roleplay.ruleOverrides.
+   */
+  ruleOverrides: RuleOverrides;
 }
 
 export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
@@ -26,6 +33,7 @@ export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
   bannedPhrases: [...DEFAULT_BANNED_PHRASES],
   bannedDefaultsVersion: BANNED_DEFAULTS_VERSION,
   writingGuides: [],
+  ruleOverrides: {},
 };
 
 export const ROLEPLAY_CHAR_BOUNDS = {
@@ -65,6 +73,7 @@ export function normalizeRoleplaySettings(raw: unknown): RoleplaySettings {
       : [...DEFAULT_ROLEPLAY_SETTINGS.bannedPhrases],
     bannedDefaultsVersion: BANNED_DEFAULTS_VERSION,
     writingGuides: normalizeWritingGuides(r.writingGuides),
+    ruleOverrides: normalizeRuleOverrides(r.ruleOverrides),
   };
 }
 

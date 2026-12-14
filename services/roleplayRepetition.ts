@@ -8,6 +8,8 @@
 // dépendance réseau ou React, même comportement pour Ollama et xAI.
 
 /** Réponses précédentes comparées. */
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
+
 export const REPEAT_HISTORY_DEPTH = 3;
 /** Taille des n-grammes de mots (une tournure répétée = 6 mots identiques de suite). */
 export const REPEAT_NGRAM = 6;
@@ -228,7 +230,7 @@ export function analyzeRepetition(
  * Ne cite JAMAIS les tournures repérées : les nommer les remettrait en tête du
  * modèle (effet « éléphant rose »). On guide uniquement par du positif.
  */
-export function buildAvoidInstruction(report: RepetitionReport): string {
+export function buildAvoidInstruction(report: RepetitionReport, rules: RuleRender = defaultRules): string {
   const hasRepeat = report.issues.some((i) => i.kind === 'repeat');
   const hasBanned = report.issues.some((i) => i.kind === 'banned');
   const why = hasRepeat && hasBanned
@@ -236,12 +238,7 @@ export function buildAvoidInstruction(report: RepetitionReport): string {
     : hasRepeat
       ? 'Ta réponse précédente reprenait ses propres formulations.'
       : 'Ta réponse précédente utilisait des images trop attendues.';
-  return [
-    '### RÉÉCRITURE DEMANDÉE (fournie par l’application)',
-    why,
-    'Réécris la réponse en entier en partant de ce qui est propre à CETTE scène : ce que le personnage ressent et veut à cet instant, ce qui vient de changer, un détail concret et précis du lieu.',
-    'Décris directement, avec des mots simples et des phrases complètes, en respectant toutes les règles ci-dessus.',
-  ].join('\n');
+  return rules('rewrite', { raison: why });
 }
 
 /** Règle de choix entre la réponse initiale et la réécriture : jamais pire que l'initiale. */

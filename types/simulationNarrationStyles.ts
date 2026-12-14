@@ -3,6 +3,8 @@
  * Le modèle LLM sous-jacent reste celui configuré ; seul le ton/déroulement change.
  */
 
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
+
 export const NARRATION_AXES = [
   { key: 'social', label: 'Compréhension sociale et nuances', short: 'Social' },
   { key: 'emotion', label: 'Émotionnalité, piquant', short: 'Émotion' },
@@ -73,7 +75,7 @@ export function getNarrationStyle(id?: string | null): NarrationStyle {
   return NARRATION_STYLES.find((s) => s.id === id) ?? NARRATION_STYLES[0];
 }
 
-export function formatNarrationStyleForPrompt(id?: string | null): string {
+export function formatNarrationStyleForPrompt(id?: string | null, rules: RuleRender = defaultRules): string {
   const s = getNarrationStyle(id);
-  return [`### STYLE DE NARRATION — ${s.name}`, s.prompt, '(Les règles du roleplay, la fiche de chaque personnage et l’état établi de la scène restent prioritaires sur ce style : il module le rythme et le ton, il n’invente ni menace ni conflit que la scène ne porte pas.)'].join('\n');
+  return [`### STYLE DE NARRATION — ${s.name}`, s.prompt, rules('styleNote')].join('\n');
 }
