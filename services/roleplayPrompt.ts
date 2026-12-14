@@ -11,6 +11,7 @@ import { buildSimulationPromptInjection, type SimulationData, type SceneState } 
 import { formatClockFr, defaultClock, normalizeClock } from '@/types/simulationClock';
 import { buildKnowledgePromptBlock } from '@/types/simulationKnowledge';
 import { NO_MARKER_RULE } from '@/services/historyMarker';
+import { buildDilemmaChoicesBlock, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
 import { buildLengthReminder } from '@/services/roleplayLength';
 import { buildCharacterGuardBlock, buildLanguageReminder, buildLanguageRule, buildSceneRecallBlock, isTenseScene, TENSE_SCENE_RULE } from '@/services/roleplayNarration';
 
@@ -62,6 +63,13 @@ export function buildRoleplayTurn(
      * présents et si la scène est tendue.
      */
     recentTexts?: string[];
+    /**
+     * Choix de dilemmes valables pour ce tour (voir effectiveDilemmaChoices) ;
+     * à défaut, ceux enregistrés dans la simulation.
+     */
+    dilemmaChoices?: SimulationDilemmaChoice[];
+    /** Choix fait à CE tour (message « ➤ Choix : … » en cours d'envoi) */
+    currentChoice?: { question?: string; choice: string } | null;
   },
 ): RoleplayTurn {
   const { stable, scene } = buildSimulationPromptInjection(sim, { maxBotChars: opts.maxBotChars, split: true });
@@ -75,6 +83,7 @@ export function buildRoleplayTurn(
     introduction: sim.world?.introduction || sim.world?.welcomeMessage,
     messageCount: recent.length,
   });
+  const choices = buildDilemmaChoicesBlock(opts.dilemmaChoices ?? sim.dilemmaChoices ?? [], opts.currentChoice);
   const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent);
   const tense = isTenseScene(recent) ? TENSE_SCENE_RULE : '';
   return {
@@ -86,6 +95,7 @@ export function buildRoleplayTurn(
       NO_MARKER_RULE,
       buildLanguageReminder(opts.narrationLanguage),
       sceneRecall,
+      choices,
       guard,
       tense,
     ].filter(Boolean).join('\n\n'),

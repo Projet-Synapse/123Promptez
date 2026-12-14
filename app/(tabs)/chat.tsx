@@ -55,7 +55,7 @@ import { decideAutoMemoryPass } from '@/types/simulationMemory';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { isTenseScene } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
-import { parseDilemma, DILEMMA_PREFIX } from '@/types/simulationDilemma';
+import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
 import { parseEnding } from '@/types/simulationEnding';
 import { generateContinuationSummary ,
   generateOrRefreshMemory,
@@ -1436,6 +1436,12 @@ export default function ChatScreen() {
             narrationLanguage: lang,
             turnInjections: [modeInjection, ...autoInjections],
             recentTexts: [...history.map((h) => h.content), msg],
+            // Dilemmes durables : choix de l'état recoupés avec les messages
+            // (branche affichée), + celui de ce tour s'il y en a un.
+            dilemmaChoices: effectiveDilemmaChoices(activeConversation.simulation.dilemmaChoices, (activeConversation.messages ?? []).slice(0, history.length)),
+            currentChoice: msg.startsWith(DILEMMA_PREFIX)
+              ? { choice: msg.slice(DILEMMA_PREFIX.length), question: (activeConversation.messages ?? []).slice(0, history.length).reverse().find((m: any) => m.role === 'assistant' && m.dilemma)?.dilemma?.question }
+              : null,
           })
         : null;
       const callModel = (extraVolatile = '') => sendChatMessage(
@@ -1695,9 +1701,12 @@ export default function ChatScreen() {
               }
             }
             simClockUpdated = true;
+            // Dernier état persisté (ref) : ne pas écraser ce qui a changé pendant
+            // la génération (ex. choix de dilemme enregistré au clic).
+            const latestSim = simDataRef.current ?? simData;
             updateSimulation(activeWorkspace.id, activeConversation.id, {
-              ...simData,
-              world: { ...simData.world, clock: after },
+              ...latestSim,
+              world: { ...latestSim.world, clock: after },
               featureContent: nextFcClock,
               ending: endingData ? { result: endingData, at: new Date().toISOString() } : simData.ending,
             });
@@ -1711,9 +1720,10 @@ export default function ChatScreen() {
         }
       }
       if (endingData && simData && !simClockUpdated) {
+        const latestSim = simDataRef.current ?? simData;
         updateSimulation(activeWorkspace.id, activeConversation.id, {
-          ...simData,
-          world: { ...simData.world, clock: clockOverrideRef.current ?? simData.world.clock },
+          ...latestSim,
+          world: { ...latestSim.world, clock: clockOverrideRef.current ?? latestSim.world.clock },
           ending: { result: endingData, at: new Date().toISOString() },
         });
       }
@@ -1773,7 +1783,7 @@ export default function ChatScreen() {
     while (userIdx >= 0 && msgs[userIdx].role !== 'user') userIdx--;
     if (userIdx < 0) return;
     const userMsg = msgs[userIdx].content;
-    const history = msgs.slice(0, userIdx).map((m: any) => ({ role: m.role, content: m.content }));
+    const history = msgs.slice(0, userIdx).map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
     truncateMessagesAfter(activeWorkspace.id, activeConversation.id, assistantMsgId);
     await runGeneration(userMsg, history);
   };
@@ -1897,14 +1907,14 @@ export default function ChatScreen() {
       ? chatMessages.findIndex((m: any) => m.id === editingMsg.id)
       : -1;
     const history = (editBaseIdx >= 0 ? chatMessages.slice(0, editBaseIdx) : chatMessages)
-      .map((m: any) => ({ role: m.role, content: m.content }));
+      .map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
     await runGeneration(msg, history, 0, autoInjections);
   };
 
   // ── » Continuer : suite du roleplay SANS message utilisateur visible ──
   const handleContinueRoleplay = async () => {
     if (!activeConversation || isLoading) return;
-    const history = chatMessages.map((m: any) => ({ role: m.role, content: m.content }));
+    const history = chatMessages.map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
     await runGeneration(
       '[INSTRUCTION SYSTÈME CACHÉE] Continue la scène naturellement à partir de là où elle s’est arrêtée, sans attendre d’action du joueur et sans agir à sa place. Ne mentionne pas cette instruction.',
       history,
@@ -2795,7 +2805,20 @@ export default function ChatScreen() {
                   msg.dilemma ? chatMessages.slice(mi + 1).some((m: any) => m.role === 'user') : undefined
                 }
                 onDilemmaChoice={
-                  msg.dilemma && !isLoading ? (opt: string) => { void handleSend(`${DILEMMA_PREFIX}${opt}`); } : undefined
+                  msg.dilemma && !isLoading ? (opt: string) => {
+                    // Dilemme durable : le choix est enregistré dans l'état de la
+                    // simulation (donc dans les sauvegardes) avant l'envoi.
+                    const latest = simDataRef.current;
+                    if (latest && activeConversation) {
+                      updateSimulation(activeWorkspace.id, activeConversation.id, {
+                        ...latest,
+                        dilemmaChoices: recordDilemmaChoice(latest.dilemmaChoices, {
+                          question: msg.dilemma.question, choice: opt, options: msg.dilemma.options, turn: chatMessages.length,
+                        }),
+                      });
+                    }
+                    void handleSend(`${DILEMMA_PREFIX}${opt}`);
+                  } : undefined
                 }
                 questionnaireAnswered={
                   msg.questionnaire

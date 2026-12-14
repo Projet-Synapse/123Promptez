@@ -140,6 +140,29 @@ injections du tour, longueur, marqueur, langue, **rappel de scène**, **rappel
 de narration + fiche condensée**, temps continu. Le champ est tenu à la main ;
 sa mise à jour automatique relève de l’état intérieur du lot 4.
 
+**Livré (dilemmes durables).** Constat : un choix n’était qu’un message
+« ➤ Choix : … » dans un historique tronqué (10 à 15 messages), et la carte
+(question, options) était retirée du texte envoyé. Désormais :
+- `SimulationData.dilemmaChoices` : `{ question, choice, turn, options, at }`,
+  enregistré au clic (`recordDilemmaChoice` : un nouveau choix efface ceux d’une
+  branche abandonnée), dans l’état donc dans les sauvegardes. Migration : absent
+  → liste vide ; les choix des anciennes parties sont retrouvés dans les
+  messages (`deriveDilemmaChoices`) ;
+- à chaque tour, `effectiveDilemmaChoices` recoupe l’état avec les messages
+  (source de vérité de la branche affichée) et le bloc volatile « CHOIX DÉJÀ
+  FAITS ET LEURS CONSÉQUENCES » rappelle les 5 derniers, une ligne chacun, plus
+  le choix du tour en cours. Il se place après le rappel de scène, avant la
+  fiche condensée ;
+- la carte reste dans l’historique envoyé :
+  `⟦Dilemme posé : … — Options : … / …⟧` ;
+- règle 2 : exception explicite, l’option choisie est l’action de la joueuse ;
+  la règle des dilemmes dit qu’un choix est définitif ;
+- les mises à jour d’horloge et de fin en fin de génération partent du dernier
+  état enregistré (et non d’une copie prise avant l’envoi), pour ne pas effacer
+  un choix enregistré entre-temps.
+Limite : les conséquences ne sont pas résumées par l’appli (seuls question et
+choix sont rappelés) ; un résumé des effets relève des jauges du lot 4.
+
 ## Lot 3 : l'appli décide de ce que le PNJ perçoit
 
 1. **Trois types de contenu dans le message de la joueuse** : paroles, actions,

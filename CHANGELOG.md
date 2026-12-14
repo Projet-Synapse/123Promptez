@@ -20,6 +20,11 @@ de la release GitHub (texte auto-généré).
 - Nouveau champ « Scène en cours / état des personnages » (Roleplay ▸ Éditer) : rappelé à l’IA juste avant chaque réponse, avec la fiche condensée des personnages présents
 - Sans scène saisie, en début de partie, l’IA reçoit la fin de l’introduction comme situation de départ
 - Principe de cohérence : un personnage n’agit que sur ce qu’il sait ou perçoit
+### Simulation — dilemmes durables
+- Chaque choix fait à un dilemme est enregistré dans la partie (sauvegardes comprises) et les 5 derniers sont rappelés à l’IA à chaque réponse comme décisions définitives
+- La carte du dilemme (question et options) reste visible pour l’IA dans l’historique
+- Le choix est traité comme l’action de la joueuse : l’IA en raconte l’accomplissement et les conséquences
+- Les anciennes parties retrouvent leurs choix passés à partir des messages
 
 ## 1.7.18
 ### Simulation — maître du jeu
