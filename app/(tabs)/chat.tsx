@@ -12,7 +12,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MaterialIcons, FontAwesome } from '@expo/vector-icons';
 import { useBot } from '@/hooks/useBot';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { useProfile, getRoleplaySettings } from '@/contexts/ProfileContext';
+import { useProfile, getRoleplaySettings, getGeneralSettings } from '@/contexts/ProfileContext';
+import { chatScrollAction, isNearBottom } from '@/services/generalSettings';
 import { ChatBubble, IconButton } from '@/components';
 import { MarkdownView } from '@/components/feature/Markdown';
 import { Spacing, Radius, FontSize } from '@/constants/theme';
@@ -1227,18 +1228,53 @@ export default function ChatScreen() {
   const inputRef = useRef<TextInput>(null);
 
   // Suivi de la position de scroll : l'auto-scroll ne s'applique que si
-  // l'utilisateur est déjà en bas de la conversation.
+  // l'utilisateur est déjà en bas de la conversation — et seulement si le
+  // « Défilement automatique » est activé (Paramètres ▸ Paramètres généraux).
+  // Désactivé : l'écran reste à la position de lecture (anti-spoiler en
+  // roleplay) et un bouton « ↓ Nouveau message » apparaît.
+  const generalSettings = getGeneralSettings(profile);
   const isNearBottomRef = useRef(true);
+  const scrollMetricsRef = useRef({ offsetY: 0, viewportH: 0, contentH: 0 });
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
+  const [hasNewBelow, setHasNewBelow] = useState(false);
   const handleChatScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-    const nearBottom = contentOffset.y + layoutMeasurement.height >= contentSize.height - 140;
+    scrollMetricsRef.current = { offsetY: contentOffset.y, viewportH: layoutMeasurement.height, contentH: contentSize.height };
+    const nearBottom = isNearBottom(contentOffset.y, layoutMeasurement.height, contentSize.height);
     isNearBottomRef.current = nearBottom;
     setShowScrollToBottom(!nearBottom && chatMessages.length > 2);
+    if (nearBottom) setHasNewBelow(false);
+  };
+  // Le contenu grandit (streaming, nouvelle réponse) sans que l'on défile :
+  // recalcule « en bas ? » et signale le nouveau texte quand on ne suit pas.
+  const handleChatContentSize = (_w: number, h: number) => {
+    const m = scrollMetricsRef.current;
+    const grew = h > m.contentH + 1;
+    scrollMetricsRef.current = { ...m, contentH: h };
+    if (generalSettings.autoScroll || !grew || m.viewportH === 0) return;
+    const nearBottom = isNearBottom(m.offsetY, m.viewportH, h);
+    isNearBottomRef.current = nearBottom;
+    if (!nearBottom) setHasNewBelow(true);
+  };
+  const scrollChatToEnd = () => {
+    isNearBottomRef.current = true;
+    setShowScrollToBottom(false);
+    setHasNewBelow(false);
+    scrollRef.current?.scrollToEnd({ animated: true });
   };
 
+  const scrollTrackRef = useRef<{ convId: string | undefined; count: number }>({ convId: undefined, count: 0 });
   useEffect(() => {
-    if (isNearBottomRef.current) scrollRef.current?.scrollToEnd({ animated: true });
+    const convId = activeConversation?.id;
+    const prev = scrollTrackRef.current;
+    const count = chatMessages.length;
+    const switchedConversation = prev.convId !== convId;
+    const userJustSent = !switchedConversation && count > prev.count && chatMessages[count - 1]?.role === 'user';
+    scrollTrackRef.current = { convId, count };
+    const action = chatScrollAction({ switchedConversation, userJustSent, settings: generalSettings });
+    if (action === 'force') scrollChatToEnd();
+    else if (action === 'follow' && isNearBottomRef.current) scrollRef.current?.scrollToEnd({ animated: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatMessages, streamingText]);
 
   useEffect(() => {
@@ -2637,6 +2673,8 @@ export default function ChatScreen() {
             contentContainerStyle={{ padding: Spacing.md, gap: 0, paddingBottom: insets.bottom + 80 }}
             showsVerticalScrollIndicator={false}
             onScroll={handleChatScroll}
+            onContentSizeChange={handleChatContentSize}
+            onLayout={(e) => { scrollMetricsRef.current = { ...scrollMetricsRef.current, viewportH: e.nativeEvent.layout.height }; }}
             scrollEventThrottle={120}
           >
             {chatMessages.length === 0 ? (
@@ -2896,14 +2934,28 @@ export default function ChatScreen() {
             ) : null}
           </ScrollView>
 
-          {/* Bouton « revenir en bas » (visible quand on a remonté dans l'historique) */}
-          {showScrollToBottom ? (
+          {/* Défilement automatique désactivé : du nouveau texte est arrivé plus bas */}
+          {hasNewBelow ? (
             <Pressable
-              onPress={() => {
-                isNearBottomRef.current = true;
-                setShowScrollToBottom(false);
-                scrollRef.current?.scrollToEnd({ animated: true });
-              }}
+              onPress={scrollChatToEnd}
+              style={({ pressed }) => [{
+                position: 'absolute', alignSelf: 'center', bottom: 96,
+                flexDirection: 'row', alignItems: 'center', gap: 4,
+                paddingHorizontal: Spacing.md, paddingVertical: 8, borderRadius: Radius.pill,
+                backgroundColor: C.primary,
+                shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 6, elevation: 5,
+              }, pressed && { opacity: 0.8 }]}
+              accessibilityLabel="Descendre au nouveau message"
+            >
+              <MaterialIcons name="arrow-downward" size={15} color="#fff" />
+              <Text style={{ fontSize: FontSize.xs, color: '#fff', fontWeight: '700' }}>Nouveau message</Text>
+            </Pressable>
+          ) : null}
+
+          {/* Bouton « revenir en bas » (visible quand on a remonté dans l'historique) */}
+          {showScrollToBottom && !hasNewBelow ? (
+            <Pressable
+              onPress={scrollChatToEnd}
               style={({ pressed }) => [{
                 position: 'absolute', right: Spacing.md, bottom: 96,
                 width: 40, height: 40, borderRadius: 20,

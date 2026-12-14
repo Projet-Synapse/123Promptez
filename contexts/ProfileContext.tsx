@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, ReactNode, useCallback, useRef } from 'react';
 import { normalizeWritingGuides, type WritingGuide } from '@/services/writingGuides';
+import { normalizeGeneralSettings, type GeneralSettings } from '@/services/generalSettings';
 import { BANNED_DEFAULTS_VERSION, DEFAULT_BANNED_PHRASES, normalizeBannedPhrases, upgradeBannedPhrases } from '@/services/roleplayRepetition';
 
 /** Limites de caractères du mode Simulation / Roleplay. */
@@ -71,6 +72,11 @@ export function getRoleplaySettings(profile: UserProfile | null | undefined): Ro
   return normalizeRoleplaySettings(profile?.roleplay);
 }
 
+/** Paramètres généraux (défilement automatique…) — absents sur les anciens profils → défauts. */
+export function getGeneralSettings(profile: UserProfile | null | undefined): GeneralSettings {
+  return normalizeGeneralSettings(profile?.general);
+}
+
 export interface UserProfile {
   name: string;
   email: string;
@@ -80,6 +86,8 @@ export interface UserProfile {
   aiMemory: AiMemoryItem[];
   /** Réglages Roleplay (Simulation) — absents sur les anciens profils → défauts */
   roleplay?: RoleplaySettings;
+  /** Paramètres généraux (interface) — synchronisés avec le profil */
+  general?: GeneralSettings;
 }
 
 export interface AiMemoryItem {
@@ -143,6 +151,7 @@ export function ProfileProvider({ children, onDataChange }: Props) {
           ...parsed,
           aiMemory: Array.isArray(parsed.aiMemory) ? parsed.aiMemory : DEFAULT_PROFILE.aiMemory,
           roleplay: normalizeRoleplaySettings(parsed.roleplay),
+          general: normalizeGeneralSettings(parsed.general),
         });
       }
     } catch (e) {
@@ -157,6 +166,9 @@ export function ProfileProvider({ children, onDataChange }: Props) {
       const next = { ...prev, ...updates };
       if (updates.roleplay !== undefined) {
         next.roleplay = normalizeRoleplaySettings({ ...prev.roleplay, ...updates.roleplay });
+      }
+      if (updates.general !== undefined) {
+        next.general = normalizeGeneralSettings({ ...prev.general, ...updates.general });
       }
       return next;
     });

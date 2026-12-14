@@ -3,7 +3,9 @@ import { LocalAISettings } from '@/components/feature/LocalAISettings';
 // using the reactive color object from useThemeColors(), NOT static StyleSheet.create() at module level.
 //
 // Settings is split into top-level sections
-// (Interface / Config IA / Instructions IA / Mémoire IA / Roleplay / Compte / À propos).
+// (Paramètres généraux / Apparence / Config IA / Instructions IA / Mémoire IA / Roleplay / Compte / À propos).
+// Paramètres généraux = langue de l'appli + groupe « Interface » (actions de l'interface : défilement…) ;
+// Apparence = thème et couleurs.
 // Config IA = authentification de l'IA (clé, modèle, IA locale) ;
 // Instructions IA = comportement (température, prompt système…) ;
 // Compte = session, synchronisation et gestion des données.
@@ -16,7 +18,7 @@ import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useBot } from '@/hooks/useBot';
-import { ThemedInput, SliderRow, IconButton } from '@/components';
+import { ThemedInput, SliderRow, IconButton, Toggle } from '@/components';
 import { Spacing, Radius, FontSize, FontWeight, normalizeHex, buildThemeColors } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { LLM_MODELS, WEB_SEARCH_ENGINES, APP_LANGUAGES } from '@/constants/config';
@@ -38,6 +40,7 @@ import {
   useProfile,
   type AiMemoryItem,
   getRoleplaySettings,
+  getGeneralSettings,
   ROLEPLAY_CHAR_BOUNDS,
   DEFAULT_ROLEPLAY_SETTINGS,
 } from '@/contexts/ProfileContext';
@@ -47,10 +50,11 @@ import { buildExportBundle, downloadJson, parseImportBundle } from '@/services/e
 import { useToast } from '@/contexts/ToastContext';
 import * as DocumentPicker from 'expo-document-picker';
 
-type SettingsSection = 'ui' | 'aiConfig' | 'aiInstructions' | 'aiMemory' | 'roleplay' | 'account' | 'about';
+type SettingsSection = 'general' | 'ui' | 'aiConfig' | 'aiInstructions' | 'aiMemory' | 'roleplay' | 'account' | 'about';
 
 const SETTINGS_SECTIONS: { id: SettingsSection; label: string; icon: string }[] = [
-  { id: 'ui', label: 'Interface', icon: 'palette' },
+  { id: 'general', label: 'Paramètres généraux', icon: 'tune' },
+  { id: 'ui', label: 'Apparence', icon: 'palette' },
   { id: 'aiConfig', label: 'Config IA', icon: 'key' },
   { id: 'aiInstructions', label: 'Instructions IA', icon: 'psychology' },
   { id: 'aiMemory', label: 'Mémoire IA', icon: 'auto-stories' },
@@ -153,6 +157,7 @@ export default function SettingsScreen() {
   const C = useThemeColors();
   const { profile, updateProfile, addMemory, updateMemory, removeMemory, hydrateFromCloud: hydrateProfile } = useProfile();
   const roleplay = getRoleplaySettings(profile);
+  const general = getGeneralSettings(profile);
   const [draftUserChars, setDraftUserChars] = useState(String(roleplay.maxUserChars));
   const [draftBotChars, setDraftBotChars] = useState(String(roleplay.maxBotChars));
   const [draftBanned, setDraftBanned] = useState(roleplay.bannedPhrases.join('\n'));
@@ -168,7 +173,7 @@ export default function SettingsScreen() {
   const { user, logout } = useAuth();
   const { showToast } = useToast();
 
-  const [section, setSection] = useState<SettingsSection>('ui');
+  const [section, setSection] = useState<SettingsSection>('general');
   const [showModels, setShowModels] = useState(false);
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
 
@@ -322,7 +327,7 @@ export default function SettingsScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ fontSize: FontSize.xl, color: C.textPrimary, fontWeight: FontWeight.bold }}>{t('settings')}</Text>
-            <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, marginBottom: Spacing.sm }}>LLM, langue, apparence et configuration avancée</Text>
+            <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, marginBottom: Spacing.sm }}>Langue, interface, apparence, IA et configuration avancée</Text>
           </View>
           {/* Le compte est une section à part entière ci-dessous (onglet Compte) */}
         </View>
@@ -376,6 +381,72 @@ export default function SettingsScreen() {
         contentContainerStyle={{ padding: Spacing.md, paddingTop: 0, gap: Spacing.lg, paddingBottom: insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
       >
+        {section === 'general' ? (
+          <>
+            {/* ── Interface Language ─────────────────────────────────── */}
+            <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
+              <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
+                {t('interfaceLanguage')}
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
+                  {APP_LANGUAGES.map(l => (
+                    <Pressable
+                      key={l.code}
+                      onPress={() => setLang(l.code as LangCode)}
+                      style={{
+                        paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
+                        borderRadius: Radius.pill, borderWidth: 1,
+                        borderColor: lang === l.code ? C.primaryLight : C.border,
+                        backgroundColor: lang === l.code ? C.primary : C.bgCardAlt,
+                        flexDirection: 'row', alignItems: 'center', gap: 6,
+                      }}
+                    >
+                      <Text style={{ fontSize: 16 }}>{l.flag}</Text>
+                      <Text style={{ fontSize: FontSize.sm, color: lang === l.code ? '#fff' : C.textSecondary, fontWeight: '600' }}>{l.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </ScrollView>
+            </View>
+
+            {/* ── Interface : actions de l'interface (d'autres réglages viendront ici) ── */}
+            <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
+              <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
+                Interface
+              </Text>
+              {([
+                {
+                  key: 'autoScroll' as const,
+                  label: 'Défilement automatique pendant les réponses de l’IA',
+                  hint: general.autoScroll
+                    ? 'Le chat suit le texte de l’IA pendant qu’il s’écrit et descend à chaque nouvelle réponse.'
+                    : 'L’écran reste là où tu lis (pas de spoiler en roleplay). Un bouton « ↓ Nouveau message » permet de descendre quand tu veux.',
+                },
+                {
+                  key: 'scrollOnSend' as const,
+                  label: 'Descendre en bas à l’envoi de mon message',
+                  hint: 'Après l’envoi, le chat affiche ton message en bas de l’écran.',
+                },
+              ]).map(row => (
+                <View key={row.key} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md, backgroundColor: C.bgCardAlt, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, padding: Spacing.md }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>{row.label}</Text>
+                    <Text style={{ fontSize: FontSize.xs, color: C.textMuted, marginTop: 2 }}>{row.hint}</Text>
+                  </View>
+                  <Toggle
+                    value={general[row.key]}
+                    onToggle={() => updateProfile({ general: { ...general, [row.key]: !general[row.key] } })}
+                  />
+                </View>
+              ))}
+              <Text style={{ fontSize: FontSize.xs, color: C.textMuted }}>
+                S’applique au chat normal comme au roleplay. Réglages enregistrés avec ton profil (synchronisés entre tes appareils).
+              </Text>
+            </View>
+          </>
+        ) : null}
+
         {section === 'ui' ? (
           <>
             {/* ── Theme ──────────────────────────────────────────────── */}
@@ -506,32 +577,6 @@ export default function SettingsScreen() {
               ))}
             </View>
 
-            {/* ── Interface Language ─────────────────────────────────── */}
-            <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
-              <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
-                {t('interfaceLanguage')}
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
-                  {APP_LANGUAGES.map(l => (
-                    <Pressable
-                      key={l.code}
-                      onPress={() => setLang(l.code as LangCode)}
-                      style={{
-                        paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
-                        borderRadius: Radius.pill, borderWidth: 1,
-                        borderColor: lang === l.code ? C.primaryLight : C.border,
-                        backgroundColor: lang === l.code ? C.primary : C.bgCardAlt,
-                        flexDirection: 'row', alignItems: 'center', gap: 6,
-                      }}
-                    >
-                      <Text style={{ fontSize: 16 }}>{l.flag}</Text>
-                      <Text style={{ fontSize: FontSize.sm, color: lang === l.code ? '#fff' : C.textSecondary, fontWeight: '600' }}>{l.label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </ScrollView>
-            </View>
           </>
         ) : null}
 
