@@ -11,6 +11,7 @@ import { buildSimulationPromptInjection, type SimulationData, type SceneState } 
 import { formatClockFr, defaultClock, normalizeClock } from '@/types/simulationClock';
 import { buildKnowledgePromptBlock } from '@/types/simulationKnowledge';
 import { NO_MARKER_RULE } from '@/services/historyMarker';
+import { buildWritingGuidesBlock, type WritingGuide } from '@/services/writingGuides';
 import { buildDilemmaChoicesBlock, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
 import { buildLengthReminder } from '@/services/roleplayLength';
 import { buildCharacterGuardBlock, buildLanguageReminder, buildLanguageRule, buildSceneRecallBlock, isTenseScene, TENSE_SCENE_RULE } from '@/services/roleplayNarration';
@@ -70,10 +71,13 @@ export function buildRoleplayTurn(
     dilemmaChoices?: SimulationDilemmaChoice[];
     /** Choix fait à CE tour (message « ➤ Choix : … » en cours d'envoi) */
     currentChoice?: { question?: string; choice: string } | null;
+    /** Guides d'écriture de la joueuse (Paramètres ▸ Roleplay), condensés */
+    writingGuides?: WritingGuide[];
   },
 ): RoleplayTurn {
   const { stable, scene } = buildSimulationPromptInjection(sim, { maxBotChars: opts.maxBotChars, split: true });
   const kb = buildKnowledgePromptBlock(opts.knowledgeFolders ?? [], sim.world?.knowledgeFolderIds ?? []);
+  const guides = buildWritingGuidesBlock(opts.writingGuides);
   const recent = opts.recentTexts ?? [];
   // Le rappel de scène, puis le rappel de narration et la fiche condensée des
   // PNJ présents viennent EN DERNIER : c'est ce que le modèle lit juste avant de
@@ -87,7 +91,7 @@ export function buildRoleplayTurn(
   const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent);
   const tense = isTenseScene(recent) ? TENSE_SCENE_RULE : '';
   return {
-    stable: `${buildLanguageRule(opts.narrationLanguage)}${stable}${kb ? `\n\n${kb}` : ''}`,
+    stable: `${buildLanguageRule(opts.narrationLanguage)}${stable}${kb ? `\n\n${kb}` : ''}${guides ? `\n\n${guides}` : ''}`,
     volatile: [
       buildWorldStateBlock(sim, scene),
       ...(opts.turnInjections ?? []).map((s) => s.trim()),
