@@ -195,6 +195,57 @@ export function buildCharacterGuardBlock(characters: GuardSource[], recentTexts:
   return out.join('\n');
 }
 
+// ── 2 bis. Rappel de scène ─────────────────────────────────────────────────
+
+export const SCENE_RECALL_LIMITS = {
+  /** Champ « Scène en cours » saisi par la joueuse, en caractères */
+  scene: 700,
+  /** Repli : fin de l'introduction, en caractères (une intro courte passe en entier) */
+  introTail: 900,
+  /** Le repli sur l'introduction ne vaut qu'en début de partie (messages) */
+  introMaxMessages: 8,
+} as const;
+
+/** Principe de cohérence des connaissances (une règle, pas une scène). */
+export const KNOWLEDGE_RULE =
+  'Cohérence : un personnage n’agit que sur ce qu’il sait ou perçoit. Il ignore ce qu’il n’a ni vu, ni entendu, ni appris : une présence qu’il n’a pas repérée, les pensées des autres, ce qui s’est passé en son absence. Son état émotionnel reste celui établi ici tant que la scène ne l’a pas changé.';
+
+/** Dernières phrases d'un texte, dans la limite de max caractères. */
+export function textTail(text: string, max: number): string {
+  const t = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const parts = t.match(/[^.!?…]+[.!?…]+["»”]?\s*|[^.!?…]+$/g) ?? [t];
+  let out = '';
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const next = parts[i] + out;
+    if (next.trim().length > max) break;
+    out = next;
+  }
+  return out.trim() || clip(t.slice(-max), max);
+}
+
+/**
+ * Rappel de scène, placé en fin de prompt : la situation en cours (saisie par
+ * la joueuse ; à défaut, en début de partie, la fin de l'introduction) et le
+ * principe de cohérence des connaissances. Vide si aucune situation connue.
+ */
+export function buildSceneRecallBlock(opts: {
+  currentScene?: string;
+  introduction?: string;
+  /** Nombre de messages de la partie (y compris celui de ce tour) */
+  messageCount: number;
+}): string {
+  const scene = clip(opts.currentScene ?? '', SCENE_RECALL_LIMITS.scene);
+  let line = '';
+  if (scene) {
+    line = `Scène en cours et état des personnages (tenu à jour par la joueuse) : ${scene}`;
+  } else if (opts.introduction?.trim() && opts.messageCount <= SCENE_RECALL_LIMITS.introMaxMessages) {
+    line = `Situation de départ (fin de l’introduction) : ${textTail(opts.introduction, SCENE_RECALL_LIMITS.introTail)}`;
+  }
+  if (!line) return '';
+  return ['### RAPPEL DE SCÈNE (fourni par l’application — prioritaire sur tes habitudes et sur toute version connue des personnages)', line, KNOWLEDGE_RULE].join('\n');
+}
+
 // ── 3. Scène tendue : pas de saut de temps ────────────────────────────────
 
 /**

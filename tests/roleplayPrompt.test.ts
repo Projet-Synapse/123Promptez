@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
-import { NARRATION_REMINDER, TENSE_SCENE_RULE } from '@/services/roleplayNarration';
+import { KNOWLEDGE_RULE, NARRATION_REMINDER, TENSE_SCENE_RULE, buildSceneRecallBlock, textTail } from '@/services/roleplayNarration';
 import { CLOCK_MARKER_RULE, parseTimeMarker } from '@/types/simulationClock';
-import { emptySimulationData } from '@/types/simulation';
+import { emptySimulationData, normalizeSimulationData } from '@/types/simulation';
 import { emptyMemoryItem, emptySimulationMemory, mergeMemoryItems, normalizeSimulationMemory } from '@/types/simulationMemory';
 
 function sim() {
@@ -116,5 +116,48 @@ describe('prompt stable sans exemple à recopier', () => {
     s.narrationStyleId = 'intrigue';
     const { stable } = buildRoleplayTurn(s, {});
     expect(stable).toContain('la fiche de chaque personnage et l’état établi de la scène restent prioritaires sur ce style');
+  });
+});
+
+describe('rappel de scène', () => {
+  it('reprend la scène saisie par la joueuse, avec le principe de cohérence, juste avant la fiche condensée', () => {
+    const s = sim();
+    s.world.currentScene = 'Il vient de perdre le contrôle et ne sait pas que quelqu’un a survécu.';
+    const { volatile } = buildRoleplayTurn(s, { recentTexts: ['Homelander est là.'] });
+    const iScene = volatile.indexOf('RAPPEL DE SCÈNE');
+    const iGuard = volatile.indexOf('RAPPEL DE NARRATION');
+    expect(iScene).toBeGreaterThan(-1);
+    expect(iGuard).toBeGreaterThan(iScene);
+    expect(volatile).toContain('ne sait pas que quelqu’un a survécu');
+    expect(volatile).toContain(KNOWLEDGE_RULE);
+    // Seuls le rappel de narration / la fiche (et éventuellement le temps continu) suivent.
+    expect(volatile.indexOf('Rappel de longueur')).toBeLessThan(iScene);
+  });
+
+  it('sans scène saisie, en début de partie : reprend la fin de l’introduction', () => {
+    const s = sim();
+    s.world.introduction = 'Première phrase du décor. ' + 'Phrase de remplissage. '.repeat(60) + 'Dernière phrase de la situation.';
+    const { volatile } = buildRoleplayTurn(s, { recentTexts: ['bonjour'] });
+    expect(volatile).toContain('Situation de départ (fin de l’introduction)');
+    expect(volatile).toContain('Dernière phrase de la situation.');
+    expect(volatile).not.toContain('Première phrase du décor.');
+  });
+
+  it('sans scène saisie, partie avancée : pas de rappel périmé', () => {
+    const s = sim();
+    s.world.introduction = 'Le décor de départ.';
+    const { volatile } = buildRoleplayTurn(s, { recentTexts: Array.from({ length: 12 }, () => 'tour') });
+    expect(volatile).not.toContain('RAPPEL DE SCÈNE');
+  });
+
+  it('la scène saisie est bornée et survit à la relecture des données', () => {
+    const s = normalizeSimulationData({ world: { currentScene: '  x '.repeat(1000) } });
+    expect(s.world.currentScene?.startsWith('x')).toBe(true);
+    expect(buildSceneRecallBlock({ currentScene: s.world.currentScene, messageCount: 1 }).length).toBeLessThan(1400);
+    expect(normalizeSimulationData({ world: {} }).world.currentScene).toBeUndefined();
+  });
+
+  it('textTail garde des phrases entières', () => {
+    expect(textTail('Un. Deux deux. Trois trois trois.', 20)).toBe('Deux deux. Trois trois trois.'.length <= 20 ? 'Deux deux. Trois trois trois.' : 'Trois trois trois.');
   });
 });

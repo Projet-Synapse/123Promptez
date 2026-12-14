@@ -121,6 +121,7 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
   const [backgroundContext, setBackgroundContext] = useState(seed.world.backgroundContext);
   const [rules, setRules] = useState(seed.world.rules ?? '');
   const [objectives, setObjectives] = useState(seed.world.objectives ?? '');
+  const [currentScene, setCurrentScene] = useState(seed.world.currentScene ?? '');
   const [clock, setClock] = useState(seed.world.clock ?? defaultClock());
   const [knowledgeIds, setKnowledgeIds] = useState<string[]>(seed.world.knowledgeFolderIds ?? []);
   const [title, setTitle] = useState(seed.world.title);
@@ -199,6 +200,7 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
         backgroundContext,
         rules,
         objectives: objectives.trim() || undefined,
+        currentScene: currentScene.trim() || undefined,
         clock: normalizeClock(clock) ?? seed.world.clock ?? defaultClock(),
         knowledgeFolderIds: knowledgeIds,
       },
@@ -250,6 +252,16 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
               <Text style={{ fontSize: FontSize.xs, color: C.textMuted }}>Icône du monde — appuie pour importer</Text>
             </View>
 
+            {mode === 'world' ? (
+              <Field
+                label="Scène en cours / état des personnages"
+                value={currentScene}
+                onChange={setCurrentScene}
+                placeholder="Où en est la scène, dans quel état sont les personnages, ce qu’ils savent ou ignorent. Rappelé à l’IA à chaque réponse."
+                multiline
+                minHeight={100}
+              />
+            ) : null}
             <Field
               label="Titre (optionnel)"
               value={title}
@@ -296,6 +308,16 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
               multiline
               minHeight={90}
             />
+            {mode !== 'world' ? (
+              <Field
+                label="Scène en cours / état des personnages (optionnel)"
+                value={currentScene}
+                onChange={setCurrentScene}
+                placeholder="Vide : en début de partie, l’IA reprend la fin de l’introduction. À tenir à jour ensuite via Roleplay ▸ Éditer."
+                multiline
+                minHeight={90}
+              />
+            ) : null}
             <Field
               label="Date et heure in-game (AAAA-MM-JJ HH:MM)"
               value={clock}

@@ -12,7 +12,7 @@ import { formatClockFr, defaultClock, normalizeClock } from '@/types/simulationC
 import { buildKnowledgePromptBlock } from '@/types/simulationKnowledge';
 import { NO_MARKER_RULE } from '@/services/historyMarker';
 import { buildLengthReminder } from '@/services/roleplayLength';
-import { buildCharacterGuardBlock, buildLanguageReminder, buildLanguageRule, isTenseScene, TENSE_SCENE_RULE } from '@/services/roleplayNarration';
+import { buildCharacterGuardBlock, buildLanguageReminder, buildLanguageRule, buildSceneRecallBlock, isTenseScene, TENSE_SCENE_RULE } from '@/services/roleplayNarration';
 
 export interface RoleplayTurn {
   stable: string;
@@ -67,8 +67,14 @@ export function buildRoleplayTurn(
   const { stable, scene } = buildSimulationPromptInjection(sim, { maxBotChars: opts.maxBotChars, split: true });
   const kb = buildKnowledgePromptBlock(opts.knowledgeFolders ?? [], sim.world?.knowledgeFolderIds ?? []);
   const recent = opts.recentTexts ?? [];
-  // Le rappel de narration et la fiche condensée des PNJ présents viennent EN
-  // DERNIER : c'est ce que le modèle lit juste avant de répondre.
+  // Le rappel de scène, puis le rappel de narration et la fiche condensée des
+  // PNJ présents viennent EN DERNIER : c'est ce que le modèle lit juste avant de
+  // répondre (les petits modèles suivent surtout la fin du contexte).
+  const sceneRecall = buildSceneRecallBlock({
+    currentScene: sim.world?.currentScene,
+    introduction: sim.world?.introduction || sim.world?.welcomeMessage,
+    messageCount: recent.length,
+  });
   const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent);
   const tense = isTenseScene(recent) ? TENSE_SCENE_RULE : '';
   return {
@@ -76,10 +82,11 @@ export function buildRoleplayTurn(
     volatile: [
       buildWorldStateBlock(sim, scene),
       ...(opts.turnInjections ?? []).map((s) => s.trim()),
-      guard,
-      buildLanguageReminder(opts.narrationLanguage),
       opts.maxBotChars && opts.maxBotChars > 0 ? buildLengthReminder(opts.maxBotChars) : '',
       NO_MARKER_RULE,
+      buildLanguageReminder(opts.narrationLanguage),
+      sceneRecall,
+      guard,
       tense,
     ].filter(Boolean).join('\n\n'),
   };

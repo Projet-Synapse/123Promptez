@@ -152,6 +152,11 @@ export interface SimulationWorld {
   knowledgeFolderIds: string[];
   /** Horloge in-game « YYYY-MM-DD HH:MM » (t232u) */
   clock?: string;
+  /**
+   * Scène en cours / état des personnages, tenu à jour par la joueuse
+   * (Roleplay ▸ Éditer). Rappelé à chaque tour juste avant la réponse.
+   */
+  currentScene?: string;
 }
 
 /** Identifiants des modules gameplay optionnels (Simulation). */
@@ -363,6 +368,7 @@ export function normalizeSimulationData(raw: any, opts?: { hadMessages?: boolean
       objectives: worldIn.objectives ? String(worldIn.objectives) : undefined,
       synopsis: synopsis || undefined,
       clock: normalizeClock(worldIn.clock),
+      currentScene: String(worldIn.currentScene ?? '').trim() || undefined,
       knowledgeFolderIds: Array.isArray(worldIn.knowledgeFolderIds)
         ? worldIn.knowledgeFolderIds.map(String)
         : [],
