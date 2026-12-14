@@ -19,6 +19,8 @@ function baseSim(): any {
       rules: 'Règle A de la joueuse.\nRègle B.',
       objectives: 'Sortir du bâtiment sans être repérée\nDéfaite : être découverte',
       welcomeMessage: 'Bienvenue dans le test.',
+      // Horloge fixe : sans elle, la date du jour entrerait dans le prompt.
+      clock: '2026-03-14 21:30',
     },
     personas: [{ name: 'Kyani', identity: 'Employée, 24 ans', personality: 'Prudente' }],
     memory: {
@@ -62,7 +64,9 @@ export function roleplayPromptScenarios(): Record<string, string> {
   out['choixSansQuestion.stable'] = c.stable;
   out['choixSansQuestion.volatile'] = c.volatile;
 
-  const d = buildRoleplayTurn(emptySimulationData(), {});
+  const empty = emptySimulationData();
+  empty.world.clock = '2026-03-14 21:30';
+  const d = buildRoleplayTurn(empty, {});
   out['vide.stable'] = d.stable;
   out['vide.volatile'] = d.volatile;
 
