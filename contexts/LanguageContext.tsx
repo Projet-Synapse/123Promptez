@@ -1,8 +1,16 @@
 // LanguageContext — stores the selected interface language and provides
 // a t() translation function for UI strings and a system prompt injection string.
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type LangCode = 'fr' | 'en' | 'es' | 'de' | 'it' | 'pt' | 'zh' | 'ja' | 'ar';
+
+const LANG_CODES: readonly LangCode[] = ['fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ja', 'ar'];
+/** Langue de l'appli, mémorisée sur l'appareil (comme le thème). */
+export const LANG_STORAGE_KEY = '@123promptez/app_language';
+export function isLangCode(v: unknown): v is LangCode {
+  return typeof v === 'string' && (LANG_CODES as readonly string[]).includes(v);
+}
 
 // ── Translation dictionaries ──────────────────────────────────────────────────
 const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
@@ -572,7 +580,20 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<LangCode>('fr');
 
-  const setLang = useCallback((l: LangCode) => setLangState(l), []);
+  // Langue mémorisée sur l'appareil. Avant, elle repartait sur « fr » à chaque
+  // lancement ; sans valeur enregistrée, on garde « fr » comme avant.
+  useEffect(() => {
+    let cancelled = false;
+    AsyncStorage.getItem(LANG_STORAGE_KEY)
+      .then(v => { if (!cancelled && isLangCode(v)) setLangState(v); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const setLang = useCallback((l: LangCode) => {
+    setLangState(l);
+    AsyncStorage.setItem(LANG_STORAGE_KEY, l).catch(() => {});
+  }, []);
 
   const t = useCallback((key: string, fallback?: string): string => {
     return TRANSLATIONS[lang]?.[key] ?? TRANSLATIONS['fr']?.[key] ?? fallback ?? key;

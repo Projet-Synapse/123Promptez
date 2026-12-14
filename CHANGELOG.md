@@ -10,6 +10,11 @@ sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
+### Paramètres généraux
+- Nouvelle section « Paramètres généraux », en tête des Paramètres : langue de l’application (déplacée depuis « Interface », devenue « Apparence ») et groupe « Interface »
+- La langue de l’application est maintenant mémorisée sur l’appareil (elle repartait en français à chaque lancement)
+- Nouveau réglage « Défilement automatique pendant les réponses de l’IA » (activé par défaut) : désactivé, le chat reste là où tu lis — plus de spoiler en roleplay — et un bouton « ↓ Nouveau message » permet de descendre quand tu veux
+- Réglage « Descendre en bas à l’envoi de mon message » (activé par défaut)
 ### Simulation — ton de la scène
 - Plus d’exemple de scène à imiter dans les instructions : le modèle reçoit des techniques d’écriture (voix propre, ponctuation expressive, rythme, typographie, registre) au lieu d’une réplique qu’il recopiait
 - La tension n’est plus obligatoire : le ton suit la scène et la fiche des personnages, et les styles « Intrigue soutenue » / « Émotionnel » ne passent plus devant la fiche
