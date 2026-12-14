@@ -45,7 +45,7 @@ export const NARRATION_RULES = [
   '### RÈGLES DE NARRATION (fixes)',
   'Valables sauf contradiction avec les « Règles du roleplay » ci-dessus, qui priment.',
   '1. Ne reformule, ne résume et ne recopie JAMAIS le message de la joueuse : pars de ce qu’elle vient de faire et raconte ce qui se passe ENSUITE.',
-  '2. N’écris JAMAIS les pensées, les gestes, les paroles ni les choix du persona joueur (même une seule réplique, même une sensation de son corps). Tu ne décris que le monde et les PNJ ; son personnage, c’est elle qui l’écrit.',
+  '2. N’écris JAMAIS les pensées, les gestes, les paroles ni les choix du persona joueur (même une seule réplique, même une sensation de son corps). Tu ne décris que le monde et les PNJ ; son personnage, c’est elle qui l’écrit. Exception : une option de dilemme qu’elle a choisie (message « ➤ Choix : ») est SON action, décidée par elle ; raconte comment elle s’accomplit et ce qu’elle entraîne, sans rien lui ajouter.',
   '3. À chaque réponse, au moins un PNJ agit OU parle, de façon concrète, propre à sa personnalité ET à son état du moment tel que la scène l’a établi.',
   '4. Ne répète aucune phrase ni tournure déjà utilisée dans tes réponses précédentes : trouve un détail, un geste ou un mot nouveau.',
   '5. Termine sur une ouverture qui laisse la main à la joueuse : une question, un geste, un silence, une pensée, une décision en suspens. Jamais sur une conclusion qui ferme la scène.',

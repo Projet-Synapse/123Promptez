@@ -1,6 +1,6 @@
 import { type SimulationEnding, normalizeEnding, objectivesPromptBlock } from '@/types/simulationEnding';
 import { type SimulationNeeds } from '@/types/simulationNeeds';
-import { DILEMMA_PROMPT_RULE } from '@/types/simulationDilemma';
+import { DILEMMA_PROMPT_RULE, normalizeDilemmaChoices, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
 import { type SimulationSave, normalizeSaves } from '@/types/simulationSaves';
 /** Types pour l'espace Simulation (roleplay) — worldbuilding, personas, chat. */
 
@@ -271,6 +271,8 @@ export interface SimulationData {
   saves?: SimulationSave[];
   /** Partie terminée (gagnée / perdue) : saisie bloquée */
   ending?: SimulationEnding;
+  /** Choix faits aux dilemmes (durables, inclus dans les sauvegardes) */
+  dilemmaChoices?: SimulationDilemmaChoice[];
 }
 
 function newId(prefix: string): string {
@@ -401,6 +403,7 @@ export function normalizeSimulationData(raw: any, opts?: { hadMessages?: boolean
     narrationStyleId: sim.narrationStyleId ? String(sim.narrationStyleId) : undefined,
     saves: normalizeSaves(sim.saves),
     ending: normalizeEnding(sim.ending),
+    dilemmaChoices: normalizeDilemmaChoices(sim.dilemmaChoices),
   };
 }
 
