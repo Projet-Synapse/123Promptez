@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BANNED_DEFAULTS_VERSION,
   DEFAULT_BANNED_PHRASES,
   analyzeRepetition,
   buildAvoidInstruction,
@@ -132,7 +133,7 @@ describe('réglages de roleplay', () => {
 
   it('une liste vidée volontairement reste vide, une liste personnalisée est conservée', () => {
     expect(normalizeRoleplaySettings({ bannedPhrases: [] }).bannedPhrases).toEqual([]);
-    expect(normalizeRoleplaySettings({ bannedPhrases: ['mon cliché', ' mon cliché '] }).bannedPhrases).toEqual(['mon cliché']);
+    expect(normalizeRoleplaySettings({ bannedPhrases: ['mon cliché', ' mon cliché '], bannedDefaultsVersion: BANNED_DEFAULTS_VERSION }).bannedPhrases).toEqual(['mon cliché']);
     expect(normalizeRoleplaySettings({ antiRepeat: false }).antiRepeat).toBe(false);
   });
 
@@ -146,5 +147,24 @@ describe('réglages de roleplay', () => {
 describe('words', () => {
   it('normalise accents, apostrophes et ponctuation', () => {
     expect(words('L’échine… Écoute-moi !')).toEqual(['l', 'echine', 'ecoute', 'moi']);
+  });
+});
+
+describe('liste noire : clichés anglais et mise à niveau des profils', () => {
+  it('reconnaît les clichés anglais', () => {
+    expect(findBannedPhrases('You’re not hiding well, little mouse.', DEFAULT_BANNED_PHRASES)).toContain('little mouse');
+    expect(findBannedPhrases('"You can’t hide from me," he said.', DEFAULT_BANNED_PHRASES)).toContain('you can’t hide from me');
+  });
+
+  it('un profil enregistré avec l’ancienne liste reçoit une fois les nouvelles entrées, sans perdre les siennes', () => {
+    const s = normalizeRoleplaySettings({ bannedPhrases: ['ma tournure perso'] });
+    expect(s.bannedPhrases).toContain('ma tournure perso');
+    expect(s.bannedPhrases).toContain('little mouse');
+    expect(s.bannedDefaultsVersion).toBe(BANNED_DEFAULTS_VERSION);
+  });
+
+  it('une fois à jour, une entrée retirée par la joueuse ne revient pas', () => {
+    const s = normalizeRoleplaySettings({ bannedPhrases: ['ma tournure perso'], bannedDefaultsVersion: BANNED_DEFAULTS_VERSION });
+    expect(s.bannedPhrases).toEqual(['ma tournure perso']);
   });
 });

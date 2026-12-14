@@ -36,7 +36,39 @@ export const DEFAULT_BANNED_PHRASES: string[] = [
   'd’une voix rauque',
   'ne fait que commencer',
   'plus profond de ton être',
+  // Équivalents anglais (personnages qui parlent leur langue d’origine)
+  'little mouse',
+  'like a predator',
+  'predatory smile',
+  'cat and mouse',
+  'you can’t hide from me',
+  'you can’t run forever',
+  'come out come out',
+  'ready or not',
+  'a shiver * spine',
+  'a breath * didn’t know * holding',
 ];
+
+/**
+ * Version de la liste par défaut. Les profils enregistrés avec une version plus
+ * ancienne reçoivent UNE fois les entrées ajoutées depuis (sans écraser leurs
+ * retraits ni leurs ajouts) ; ensuite, la liste est entièrement la leur.
+ */
+export const BANNED_DEFAULTS_VERSION = 2;
+
+/** Entrées ajoutées à la liste par défaut, par version. */
+export const BANNED_DEFAULTS_ADDED: Record<number, string[]> = {
+  2: DEFAULT_BANNED_PHRASES.slice(DEFAULT_BANNED_PHRASES.indexOf('little mouse')),
+};
+
+/** Complète une liste enregistrée avec les entrées par défaut apparues après la version fromVersion. */
+export function upgradeBannedPhrases(list: string[], fromVersion: number): string[] {
+  let out = list;
+  for (let v = fromVersion + 1; v <= BANNED_DEFAULTS_VERSION; v++) {
+    out = normalizeBannedPhrases([...out, ...(BANNED_DEFAULTS_ADDED[v] ?? [])]);
+  }
+  return out;
+}
 
 /** Réglages de génération en roleplay : température plancher et pénalité de répétition (moteurs locaux). */
 export const RP_MIN_TEMPERATURE = 0.85;

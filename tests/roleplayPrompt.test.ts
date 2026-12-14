@@ -23,10 +23,10 @@ function sim() {
 }
 
 describe('buildRoleplayTurn — lot 1', () => {
-  it('bloc stable : règles de narration + exemple, et la règle de temps interdit les sauts en scène tendue', () => {
+  it('bloc stable : règles de narration sans exemple, et la règle de temps interdit les sauts en scène tendue', () => {
     const { stable } = buildRoleplayTurn(sim(), {});
     expect(stable).toContain('RÈGLES DE NARRATION');
-    expect(stable).toContain('Exemple de bonne réponse');
+    expect(stable).toContain('TECHNIQUES D’ÉCRITURE');
     expect(stable).toContain('JAMAIS pendant une scène tendue');
     expect(CLOCK_MARKER_RULE).toContain('JAMAIS pendant une scène tendue');
   });
@@ -54,9 +54,9 @@ describe('buildRoleplayTurn — lot 1', () => {
     expect(volatile.trimEnd().endsWith(TENSE_SCENE_RULE)).toBe(true);
   });
 
-  it('scène calme : pas de règle de scène tendue', () => {
+  it('scène calme : pas de règle de temps continu', () => {
     const { volatile } = buildRoleplayTurn(sim(), { recentTexts: ['Nous prenons le thé.'] });
-    expect(volatile).not.toContain('SCÈNE TENDUE');
+    expect(volatile).not.toContain('TEMPS CONTINU');
   });
 
   it('sans mémoire ni messages : fonctionne et rappelle quand même la narration', () => {
@@ -87,5 +87,34 @@ describe('champs de fiche du garde-fou', () => {
 describe('marqueur de temps', () => {
   it('le marqueur [TEMPS:+5min] est toujours reconnu (l’appli l’ignore en scène tendue, voir chat.tsx)', () => {
     expect(parseTimeMarker('[TEMPS:+5min]\nSuite')?.minutes).toBe(5);
+  });
+});
+
+describe('prompt stable sans exemple à recopier', () => {
+  it('aucune réplique d’exemple : pas de phrase complète entre guillemets, pas de bloc de personnage rempli', () => {
+    const s = sim();
+    s.world.introduction = '';
+    const { stable } = buildRoleplayTurn(s, { narrationLanguage: 'fr' });
+    // Toute citation « … » du prompt stable est un nom de section ou de symbole, jamais une phrase de 4 mots ou plus.
+    const quoted = [...stable.matchAll(/«\s*([^»]+?)\s*»/g)].map((m) => m[1]);
+    const sentences = quoted.filter((q) => q.split(/\s+/).length >= 4 && /[.!?…]$/.test(q));
+    expect(sentences).toEqual([]);
+    expect(stable).not.toMatch(/exemple de (bonne )?réponse/i);
+    // Les seuls blocs <<<char:…>>> sont les gabarits du format, sans contenu inventé.
+    const chars = [...stable.matchAll(/<<<char:([^>]*)>>>/g)].map((m) => m[1]);
+    expect(chars.every((c) => c === 'Nom' || c === 'NomExactDuPersonnage' || c === '…')).toBe(true);
+  });
+
+  it('langue : la narration suit l’appli, les personnages leur langue d’origine (stable et rappel en fin)', () => {
+    const { stable, volatile } = buildRoleplayTurn(sim(), { narrationLanguage: 'fr' });
+    expect(stable.startsWith('### LANGUE')).toBe(true);
+    expect(volatile).toContain('chaque personnage parle sa langue d’origine');
+  });
+
+  it('les styles de narration ne valent pas contre la fiche', () => {
+    const s = sim();
+    s.narrationStyleId = 'intrigue';
+    const { stable } = buildRoleplayTurn(s, {});
+    expect(stable).toContain('la fiche de chaque personnage et l’état établi de la scène restent prioritaires sur ce style');
   });
 });

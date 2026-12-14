@@ -25,6 +25,12 @@ export function buildSystemPrompt(
   // brouilleraient la narration : ils ne sont pas envoyés.
   const roleplay = opts?.roleplay === true;
   let prompt = workspace.systemPrompt || bot.llmConfig.systemPrompt;
+  // Roleplay : une consigne de langue du prompt générique (« réponds en
+  // français sauf si on te parle dans une autre langue ») ne vaut que pour la
+  // narration ; les personnages suivent la section LANGUE du mode simulation.
+  if (roleplay && prompt.trim()) {
+    prompt += '\n(Mode roleplay : toute consigne de langue ci-dessus s’applique à la NARRATION uniquement ; les répliques des personnages suivent la section « LANGUE » du mode simulation.)';
+  }
 
   // Inject language instruction first (highest priority)
   if (langInjection) {
