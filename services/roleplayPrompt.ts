@@ -12,7 +12,7 @@ import { formatClockFr, defaultClock, normalizeClock } from '@/types/simulationC
 import { buildKnowledgePromptBlock } from '@/types/simulationKnowledge';
 import { NO_MARKER_RULE } from '@/services/historyMarker';
 import { buildLengthReminder } from '@/services/roleplayLength';
-import { buildCharacterGuardBlock, isTenseScene, TENSE_SCENE_RULE } from '@/services/roleplayNarration';
+import { buildCharacterGuardBlock, buildLanguageReminder, buildLanguageRule, isTenseScene, TENSE_SCENE_RULE } from '@/services/roleplayNarration';
 
 export interface RoleplayTurn {
   stable: string;
@@ -49,8 +49,11 @@ export function buildRoleplayTurn(
     maxBotChars?: number;
     /** Dossiers du workspace (pour les dossiers de connaissances choisis dans la partie) */
     knowledgeFolders?: Parameters<typeof buildKnowledgePromptBlock>[0];
-    /** Consigne de langue (ne change pas d'un tour à l'autre) */
-    langInjection?: string;
+    /**
+     * Langue de l'appli (code « fr », « en »…) = langue de la NARRATION. Les
+     * personnages parlent leur langue d'origine (voir buildLanguageRule).
+     */
+    narrationLanguage?: string;
     /** Injections propres à ce tour : mode de réponse, automatisations… */
     turnInjections?: string[];
     /**
@@ -69,11 +72,12 @@ export function buildRoleplayTurn(
   const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent);
   const tense = isTenseScene(recent) ? TENSE_SCENE_RULE : '';
   return {
-    stable: `${opts.langInjection ?? ''}${stable}${kb ? `\n\n${kb}` : ''}`,
+    stable: `${buildLanguageRule(opts.narrationLanguage)}${stable}${kb ? `\n\n${kb}` : ''}`,
     volatile: [
       buildWorldStateBlock(sim, scene),
       ...(opts.turnInjections ?? []).map((s) => s.trim()),
       guard,
+      buildLanguageReminder(opts.narrationLanguage),
       opts.maxBotChars && opts.maxBotChars > 0 ? buildLengthReminder(opts.maxBotChars) : '',
       NO_MARKER_RULE,
       tense,

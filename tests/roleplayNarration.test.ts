@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   GUARD_LIMITS,
   NARRATION_REMINDER,
-  NARRATION_RULES_AND_EXAMPLE,
+  NARRATION_RULES,
+  buildLanguageReminder,
+  buildLanguageRule,
   buildCharacterGuardBlock,
   clip,
   condensedTraits,
@@ -24,21 +26,34 @@ const stillwell = emptyMemoryItem({ name: 'Madelyn Stillwell', personality: 'Fig
 const kyani = emptyMemoryItem({ name: 'Kyani Larsson', isPlayerPersona: true, personality: 'La protagoniste.' });
 
 describe('règles de narration', () => {
-  it('contiennent les six règles et un exemple au format de blocs existant', () => {
-    for (const k of ['Ne reformule', 'pensées, les gestes, les paroles', 'au moins un PNJ', 'Ne répète aucune phrase', 'ouverture', 'italique']) {
-      expect(NARRATION_RULES_AND_EXAMPLE).toContain(k);
+  it('contiennent les règles fixes et les techniques d’écriture', () => {
+    for (const k of ['Ne reformule', 'pensées, les gestes, les paroles', 'au moins un PNJ', 'Ne répète aucune phrase', 'ouverture', 'italique', 'Ton :', 'Continuité', 'TECHNIQUES D’ÉCRITURE', 'Ponctuation expressive', 'Rythme', 'Registre']) {
+      expect(NARRATION_RULES).toContain(k);
     }
-    expect(NARRATION_RULES_AND_EXAMPLE).toContain('<<<narr>>>');
-    expect(NARRATION_RULES_AND_EXAMPLE).toContain('<<<char:Mira>>>');
   });
 
-  it('l’exemple est générique : ni Homelander, ni PolyBuzz, ni Emochi', () => {
-    expect(NARRATION_RULES_AND_EXAMPLE).not.toMatch(/homelander|polybuzz|emochi|kyani|prédateur/i);
+  it('ne contiennent AUCUN exemple de scène ni de réplique (le modèle les recopiait)', () => {
+    expect(NARRATION_RULES).not.toMatch(/exemple de (bonne )?réponse/i);
+    expect(NARRATION_RULES).not.toMatch(/<<<narr>>>/);
+    expect(NARRATION_RULES).not.toMatch(/<<<char:(?!Nom>>>)/);
+    expect(NARRATION_RULES).not.toMatch(/dernière chance|montrez-vous|mira|homelander|prédateur/i);
   });
 
-  it('l’exemple ne joue pas le persona joueur (aucune réplique de la joueuse)', () => {
-    const example = NARRATION_RULES_AND_EXAMPLE.split('Exemple de bonne réponse')[1];
-    expect(example.match(/<<<char:([^>]+)>>>/g)?.every((m) => m === '<<<char:Mira>>>')).toBe(true);
+  it('l’ouverture n’impose plus de menace et la tension n’est pas obligatoire', () => {
+    expect(NARRATION_RULES).not.toMatch(/menace qui approche/i);
+    expect(NARRATION_RULES).toContain('La tension n’est pas obligatoire');
+    expect(NARRATION_REMINDER).not.toMatch(/menace/i);
+  });
+});
+
+describe('règle de langue', () => {
+  it('narration dans la langue de l’appli, personnages dans leur langue d’origine', () => {
+    const rule = buildLanguageRule('fr');
+    expect(rule).toContain('Narration (descriptions, actions, ambiance) : toujours en français');
+    expect(rule).toContain('chaque personnage parle sa langue d’origine');
+    expect(rule).not.toMatch(/répliques? (doivent|toujours) en français/i);
+    expect(buildLanguageRule('en')).toContain('toujours en anglais');
+    expect(buildLanguageReminder(undefined)).toContain('narration en français');
   });
 });
 

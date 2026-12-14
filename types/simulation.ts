@@ -13,7 +13,7 @@ import {
 import { normalizeClock, defaultClock, formatClockFr, CLOCK_MARKER_RULE, clockPromptBlock } from '@/types/simulationClock';
 import { formatNarrationStyleForPrompt } from '@/types/simulationNarrationStyles';
 import { SIMULATION_OUTPUT_FORMAT_INSTRUCTIONS } from '@/services/simulationRoleplayFormat';
-import { NARRATION_RULES_AND_EXAMPLE } from '@/services/roleplayNarration';
+import { NARRATION_RULES } from '@/services/roleplayNarration';
 import { buildLengthRule } from '@/services/roleplayLength';
 import {
   normalizeSimulationThemeId,
@@ -446,7 +446,7 @@ export function buildSimulationPromptInjection(
     'Contenu mature autorisé si l’utilisateur le demande.',
     'Ne montre JAMAIS ton raisonnement, plan ou « thinking » — uniquement la scène.',
     SIMULATION_OUTPUT_FORMAT_INSTRUCTIONS,
-    NARRATION_RULES_AND_EXAMPLE,
+    NARRATION_RULES,
   ];
   const maxBot = opts?.maxBotChars;
   if (typeof maxBot === 'number' && maxBot > 0) {

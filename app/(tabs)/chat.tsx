@@ -1150,7 +1150,7 @@ export default function ChatScreen() {
   const { showToast } = useToast();
   const { openPalette } = useCommandPalette();
   const { reloadFromCloud } = useAppData();
-  const { t, systemInjection } = useLanguage();
+  const { t, lang, systemInjection } = useLanguage();
   const C = useThemeColors();
 
   const [input, setInput] = useState('');
@@ -1433,7 +1433,7 @@ export default function ChatScreen() {
         ? buildRoleplayTurn(activeConversation.simulation, {
             maxBotChars: getRoleplaySettings(profile).maxBotChars,
             knowledgeFolders: (activeWorkspace.database?.folders ?? []) as any,
-            langInjection: systemInjection ?? '',
+            narrationLanguage: lang,
             turnInjections: [modeInjection, ...autoInjections],
             recentTexts: [...history.map((h) => h.content), msg],
           })

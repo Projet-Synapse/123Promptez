@@ -9,6 +9,14 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+### Simulation — ton de la scène
+- Plus d’exemple de scène à imiter dans les instructions : le modèle reçoit des techniques d’écriture (voix propre, ponctuation expressive, rythme, typographie, registre) au lieu d’une réplique qu’il recopiait
+- La tension n’est plus obligatoire : le ton suit la scène et la fiche des personnages, et les styles « Intrigue soutenue » / « Émotionnel » ne passent plus devant la fiche
+- La fin de réponse laisse la main (question, geste, silence, pensée) au lieu d’une « menace qui approche »
+- Langue : la narration suit la langue de l’appli, chaque personnage parle sa langue d’origine (sauf indication de sa fiche ou de la joueuse)
+- Liste noire de clichés : équivalents anglais ajoutés (« little mouse », « you can’t hide from me »…), proposés une fois aux listes déjà enregistrées
+
 ## 1.7.18
 ### Simulation — maître du jeu
 - Règles de narration et fidélité au personnage : le modèle reste dans son rôle et suit le ton de la scène

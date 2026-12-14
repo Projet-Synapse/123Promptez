@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, useCallback, useRef } from 'react';
-import { DEFAULT_BANNED_PHRASES, normalizeBannedPhrases } from '@/services/roleplayRepetition';
+import { BANNED_DEFAULTS_VERSION, DEFAULT_BANNED_PHRASES, normalizeBannedPhrases, upgradeBannedPhrases } from '@/services/roleplayRepetition';
 
 /** Limites de caractères du mode Simulation / Roleplay. */
 export interface RoleplaySettings {
@@ -11,6 +11,8 @@ export interface RoleplaySettings {
   antiRepeat: boolean;
   /** Liste noire de clichés (une entrée par ligne dans Réglages ; `*` = quelques mots quelconques) */
   bannedPhrases: string[];
+  /** Version de la liste par défaut déjà proposée (voir BANNED_DEFAULTS_VERSION) */
+  bannedDefaultsVersion?: number;
 }
 
 export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
@@ -18,6 +20,7 @@ export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
   maxBotChars: 2000,
   antiRepeat: true,
   bannedPhrases: [...DEFAULT_BANNED_PHRASES],
+  bannedDefaultsVersion: BANNED_DEFAULTS_VERSION,
 };
 
 export const ROLEPLAY_CHAR_BOUNDS = {
@@ -48,9 +51,14 @@ export function normalizeRoleplaySettings(raw: unknown): RoleplaySettings {
     ),
     antiRepeat: typeof r.antiRepeat === 'boolean' ? r.antiRepeat : DEFAULT_ROLEPLAY_SETTINGS.antiRepeat,
     // Une liste vidée volontairement reste vide ; absente (ancien profil) → liste par défaut.
+    // Une liste vidée volontairement reste vide ; une liste remplie enregistrée
+    // avec une ancienne version reçoit une fois les entrées par défaut ajoutées depuis.
     bannedPhrases: Array.isArray(r.bannedPhrases)
-      ? normalizeBannedPhrases(r.bannedPhrases)
+      ? (r.bannedPhrases.length === 0
+        ? []
+        : upgradeBannedPhrases(normalizeBannedPhrases(r.bannedPhrases), Number(r.bannedDefaultsVersion) || 1))
       : [...DEFAULT_ROLEPLAY_SETTINGS.bannedPhrases],
+    bannedDefaultsVersion: BANNED_DEFAULTS_VERSION,
   };
 }
 

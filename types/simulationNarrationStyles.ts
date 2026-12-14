@@ -75,5 +75,5 @@ export function getNarrationStyle(id?: string | null): NarrationStyle {
 
 export function formatNarrationStyleForPrompt(id?: string | null): string {
   const s = getNarrationStyle(id);
-  return [`### STYLE DE NARRATION — ${s.name}`, s.prompt, '(Les règles du roleplay restent prioritaires sur ce style.)'].join('\n');
+  return [`### STYLE DE NARRATION — ${s.name}`, s.prompt, '(Les règles du roleplay, la fiche de chaque personnage et l’état établi de la scène restent prioritaires sur ce style : il module le rythme et le ton, il n’invente ni menace ni conflit que la scène ne porte pas.)'].join('\n');
 }

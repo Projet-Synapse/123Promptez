@@ -95,6 +95,40 @@ En roleplay, température plancher de 0,85 et `repeat_penalty` 1,15 sur Ollama
 (équivalent `frequency_penalty` sur un serveur local OpenAI-compatible) ; le
 moteur xAI/Claude passe par l'Edge Function, qui ne transmet pas de pénalité.
 
+## Retours de jeu après la 1.7.18 : ton de la scène
+
+Constat (partie « Laser Baby », modèle local Murphy) : la scène établit un
+Homelander en état de choc après la mort de l’otage, mais la réponse le joue
+« calme mais tendu », qui traque la joueuse et lui laisse une « dernière
+chance ». C’était la réplique de l’**exemple de bonne réponse** du lot 1, à
+peine traduite, poussée par la règle 5 (« termine sur une menace qui
+approche »). Un petit modèle recopie un exemple au lieu d’appliquer une règle.
+
+**Principe (Marianne) : les instructions apprennent au modèle COMMENT écrire
+(techniques, outils, principes), jamais QUOI dire.** Aucun exemple de scène, de
+réplique ou de situation dans le prompt ; un test le garantit.
+
+**Livré (ton de la scène).** Dans `services/roleplayNarration.ts` :
+- l’exemple est supprimé ; à la place, des **techniques d’écriture des
+  dialogues** condensées : voix propre à chaque personnage, imperfection,
+  ponctuation expressive, rythme (courte / longue / silence), typographie
+  (italique, gras, crochets, parenthèses, chevauchements, coupures, mots
+  collés ou espacés, sons du corps), types de communication, registre qui
+  évolue avec l’émotion, « montre, ne dis pas » ;
+- règle 5 : une ouverture quelconque (question, geste, silence, pensée,
+  décision en suspens) ;
+- règle 7 (ton) : la tension n’est pas obligatoire ; ni les styles de
+  narration ni la règle de temps continu ne valent contre la fiche ou l’état
+  établi de la scène. La règle 8 (continuité) garde un état fort tant que rien
+  ne l’a changé. La règle « scène tendue » devient « temps continu » (elle ne
+  porte que sur l’horloge) ;
+- **langue** : narration dans la langue de l’appli, chaque personnage parle sa
+  langue d’origine sauf indication de sa fiche, des règles ou de la joueuse
+  (section LANGUE en tête du prompt + rappel en fin). En roleplay, la consigne
+  de langue du prompt générique ne vaut que pour la narration ;
+- liste noire : équivalents anglais, ajoutés une fois aux listes enregistrées
+  (`bannedDefaultsVersion`).
+
 ## Lot 3 : l'appli décide de ce que le PNJ perçoit
 
 1. **Trois types de contenu dans le message de la joueuse** : paroles, actions,

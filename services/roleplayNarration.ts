@@ -1,6 +1,6 @@
 // roleplayNarration — lot 1 du mode « maître du jeu » (docs/rp-maitre-du-jeu.md).
 //
-// 1. Règles fixes du narrateur + un court exemple (bloc stable).
+// 1. Règles fixes du narrateur + techniques d'écriture, sans exemple (bloc stable).
 // 2. Garde-fou « version propre à cette fiche » : pour chaque PNJ présent, un
 //    résumé condensé + « ce que ce personnage n'est PAS » + répliques modèles,
 //    réinjectés à chaque tour dans le bloc volatile (juste avant la réponse).
@@ -29,28 +29,69 @@ export const GUARD_LIMITS = {
 
 /** Rappel court, répété dans le bloc volatile à chaque tour. */
 export const NARRATION_REMINDER =
-  'Rappel : ne reformule pas le message de la joueuse ; n’écris ni pensée, ni geste, ni parole de son personnage ; fais agir ou parler au moins un PNJ ; ne répète aucune phrase déjà écrite ; termine sur une ouverture.';
+  'Rappel : ne reformule pas le message de la joueuse ; n’écris ni pensée, ni geste, ni parole de son personnage ; fais agir ou parler au moins un PNJ selon son état du moment ; ne répète aucune phrase déjà écrite ; garde le ton établi par la scène et les fiches ; laisse la main à la joueuse.';
 
-export const NARRATION_RULES_AND_EXAMPLE = [
+/**
+ * Règles fixes du narrateur + techniques d’écriture (bloc stable).
+ *
+ * Principe : apprendre au modèle COMMENT écrire (outils, principes), jamais QUOI
+ * dire. Aucun exemple de scène, de réplique ou de situation : un petit modèle
+ * recopie un exemple au lieu d’appliquer une règle (constaté en 1.7.18 : la
+ * réplique de l’ancien exemple ressortait presque mot pour mot, en
+ * contradiction avec la scène de la joueuse). Un test vérifie que ce bloc ne
+ * contient aucune réplique d’exemple.
+ */
+export const NARRATION_RULES = [
   '### RÈGLES DE NARRATION (fixes)',
   'Valables sauf contradiction avec les « Règles du roleplay » ci-dessus, qui priment.',
   '1. Ne reformule, ne résume et ne recopie JAMAIS le message de la joueuse : pars de ce qu’elle vient de faire et raconte ce qui se passe ENSUITE.',
-  '2. N’écris JAMAIS les pensées, les gestes, les paroles ni les choix du persona joueur (même une seule réplique, même « tes mains tremblent »). Tu ne décris que le monde et les PNJ ; son personnage, c’est elle qui l’écrit.',
-  '3. À chaque réponse, au moins un PNJ agit OU parle, de façon concrète et propre à sa personnalité. Un PNJ n’est jamais passif ni réduit à un état d’âme.',
+  '2. N’écris JAMAIS les pensées, les gestes, les paroles ni les choix du persona joueur (même une seule réplique, même une sensation de son corps). Tu ne décris que le monde et les PNJ ; son personnage, c’est elle qui l’écrit.',
+  '3. À chaque réponse, au moins un PNJ agit OU parle, de façon concrète, propre à sa personnalité ET à son état du moment tel que la scène l’a établi.',
   '4. Ne répète aucune phrase ni tournure déjà utilisée dans tes réponses précédentes : trouve un détail, un geste ou un mot nouveau.',
-  '5. Termine TOUJOURS sur une ouverture : une menace qui approche, une question posée, un choix ou une décision laissée à la joueuse. Jamais sur une conclusion.',
-  '6. Format : les actions et la narration en italique (*comme ceci*) ; les paroles entre « guillemets », attribuées au bon personnage (bloc <<<char:Nom>>>, ou à défaut « Nom : « réplique » »). Alterne actions et répliques par paragraphes courts.',
-  'Exemple de bonne réponse (la joueuse vient d’écrire : « Je pose la lanterne par terre et je recule vers l’escalier. »). Le contenu est un exemple de structure : ne le recopie pas.',
-  '<<<narr>>>',
-  '*La lanterne racle la pierre. Dans le silence du phare, le bruit monte jusqu’au palier.*',
-  '<<<char:Mira>>>',
-  '*Elle s’arrête, une main sur la rampe, puis penche la tête vers le bas de l’escalier.*',
-  '« Il y a quelqu’un ? Je jure que j’ai entendu quelque chose. »',
-  '<<<narr>>>',
-  '*Une marche, puis une autre. Le faisceau de sa lampe balaie le mur, à deux mètres de la lanterne.*',
-  '<<<char:Mira>>>',
-  '« Dernière chance. Montrez-vous. »',
+  '5. Termine sur une ouverture qui laisse la main à la joueuse : une question, un geste, un silence, une pensée, une décision en suspens. Jamais sur une conclusion qui ferme la scène.',
+  '6. Format : les actions et la narration en italique (*comme ceci*) ; les paroles entre « guillemets », attribuées au bon personnage (bloc <<<char:Nom>>>, ou à défaut le nom suivi de deux-points). Alterne actions et répliques par paragraphes courts.',
+  '7. Ton : il vient de la scène et des fiches, jamais d’un genre ou d’une version connue d’un personnage. La tension n’est pas obligatoire : une scène peut être calme, intime, maladroite, triste ou confuse. Ne fais jamais d’un personnage une menace si sa fiche ou la scène établit un autre état. Les consignes de tension (style de narration, temps continu) ne valent jamais contre la fiche d’un personnage ni contre l’état établi de la scène.',
+  '8. Continuité : reprends chaque personnage dans l’état où la scène l’a laissé. Un état fort ne disparaît pas d’une réponse à l’autre sans une cause racontée.',
+  '',
+  '### TECHNIQUES D’ÉCRITURE DES DIALOGUES (des outils, pas des modèles à recopier)',
+  '- Voix propre : chaque personnage a sa manière de parler (vocabulaire, longueur des phrases, tics, registre). Deux personnages ne sont jamais interchangeables. Invente des répliques qui n’appartiennent qu’à lui ; fuis les formules toutes faites.',
+  '- Imperfection : sous l’émotion, on parle mal. Phrases inachevées, reprises, hésitations, mots qui manquent, fautes assumées.',
+  '- Ponctuation expressive : point d’exclamation pour le cri, points de suspension pour le non-dit et le suspense, point d’interrogation pour la confusion ou le choc, tiret long pour l’interruption ou l’hésitation. Varie-la ; tu peux en abuser pour un effet théâtral.',
+  '- Rythme : alterne réplique courte, réplique longue et silence (une pause, un geste raconté).',
+  '- Typographie dans les répliques : italique pour une pensée ou un texte lu ; gras pour un mot appuyé ou une voix intimidante ; crochets pour un murmure ; parenthèses pour un aparté ; barre oblique pour des paroles qui se chevauchent ; barre verticale pour une coupure brutale ; mots collés pour la panique, la colère ou l’excitation ; lettres espacées pour la lenteur, la fatigue ou la dissociation ; sons du corps (toux, souffle, sanglot) intégrés à la réplique.',
+  '- Types de communication : dialogue, monologue (pensée intérieure, discours), échange serré à deux, conversation croisée à plusieurs. Choisis selon la scène.',
+  '- Registre : il dépend du personnage et de qui est en face, et il évolue avec l’émotion (le vouvoiement poli peut céder au tutoiement sous la peur ou la colère).',
+  '- Montre, ne dis pas : l’émotion passe par le corps, la voix, le geste et la ponctuation plutôt que par une explication.',
 ].join('\n');
+
+// ── Langue : narration dans la langue de l’appli, répliques dans la langue
+// d’origine de chaque personnage (règle de la joueuse). ───────────────────
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  fr: 'français', en: 'anglais', es: 'espagnol', de: 'allemand', it: 'italien',
+  pt: 'portugais', zh: 'chinois', ja: 'japonais', ar: 'arabe',
+};
+
+/** Nom (en français) de la langue de l’appli ; « français » par défaut. */
+export function narrationLanguageName(code?: string | null): string {
+  return LANGUAGE_NAMES[String(code ?? '').toLowerCase()] ?? LANGUAGE_NAMES.fr;
+}
+
+/** Règle de langue du bloc stable (remplace la consigne « réponds toujours en … » en roleplay). */
+export function buildLanguageRule(code?: string | null): string {
+  const lang = narrationLanguageName(code);
+  return [
+    '### LANGUE',
+    `- Narration (descriptions, actions, ambiance) : toujours en ${lang}.`,
+    '- Répliques : chaque personnage parle sa langue d’origine, celle de son pays et de sa culture, même si elle diffère de la langue de la narration ; sauf si sa fiche, les règles du roleplay ou la joueuse en décident autrement. Ne traduis pas ses répliques et n’ajoute pas de traduction, sauf demande.',
+    `- La langue dans laquelle écrit la joueuse ne change ni la langue de la narration (toujours en ${lang}) ni celle des personnages.`,
+  ].join('\n');
+}
+
+/** Rappel court de la règle de langue (bloc volatile). */
+export function buildLanguageReminder(code?: string | null): string {
+  return `Langue : narration en ${narrationLanguageName(code)} ; chaque personnage parle sa langue d’origine, sauf indication contraire de sa fiche ou de la joueuse.`;
+}
 
 // ── 2. Garde-fou « version propre à cette fiche » ─────────────────────────
 
@@ -191,4 +232,4 @@ export function isTenseScene(recentTexts: string[], minHits = 2): boolean {
 }
 
 export const TENSE_SCENE_RULE =
-  'SCÈNE TENDUE : le temps est continu, seconde après seconde. N’écris PAS de ligne [TEMPS:…] dans cette réponse et ne fais aucune ellipse ni saut dans le temps.';
+  'TEMPS CONTINU : la scène se déroule seconde après seconde. N’écris PAS de ligne [TEMPS:…] dans cette réponse et ne fais aucune ellipse ni saut dans le temps. (Cela ne dit rien du ton : suis la fiche et l’état établi de la scène.)';
