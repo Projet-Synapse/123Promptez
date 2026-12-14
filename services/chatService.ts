@@ -10,6 +10,8 @@ import { buildCapabilitiesPrompt, buildWorkspaceContextPrompt } from '@/services
 import { isOllamaModel, ollamaModelName, streamOllamaChat } from '@/services/ollamaService';
 import { RP_MIN_TEMPERATURE, RP_REPEAT_PENALTY } from '@/services/roleplayRepetition';
 import { sanitizeHistory } from '@/services/historyMarker';
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
+import { recordLastPrompt } from '@/services/lastPrompt';
 
 export function buildSystemPrompt(
   bot: BotConfig,
@@ -17,7 +19,7 @@ export function buildSystemPrompt(
   profile: UserProfile | null,
   dueTasks: any[],
   langInjection?: string,
-  opts?: { roleplay?: boolean },
+  opts?: { roleplay?: boolean; rules?: RuleRender },
 ): string {
   // Roleplay : le narrateur a ses propres mécanismes (mémoire de partie, dossiers
   // de connaissances, [CHOIX:…], objectifs). Les outils de l'assistant (fichiers,
@@ -29,7 +31,7 @@ export function buildSystemPrompt(
   // français sauf si on te parle dans une autre langue ») ne vaut que pour la
   // narration ; les personnages suivent la section LANGUE du mode simulation.
   if (roleplay && prompt.trim()) {
-    prompt += '\n(Mode roleplay : toute consigne de langue ci-dessus s’applique à la NARRATION uniquement ; les répliques des personnages suivent la section « LANGUE » du mode simulation.)';
+    prompt += '\n' + (opts?.rules ?? defaultRules)('languageSystemNote');
   }
 
   // Inject language instruction first (highest priority)
@@ -175,7 +177,7 @@ export interface ChatToolExtras {
    * message : tout ce qui précède reste identique d'un tour à l'autre et peut
    * être relu depuis le cache du moteur au lieu d'être retraité.
    */
-  roleplay?: { volatile: string; maxTokens?: number };
+  roleplay?: { volatile: string; maxTokens?: number; /** Blocs de règles (surcharges de la joueuse) */ rules?: RuleRender };
 }
 
 /** Fenêtre d'historique par paliers : son début ne bouge que tous les `step`
@@ -207,14 +209,14 @@ export async function sendChatMessage(
   const resolvedDueTasks = dueTasks ?? [];
   const roleplay = extra?.roleplay;
 
-  const systemPrompt = buildSystemPrompt(bot, workspace, resolvedProfile, resolvedDueTasks, langInjection, { roleplay: !!roleplay });
+  const systemPrompt = buildSystemPrompt(bot, workspace, resolvedProfile, resolvedDueTasks, langInjection, { roleplay: !!roleplay, rules: roleplay?.rules });
   let raw: ChatMessage[];
   if (roleplay) {
     const kept = stepWindow(history);
     const dropped = history.length - kept.length;
     const tail = [
       roleplay.volatile.trim(),
-      dropped > 0 ? `[Seuls les ${kept.length} derniers messages te sont transmis ; la MÉMOIRE DE PARTIE résume ce qui précède.]` : '',
+      dropped > 0 ? (roleplay.rules ?? defaultRules)('historyWindow', { messages: kept.length }) : '',
     ].filter(Boolean).join('\n\n');
     raw = [
       { role: 'system', content: systemPrompt },
@@ -244,6 +246,8 @@ export async function sendChatMessage(
     if (prev && prev.role === m.role) prev.content += `\n\n${m.content}`;
     else messages.push({ ...m });
   }
+  // « Voir le prompt envoyé » (Règles de l'IA) : en mémoire seulement.
+  recordLastPrompt(messages, !!roleplay);
 
   // Réglages de roleplay : un peu plus de variété (température plancher) et, sur
   // les moteurs locaux, une pénalité de répétition. Le moteur xAI/Claude passe

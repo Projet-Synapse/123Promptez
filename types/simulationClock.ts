@@ -1,9 +1,11 @@
 /**
  * Horloge in-game Simulation (t232u). Format stocké : "YYYY-MM-DD HH:MM" (heure naïve, sans fuseau).
  */
+/** Préfixe d’un message « marqueur de temps » (rendu centré dans le chat). */
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
+
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
-/** Préfixe d’un message « marqueur de temps » (rendu centré dans le chat). */
 export const TIME_MARKER_PREFIX = '⟦TEMPS⟧';
 
 /** true si le jour in-game change entre deux horloges (→ marqueur affiché). */
@@ -82,16 +84,12 @@ export function advanceClock(clock: string | undefined, minutes: number): string
 
 
 /** Règle des marqueurs de temps — identique d'un tour à l'autre (cache-friendly). */
-export const CLOCK_MARKER_RULE = [
-  '### TEMPS IN-GAME',
-  'Tiens compte du moment (jour/nuit, horaires, délais, fatigue, ouverture des lieux…).',
-  'Si ta réponse fait passer du temps de façon notable (ex. le persona dort jusqu’au lendemain, voyage, ellipse), commence ta réponse par UNE ligne seule au format [TEMPS:+Xh] / [TEMPS:+Xh30] / [TEMPS:+Nj] / [TEMPS:+Nmin] (durée écoulée AVANT la scène que tu racontes), ou [TEMPS:=AAAA-MM-JJ HH:MM] pour une date précise. Pour de petits passages (quelques minutes), tu peux mettre [TEMPS:+Nmin]. JAMAIS pendant une scène tendue (danger, fuite, cachette, combat, confrontation) : le temps y reste continu, sans ellipse. N’écris jamais la date toi-même en tête : l’application l’affiche.',
-].join('\n');
+export const CLOCK_MARKER_RULE = defaultRules('clock');
 
-export function clockPromptBlock(clock?: string): string {
+export function clockPromptBlock(clock?: string, rules: RuleRender = defaultRules): string {
   const c = normalizeClock(clock) ?? defaultClock();
   return [
-    CLOCK_MARKER_RULE,
+    rules('clock'),
     `Date et heure actuelles dans l’histoire : ${formatClockFr(c)}.`,
   ].join('\n');
 }

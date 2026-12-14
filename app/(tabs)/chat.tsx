@@ -19,7 +19,7 @@ import { MarkdownView } from '@/components/feature/Markdown';
 import { Spacing, Radius, FontSize } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { sendChatMessage } from '@/services/chatService';
-import { cleanModelReply, stripHistoryMarkers, RETRY_AFTER_MARKER_NOTE } from '@/services/historyMarker';
+import { cleanModelReply, stripHistoryMarkers } from '@/services/historyMarker';
 import { enforceReplyLimit, roleplayMaxTokens } from '@/services/roleplayLength';
 import { useAlert } from '@/template';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -54,6 +54,7 @@ import { SimulationNeedsScreen } from '@/components/feature/SimulationNeedsScree
 import { listKnowledgeFolderOptions } from '@/types/simulationKnowledge';
 import { decideAutoMemoryPass } from '@/types/simulationMemory';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
+import { createRuleRenderer } from '@/services/roleplayRules';
 import { isTenseScene } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
@@ -1465,8 +1466,11 @@ export default function ChatScreen() {
       let full = '';
       // Roleplay : instructions découpées (stable en tête, état de la scène après
       // l'historique) et sans les tâches du workspace (inutiles au narrateur).
+      // Règles de l'IA : surcharges de la joueuse (Paramètres ▸ Roleplay), sinon textes du code.
+      const rpRules = createRuleRenderer(getRoleplaySettings(profile).ruleOverrides);
       const rpTurn = activeConversation?.kind === 'simulation' && activeConversation.simulation
         ? buildRoleplayTurn(activeConversation.simulation, {
+            rules: rpRules,
             maxBotChars: getRoleplaySettings(profile).maxBotChars,
             knowledgeFolders: (activeWorkspace.database?.folders ?? []) as any,
             narrationLanguage: lang,
@@ -1502,7 +1506,7 @@ export default function ChatScreen() {
           enabledTools: bot.agentTools.filter((t: any) => t.enabled).map((t: any) => t.id),
           // Raisonnement étendu visible : activé par le mode Réfléchie
           thinking: !isSimulation && responseMode === 'deep',
-          ...(rpTurn ? { roleplay: { maxTokens: roleplayMaxTokens(getRoleplaySettings(profile).maxBotChars), volatile: extraVolatile ? `${rpTurn.volatile}\n\n${extraVolatile}` : rpTurn.volatile } } : {}),
+          ...(rpTurn ? { roleplay: { rules: rpRules, maxTokens: roleplayMaxTokens(getRoleplaySettings(profile).maxBotChars), volatile: extraVolatile ? `${rpTurn.volatile}\n\n${extraVolatile}` : rpTurn.volatile } } : {}),
           onThinking: (full) => {
             lastThinkingRef.current = full;
             setThinkingText(full);
@@ -1529,7 +1533,7 @@ export default function ChatScreen() {
             pushActivity('regen', 'Réponse interrompue : relance…', 'autorenew');
             try {
               full = '';
-              await callModel(RETRY_AFTER_MARKER_NOTE);
+              await callModel(rpRules('retryAfterMarker'));
               const c2 = cleanModelReply(full);
               full = c2.text.trim().length >= c1.text.trim().length ? c2.text : c1.text;
             } catch (e: any) {
@@ -1558,7 +1562,7 @@ export default function ChatScreen() {
           // (un arrêt demandé entre-temps la conserve).
           full = '';
           try {
-            await callModel(buildAvoidInstruction(firstReport));
+            await callModel(buildAvoidInstruction(firstReport, rpRules));
             full = pickBetter(first, full, firstReport, analyzeRepetition(full, previous, rpSettings.bannedPhrases));
           } catch (e: any) {
             // Arrêt demandé : on laisse le flux normal d'interruption s'en charger.

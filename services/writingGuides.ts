@@ -8,6 +8,8 @@
 //
 // Module PUR (aucune dépendance React / réseau) : testé par vitest.
 
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
+
 export interface WritingGuide {
   id: string;
   /** Nom affiché (nom du fichier ou saisi) */
@@ -178,13 +180,10 @@ export function writingGuidesUsage(guides: WritingGuide[]): { used: number; budg
 }
 
 /** Bloc stable du prompt : les guides actifs, dans le budget global. Vide sans guide. */
-export function buildWritingGuidesBlock(guides: WritingGuide[] | undefined): string {
+export function buildWritingGuidesBlock(guides: WritingGuide[] | undefined, rules: RuleRender = defaultRules): string {
   const active = normalizeWritingGuides(guides).filter((g) => g.enabled);
   if (!active.length) return '';
-  const head = [
-    '### GUIDES D’ÉCRITURE DE LA JOUEUSE (méthode à appliquer — techniques, pas contenu à recopier)',
-    'Applique ces techniques quand la scène s’y prête. Elles ne priment pas sur les Règles du roleplay, les fiches des personnages ni l’état établi de la scène.',
-  ].join('\n');
+  const head = rules('writingGuides');
   let room = WRITING_GUIDES_BUDGET;
   const parts: string[] = [];
   for (const g of active) {

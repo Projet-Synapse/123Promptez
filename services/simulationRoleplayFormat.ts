@@ -15,6 +15,8 @@
  * Documenté ici + injecté dans buildSimulationPromptInjection.
  */
 
+import { defaultRules } from '@/services/roleplayRules';
+
 export type SimRpSegmentKind = 'narr' | 'char';
 
 export interface SimRpSegment {
@@ -113,19 +115,4 @@ export function parseSimulationRoleplayContent(raw: string, knownNames: string[]
 }
 
 /** Consigne injectée dans le prompt Simulation. */
-export const SIMULATION_OUTPUT_FORMAT_INSTRUCTIONS = [
-  '### FORMAT DE SORTIE (OBLIGATOIRE pour l’interface)',
-  'Structure CHAQUE réponse avec ces marqueurs (une ligne chacun) :',
-  '<<<narr>>>',
-  'Narration générale (descriptions, ambiance, actions du monde — PAS le persona joueur qui parle).',
-  '<<<char:NomExactDuPersonnage>>>',
-  'Dialogue ou actions / pensées de CE personnage uniquement.',
-  'Tu peux enchaîner plusieurs <<<narr>>> et <<<char:…>>> dans le même message.',
-  '- Quand plusieurs personnages parlent, ouvre un NOUVEAU <<<char:…>>> à CHAQUE changement de locuteur (une bulle par réplique), et remets <<<narr>>> pour la narration entre deux.',
-  '- Un bloc <<<char:…>>> ne contient que ce personnage : pas la réplique d’un autre.',
-  'Règles :',
-  '- Utilise le nom exact du PNJ (comme dans le worldbuilding / mémoire).',
-  '- Ne mets PAS le persona joueur dans un <<<char:…>>> (le joueur parle via ses propres messages).',
-  '- Ne renvoie PAS de raisonnement, de plan, ni de « thinking » visible — uniquement la scène.',
-  '- Si tu ne peux pas respecter le format, écris uniquement de la narration immersive (sans marqueurs) : l’app l’affichera correctement.',
-].join('\n');
+export const SIMULATION_OUTPUT_FORMAT_INSTRUCTIONS = defaultRules('outputFormat');

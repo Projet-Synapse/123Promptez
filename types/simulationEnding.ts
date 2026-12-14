@@ -1,3 +1,5 @@
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
+
 /** Fins de partie : objectifs → [FIN:GAGNÉ] / [FIN:PERDU]. */
 export type SimulationEnding = { result: 'won' | 'lost'; at: string };
 
@@ -15,13 +17,8 @@ export function normalizeEnding(raw: any): SimulationEnding | undefined {
   return { result: raw.result, at: String(raw.at ?? new Date().toISOString()) };
 }
 
-export function objectivesPromptBlock(objectives?: string): string {
+export function objectivesPromptBlock(objectives?: string, rules: RuleRender = defaultRules): string {
   const o = String(objectives ?? '').trim();
   if (!o) return '';
-  return [
-    '### OBJECTIFS / CONDITIONS DE VICTOIRE ET DE DÉFAITE',
-    o,
-    'Surveille ces conditions. Quand l’objectif est CLAIREMENT atteint, termine ta réponse par la ligne [FIN:GAGNÉ]. Quand une condition de défaite survient (ex. mort interdite, but devenu impossible), termine par [FIN:PERDU].',
-    'N’émets ces marqueurs qu’une seule fois, au moment décisif, après avoir raconté la scène de conclusion. Jamais par anticipation.',
-  ].join('\n');
+  return rules('objectives', { objectifs: o });
 }

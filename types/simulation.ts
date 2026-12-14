@@ -1,6 +1,6 @@
 import { type SimulationEnding, normalizeEnding, objectivesPromptBlock } from '@/types/simulationEnding';
 import { type SimulationNeeds } from '@/types/simulationNeeds';
-import { DILEMMA_PROMPT_RULE, normalizeDilemmaChoices, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
+import { normalizeDilemmaChoices, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
 import { type SimulationSave, normalizeSaves } from '@/types/simulationSaves';
 /** Types pour l'espace Simulation (roleplay) — worldbuilding, personas, chat. */
 
@@ -10,11 +10,11 @@ import {
   normalizeSimulationMemory,
   type SimulationMemory,
 } from '@/types/simulationMemory';
-import { normalizeClock, defaultClock, formatClockFr, CLOCK_MARKER_RULE, clockPromptBlock } from '@/types/simulationClock';
+import { normalizeClock, defaultClock, formatClockFr, clockPromptBlock } from '@/types/simulationClock';
 import { formatNarrationStyleForPrompt } from '@/types/simulationNarrationStyles';
-import { SIMULATION_OUTPUT_FORMAT_INSTRUCTIONS } from '@/services/simulationRoleplayFormat';
-import { NARRATION_RULES } from '@/services/roleplayNarration';
+import { buildNarrationRules } from '@/services/roleplayNarration';
 import { buildLengthRule } from '@/services/roleplayLength';
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
 import {
   normalizeSimulationThemeId,
   type SimulationThemeId,
@@ -435,50 +435,42 @@ export interface SceneState {
  *  lieu de tout relire. */
 export function buildSimulationPromptInjection(
   sim: SimulationData,
-  opts?: { maxBotChars?: number; split?: false },
+  opts?: { maxBotChars?: number; split?: false; rules?: RuleRender },
 ): string;
 export function buildSimulationPromptInjection(
   sim: SimulationData,
-  opts: { maxBotChars?: number; split: true },
+  opts: { maxBotChars?: number; split: true; rules?: RuleRender },
 ): { stable: string; scene: SceneState };
 export function buildSimulationPromptInjection(
   sim: SimulationData,
-  opts?: { maxBotChars?: number; split?: boolean },
+  opts?: { maxBotChars?: number; split?: boolean; rules?: RuleRender },
 ): string | { stable: string; scene: SceneState } {
   const split = opts?.split === true;
+  // Blocs de règles : textes du code, ou surcharges de la joueuse (Règles de l'IA).
+  const rules = opts?.rules ?? defaultRules;
   const w = sim.world;
   const persona = getActivePersona(sim);
   const lines: string[] = [
-    '## MODE SIMULATION (roleplay)',
-    'Tu incarnes le narrateur / les personnages du monde décrit ci-dessous.',
-    'Reste immersif, cohérent avec le worldbuilding et le persona joueur.',
-    'Contenu mature autorisé si l’utilisateur le demande.',
-    'Ne montre JAMAIS ton raisonnement, plan ou « thinking » — uniquement la scène.',
-    SIMULATION_OUTPUT_FORMAT_INSTRUCTIONS,
-    NARRATION_RULES,
+    rules('simIntro'),
+    rules('outputFormat'),
+    buildNarrationRules(rules),
   ];
   const maxBot = opts?.maxBotChars;
   if (typeof maxBot === 'number' && maxBot > 0) {
-    lines.push(buildLengthRule(maxBot));
+    lines.push(buildLengthRule(maxBot, rules));
   }
   // PRIORITÉ MAXIMALE : les règles battent intro, bienvenue, contexte et persona.
   if (w.rules?.trim()) {
-    lines.push(
-      '### RÈGLES DU ROLEPLAY — PRIORITÉ ABSOLUE',
-      'Ces règles sont NON NÉGOCIABLES. Elles prévalent sur toute autre instruction',
-      'de ce mode (introduction, message de bienvenue, contexte d’arrière-plan,',
-      'persona joueur, mémoire, notes). En cas de conflit, applique TOUJOURS les règles.',
-      w.rules.trim(),
-    );
+    lines.push(rules('rulesPriority', { regles: w.rules.trim() }));
   }
   // Temps in-game : la règle (stable) reste ici ; la date/heure actuelle part
   // dans l'état de scène si découpé.
-  if (!split) lines.push(clockPromptBlock(w.clock));
-  else lines.push(CLOCK_MARKER_RULE);
+  if (!split) lines.push(clockPromptBlock(w.clock, rules));
+  else lines.push(rules('clock'));
   // Style de narration (après les règles prioritaires)
-  lines.push(DILEMMA_PROMPT_RULE);
-  { const ob = objectivesPromptBlock(sim.world?.objectives); if (ob) lines.push(ob); }
-  lines.push(formatNarrationStyleForPrompt(sim.narrationStyleId));
+  lines.push(rules('dilemmaRule'));
+  { const ob = objectivesPromptBlock(sim.world?.objectives, rules); if (ob) lines.push(ob); }
+  lines.push(formatNarrationStyleForPrompt(sim.narrationStyleId, rules));
   // Mémoire structurée — priorité juste sous les Règles
   const memBlock = formatMemoryForPrompt(sim.memory);
   if (memBlock) lines.push(memBlock);

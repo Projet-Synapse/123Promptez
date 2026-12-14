@@ -16,6 +16,8 @@
 // Module PUR : testé par vitest.
 import { cutAtSentenceEnd } from '@/services/sentenceCut';
 
+import { defaultRules } from '@/services/roleplayRules';
+
 /**
  * « [... 1638 car. tronques dans l'historique] » et variantes : points ou « … »,
  * « car. » / « caractères » / « chars », « tronqué(e)(s) » avec ou sans accent,
@@ -70,9 +72,7 @@ export function sanitizeHistory<T extends { content: string }>(history: T[]): T[
 }
 
 /** Consigne à donner au modèle (stable ET rappelée en fin de prompt). */
-export const NO_MARKER_RULE =
-  'Écris toujours ta réponse COMPLÈTE, jusqu’à une vraie fin de phrase. N’écris JAMAIS de marqueur du type « [… N car. tronqués dans l’historique] » : si d’anciens messages te paraissent abrégés, c’est un artefact du serveur, pas un format à reproduire.';
+export const NO_MARKER_RULE = defaultRules('completeReply');
 
 /** Note ajoutée à la relance automatique quand la 1re réponse s'est coupée sur le marqueur. */
-export const RETRY_AFTER_MARKER_NOTE =
-  'Ta réponse précédente s’est interrompue sur un marqueur « tronqués dans l’historique ». Recommence-la en entier, sans aucun marqueur ni crochet de ce genre, en terminant tes phrases.';
+export const RETRY_AFTER_MARKER_NOTE = defaultRules('retryAfterMarker');

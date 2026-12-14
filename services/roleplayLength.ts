@@ -10,6 +10,8 @@
 //
 // Module PUR : testé par vitest.
 import { cutAtSentenceEnd } from '@/services/sentenceCut';
+/** Au-delà de cette fraction de dépassement, l'application coupe en fin de phrase. */
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
 
 /** Caractères par jeton, hypothèse prudente pour du français (réel : ~3 à 4). */
 const CHARS_PER_TOKEN = 2.5;
@@ -17,7 +19,7 @@ const CHARS_PER_TOKEN = 2.5;
 const TOKEN_MARGIN = 2;
 const MIN_TOKENS = 512;
 const MAX_TOKENS = 8192;
-/** Au-delà de cette fraction de dépassement, l'application coupe en fin de phrase. */
+
 export const OVERSHOOT_TOLERANCE = 1.25;
 
 /** max_tokens à envoyer au modèle pour une limite de `maxChars` caractères. */
@@ -36,20 +38,15 @@ export function targetRange(maxChars: number): { min: number; max: number; words
 }
 
 /** Consigne complète (bloc stable du prompt). */
-export function buildLengthRule(maxChars: number): string {
+export function buildLengthRule(maxChars: number, rules: RuleRender = defaultRules): string {
   const r = targetRange(maxChars);
-  return [
-    '### LIMITE DE LONGUEUR DES RÉPONSES — IMPÉRATIF',
-    `Tu disposes de ${maxChars} caractères AU MAXIMUM (espaces compris, soit environ ${r.words} mots) pour CHAQUE réponse. L'application te le garantit : au-delà, ta réponse est coupée.`,
-    `Vise entre ${r.min} et ${r.max} caractères. Ne reste pas en dessous de ce qu'exige la scène, mais ne dépasse jamais ${maxChars}.`,
-    'Termine TOUJOURS ta dernière phrase (ferme guillemets et italiques) : mieux vaut une réponse plus courte et complète qu\'une réponse coupée. Quand tu approches de la limite, conclus la scène sur une ouverture.',
-  ].join('\n');
+  return rules('lengthRule', { limite: maxChars, mots: r.words, min: r.min, max: r.max });
 }
 
 /** Rappel court, placé en toute fin de prompt (ce que le modèle lit juste avant de répondre). */
-export function buildLengthReminder(maxChars: number): string {
+export function buildLengthReminder(maxChars: number, rules: RuleRender = defaultRules): string {
   const r = targetRange(maxChars);
-  return `Rappel de longueur : ${maxChars} caractères maximum pour cette réponse (vise ${r.min}–${r.max}), et termine ta dernière phrase.`;
+  return rules('lengthReminder', { limite: maxChars, min: r.min, max: r.max });
 }
 
 /** Réponse qui s'arrête sur une lettre ou une virgule : coupée en plein élan. */

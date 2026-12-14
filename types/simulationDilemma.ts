@@ -7,6 +7,8 @@
  * tour, pour que leurs conséquences durent au lieu de se perdre dans un
  * historique tronqué.
  */
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
+
 export interface SimulationDilemma {
   question: string;
   options: string[];
@@ -37,13 +39,7 @@ export function parseDilemma(text: string): { dilemma: SimulationDilemma | null;
 
 export const DILEMMA_PREFIX = '➤ Choix : ';
 
-export const DILEMMA_PROMPT_RULE = [
-  '### DILEMMES DÉCISIFS (rare)',
-  'Seulement lors d’un vrai TOURNANT de l’histoire (choix lourd de conséquences), tu peux terminer ta réponse par UNE ligne : [CHOIX: question courte | option 1 | option 2 | option 3] (2 à 5 options, concises, à la 1re personne du persona).',
-  'N’en mets pas à chaque réponse : au maximum une fois de temps en temps. La joueuse peut aussi répondre librement.',
-  'Quand le message de la joueuse commence par « ➤ Choix : », c’est l’option qu’elle a choisie : c’est SON action, décidée par elle. Raconte comment elle s’accomplit et ses conséquences sur le monde et les PNJ, sans lui ajouter de pensées ni de paroles.',
-  'Un choix fait est définitif : ses conséquences durent (relations, confiance, ce que les personnages savent, ce qui est possible ensuite). Les choix déjà faits te sont rappelés à chaque tour : ne les contredis pas et ne les oublie pas.',
-].join('\n');
+export const DILEMMA_PROMPT_RULE = defaultRules('dilemmaRule');
 
 /** Choix gardés dans l’état (anneau) et rappelés dans le prompt. */
 export const DILEMMA_CHOICES_MAX = 50;
@@ -128,18 +124,17 @@ export function withDilemmaCard(content: string, dilemma?: SimulationDilemma | n
  * Bloc volatile : les derniers choix faits (une ligne chacun) et, le cas
  * échéant, celui de ce tour. Vide sans aucun choix.
  */
-export function buildDilemmaChoicesBlock(choices: SimulationDilemmaChoice[], current?: { question?: string; choice: string } | null): string {
+export function buildDilemmaChoicesBlock(choices: SimulationDilemmaChoice[], current?: { question?: string; choice: string } | null, rules: RuleRender = defaultRules): string {
   const past = normalizeDilemmaChoices(choices).slice(-DILEMMA_CHOICES_IN_PROMPT);
   const lines: string[] = [];
   for (const c of past) lines.push(c.question ? `- « ${c.question} » → ${c.choice}` : `- ${c.choice}`);
   const cur = current?.choice?.trim()
-    ? (current.question ? `Choix de CE tour (dilemme « ${clean(current.question)} ») : ${clean(current.choice)}. C’est son action : raconte comment elle s’accomplit et ce qu’elle entraîne.` : `Choix de CE tour : ${clean(current.choice)}. C’est son action : raconte comment elle s’accomplit et ce qu’elle entraîne.`)
+    ? rules('dilemmaCurrent', { dilemme: current.question ? ` (dilemme « ${clean(current.question)} »)` : '', choix: clean(current.choice) })
     : '';
   if (!lines.length && !cur) return '';
-  const out = ['### CHOIX DÉJÀ FAITS ET LEURS CONSÉQUENCES (définitifs — à respecter)'];
-  if (lines.length) {
-    out.push('Ces décisions de la joueuse ont changé l’histoire : leurs conséquences durent (relations, confiance, ce que les personnages savent, ce qui reste possible). Ne les contredis pas et ne les oublie pas.', ...lines);
-  }
+  // Sans choix passé, seule la 1re ligne du bloc (son titre) précède le choix du tour.
+  const block = rules('dilemmaChoices', { liste: lines.join('\n') });
+  const out = [lines.length ? block : block.split('\n')[0]];
   if (cur) out.push(cur);
   return out.join('\n');
 }
