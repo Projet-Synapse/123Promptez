@@ -129,6 +129,17 @@ réplique ou de situation dans le prompt ; un test le garantit.
 - liste noire : équivalents anglais, ajoutés une fois aux listes enregistrées
   (`bannedDefaultsVersion`).
 
+**Livré (rappel de scène).** `SimulationWorld.currentScene` (« Scène en
+cours / état des personnages », Roleplay ▸ Éditer) et
+`buildSceneRecallBlock` : en fin du bloc volatile, juste avant le rappel de
+narration et la fiche condensée, la situation en cours et le principe « un
+personnage n’agit que sur ce qu’il sait ou perçoit ». Sans scène saisie, les 8
+premiers messages reçoivent la fin de l’introduction (900 caractères au plus) ;
+au-delà, rien (pas de rappel périmé). Ordre du volatile : état du monde,
+injections du tour, longueur, marqueur, langue, **rappel de scène**, **rappel
+de narration + fiche condensée**, temps continu. Le champ est tenu à la main ;
+sa mise à jour automatique relève de l’état intérieur du lot 4.
+
 ## Lot 3 : l'appli décide de ce que le PNJ perçoit
 
 1. **Trois types de contenu dans le message de la joueuse** : paroles, actions,

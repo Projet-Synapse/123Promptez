@@ -16,6 +16,10 @@ de la release GitHub (texte auto-généré).
 - La fin de réponse laisse la main (question, geste, silence, pensée) au lieu d’une « menace qui approche »
 - Langue : la narration suit la langue de l’appli, chaque personnage parle sa langue d’origine (sauf indication de sa fiche ou de la joueuse)
 - Liste noire de clichés : équivalents anglais ajoutés (« little mouse », « you can’t hide from me »…), proposés une fois aux listes déjà enregistrées
+### Simulation — rappel de scène
+- Nouveau champ « Scène en cours / état des personnages » (Roleplay ▸ Éditer) : rappelé à l’IA juste avant chaque réponse, avec la fiche condensée des personnages présents
+- Sans scène saisie, en début de partie, l’IA reçoit la fin de l’introduction comme situation de départ
+- Principe de cohérence : un personnage n’agit que sur ce qu’il sait ou perçoit
 
 ## 1.7.18
 ### Simulation — maître du jeu
