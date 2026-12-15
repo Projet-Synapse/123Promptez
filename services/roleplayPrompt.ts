@@ -104,10 +104,11 @@ export function buildRoleplayTurn(
       ...(opts.turnInjections ?? []).map((s) => s.trim()),
       opts.maxBotChars && opts.maxBotChars > 0 ? buildLengthReminder(opts.maxBotChars, rules) : '',
       rules('completeReply'),
-      buildLanguageReminder(opts.narrationLanguage, rules),
       sceneRecall,
       choices,
       guard,
+      // Langue tout près de la fin : c'est la consigne que les modèles oublient le plus.
+      buildLanguageReminder(opts.narrationLanguage, rules),
       tense,
     ].filter(Boolean).join('\n\n'),
   };

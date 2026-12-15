@@ -1,7 +1,8 @@
 // Scénarios figés des blocs de prompt rendus modifiables (« tout ce qui est
 // envoyé à l'IA »). promptBlocks.snapshot.json a été généré sur le code
 // d'AVANT ce changement (main 9b78dec) : sans surcharge, chaque bloc doit
-// rester identique à l'octet près (tests/promptBlocks.test.ts).
+// rester identique à l'octet près (tests/promptBlocks.test.ts). Régénéré
+// volontairement par la PR « priorité des champs + langue + audit ».
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { buildSimulationPromptInjection, normalizeSimulationData } from '@/types/simulation';
 import { formatNeedsForPrompt } from '@/types/simulationNeeds';

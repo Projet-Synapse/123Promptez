@@ -27,7 +27,7 @@ const kyani = emptyMemoryItem({ name: 'Kyani Larsson', isPlayerPersona: true, pe
 
 describe('règles de narration', () => {
   it('contiennent les règles fixes et les techniques d’écriture', () => {
-    for (const k of ['Ne reformule', 'pensées, les gestes, les paroles', 'au moins un PNJ', 'Ne répète aucune phrase', 'ouverture', 'italique', 'Ton :', 'Continuité', 'TECHNIQUES D’ÉCRITURE', 'Ponctuation expressive', 'Rythme', 'Registre']) {
+    for (const k of ['Ne reformule', 'pensées, les émotions, les sensations, les gestes, les paroles', 'Fais vivre le monde', 'Ne répète aucune phrase', 'ouverture', 'italique', 'Ton :', 'Continuité', 'TECHNIQUES D’ÉCRITURE', 'Ponctuation expressive', 'Rythme', 'Registre']) {
       expect(NARRATION_RULES).toContain(k);
     }
   });

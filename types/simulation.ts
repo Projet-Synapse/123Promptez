@@ -463,6 +463,8 @@ export function buildSimulationPromptInjection(
   if (w.rules?.trim()) {
     lines.push(rules('rulesPriority', { regles: w.rules.trim() }));
   }
+  // Champs de la joueuse et scène établie > consignes générales (toujours envoyé).
+  lines.push(rules('fieldsPriority'));
   // Temps in-game : la règle (stable) reste ici ; la date/heure actuelle part
   // dans l'état de scène si découpé.
   if (!split) lines.push(clockPromptBlock(w.clock, rules));

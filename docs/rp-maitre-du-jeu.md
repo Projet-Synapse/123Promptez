@@ -258,6 +258,25 @@ qu'est-ce qui serait surprenant mais cohérent ? »). Coûteux sur un modèle lo
 sans carte graphique : désactivé par défaut, conseillé avec une API.
 
 
+## Priorité des champs de la joueuse (audit anti-contradiction)
+
+Bloc `fieldsPriority` (groupe Cadre), toujours envoyé juste après les Règles du
+roleplay, et redit en une ligne dans le rappel de narration de fin de prompt :
+
+- ses champs (règles, fiches, persona, contexte, scène en cours, objectifs, style,
+  connaissances) et ce que la scène a établi priment sur les consignes générales ;
+- un personnage n'utilise que les capacités de sa fiche ou du monde (pas d'emprunt au persona) ;
+- jamais de pensée, d'émotion, de perception ni d'action décidée pour le persona ;
+- un état émotionnel fort ne bascule pas sans déclencheur raconté.
+
+Défauts neutralisés lors de l'audit : règle 3 (« au moins un PNJ agit ») → « fais
+vivre le monde » quand des PNJ sont présents, selon leur état ; styles « Intrigue
+soutenue » et « Émotionnel » (plus de tension imposée ni de fin « sur une tension ») ;
+besoins (le persona n'est plus décrit à sa place) ; exemples de répliques retirés des
+modules (inventaire, messages, doubles crochets) ; la mémoire automatique passe sous
+les fiches et la scène écrites par la joueuse. Le rappel de langue arrive maintenant
+en fin de prompt (juste avant la règle de temps continu), plus explicite.
+
 ## Règles de l'IA visibles et modifiables
 
 Paramètres ▸ Roleplay ▸ **Règles de l'IA (roleplay, simulation et chat)** ▸ « Ouvrir les règles ».
