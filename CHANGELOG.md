@@ -9,6 +9,14 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+### IA locale — délais adaptés aux modèles lents
+- Fini le « délai dépassé » au bout de 5 minutes alors que le modèle répondait : une réponse qui avance n’est plus jamais coupée (le silence maximal repart à chaque morceau reçu)
+- Trois délais réglables dans Paramètres ▸ Config IA ▸ IA locale ▸ « Délais » : attente du premier mot (10 min par défaut, pour les longs prompts), silence maximal (2 min), durée totale maximale (30 min)
+- Messages d’erreur clairs, écrits une seule fois, qui disent quel délai régler ; sans streaming, ils expliquent que rien n’arrive avant la fin
+- Android : lecture en continu activée quand elle est disponible
+- Open WebUI : une réponse JSON complète (« Stream Chat Response » désactivé) est maintenant lue au lieu d’une erreur « réponse vide »
+
 ## 1.7.19
 ### Roleplay — tes champs passent avant tout
 - Nouvelle règle « Priorité des champs de la joueuse », toujours envoyée et rappelée en fin de prompt : tes règles, fiches, persona, contexte, scène en cours, objectifs et connaissances passent avant les consignes générales de l’application

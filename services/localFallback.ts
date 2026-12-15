@@ -52,6 +52,8 @@ export class LocalAIError extends Error {
 }
 
 export function describeLocalError(e: unknown, kind: LocalErrorKind): string {
+  // Message déjà complet (écrit par l'appli) : jamais enrobé une seconde fois.
+  if (e instanceof LocalAIError) return e.message;
   const raw = String((e as any)?.message ?? e ?? 'erreur inconnue');
   switch (kind) {
     case 'network': return 'IA locale injoignable (' + raw + ') — serveur éteint, adresse erronée, contenu mixte (site HTTPS → serveur HTTP) ou CORS.';

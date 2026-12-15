@@ -59,11 +59,61 @@ TypeScript + ESLint. Pas de test physique Android ni d’inférence réelle sur 
 
 ## Repli cloud (Gemini)
 
-\`services/localFallback.ts\` (testé dans \`tests/localFallback.test.ts\`). Le repli part sur
-toute erreur locale sauf un arrêt demandé : erreur réseau (\`TypeError: Failed to fetch\`,
+`services/localFallback.ts` (testé dans `tests/localFallback.test.ts`). Le repli part sur
+toute erreur locale sauf un arrêt demandé : erreur réseau (`TypeError: Failed to fetch`,
 contenu mixte, CORS, serveur éteint), délai dépassé, erreur HTTP, réponse vide. Il couvre
-\`sendChatMessage\` (chat et roleplay) et \`completeOnce\` (mémoire, résumés). Conditions :
+`sendChatMessage` (chat et roleplay) et `completeOnce` (mémoire, résumés). Conditions :
 interrupteur « Repli Gemini » activé et clé dans Paramètres ▸ Config IA ; sans clé, l'erreur
 l'explique (sur le site web, la clé n'est gardée que pour la session de l'onglet). Depuis le
 site HTTPS, un serveur HTTP du réseau local (hors localhost) est bloqué par le navigateur :
-l'appli le détecte avant l'appel (\`isMixedContentBlocked\`) et passe directement au repli.
+l'appli le détecte avant l'appel (`isMixedContentBlocked`) et passe directement au repli.
+
+## Délais et streaming (1.7.20)
+
+Avant : un seul minuteur de 5 minutes coupait TOUTE la requête, même quand le modèle
+répondait (message « délai dépassé (signal is aborted without reason) », enrobé deux fois).
+Maintenant (`services/localTimeouts.ts`, réglable dans Paramètres ▸ Config IA ▸ IA locale ▸
+« Délais ») :
+
+| Délai | Défaut | Rôle |
+|---|---|---|
+| Attente du premier mot | 10 min | traitement d'un long prompt, rechargement du modèle (streaming) |
+| Silence maximal | 2 min | remis à zéro à CHAQUE morceau reçu : une génération vivante n'est jamais coupée |
+| Durée totale maximale | 30 min | plafond de sécurité ; seul délai appliqué SANS streaming |
+
+- Chaque délai produit son propre message d'erreur, écrit une seule fois, qui dit quoi régler.
+- **Sans streaming** (réglage « streaming » désactivé, ou Android sans lecture en continu), le
+  serveur n'envoie rien avant la fin : seule la durée totale s'applique et le message l'explique.
+  La passe mémoire est toujours sans streaming (JSON complet) : mêmes règles.
+- **Android** : le fetch de React Native ne fournit pas de flux ; l'appli utilise `expo/fetch`
+  (OkHttp, flux lisible) pour streamer. Si ce module est indisponible, retour à la réponse
+  complète (comportement d'avant). Non testé sur un vrai téléphone.
+- **Open WebUI** (protocole « OpenAI / LM Studio », URL `http://IP:3000/api` → l'appli appelle
+  `/api/v1/chat/completions`, alias de `/api/chat/completions`). Si le modèle d'Open WebUI a
+  « Stream Chat Response » désactivé, il renvoie un JSON complet malgré `stream: true` : l'appli
+  le lit maintenant au lieu de signaler une « réponse vide ».
+
+## Délais et streaming (1.7.20)
+
+Avant : un seul minuteur de 5 minutes coupait TOUTE la requête, même quand le modèle
+répondait (message « délai dépassé (signal is aborted without reason) », enrobé deux fois).
+Maintenant (`services/localTimeouts.ts`, réglable dans Paramètres ▸ Config IA ▸ IA locale ▸
+« Délais ») :
+
+| Délai | Défaut | Rôle |
+|---|---|---|
+| Attente du premier mot | 10 min | traitement d'un long prompt, rechargement du modèle (streaming) |
+| Silence maximal | 2 min | remis à zéro à CHAQUE morceau reçu : une génération vivante n'est jamais coupée |
+| Durée totale maximale | 30 min | plafond de sécurité ; seul délai appliqué SANS streaming |
+
+- Chaque délai produit son propre message d'erreur, écrit une seule fois, qui dit quoi régler.
+- **Sans streaming** (réglage « streaming » désactivé, ou Android sans lecture en continu), le
+  serveur n'envoie rien avant la fin : seule la durée totale s'applique et le message l'explique.
+  La passe mémoire est toujours sans streaming (JSON complet) : mêmes règles.
+- **Android** : le fetch de React Native ne fournit pas de flux ; l'appli utilise `expo/fetch`
+  (OkHttp, flux lisible) pour streamer. Si ce module est indisponible, retour à la réponse
+  complète (comportement d'avant). Non testé sur un vrai téléphone.
+- **Open WebUI** (protocole « OpenAI / LM Studio », URL `http://IP:3000/api` → l'appli appelle
+  `/api/v1/chat/completions`, alias de `/api/chat/completions`). Si le modèle d'Open WebUI a
+  « Stream Chat Response » désactivé, il renvoie un JSON complet malgré `stream: true` : l'appli
+  le lit maintenant au lieu de signaler une « réponse vide ».
