@@ -10,6 +10,14 @@ sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
+### Roleplay — tes champs passent avant tout
+- Nouvelle règle « Priorité des champs de la joueuse », toujours envoyée et rappelée en fin de prompt : tes règles, fiches, persona, contexte, scène en cours, objectifs et connaissances passent avant les consignes générales de l’application
+- Un personnage n’utilise que les pouvoirs et moyens de sa fiche (plus de pouvoir inventé ou emprunté à ton persona)
+- L’IA ne décide plus ce que ton persona pense, ressent ou fait (émotions et réactions comprises)
+- Transitions cohérentes : un état fort (choc, peur, colère…) ne bascule plus d’un coup sans déclencheur
+- Langue : rappel plus clair placé à la fin du prompt — narration en français, chaque personnage parle sa langue d’origine (un Américain parle anglais), sans traduction
+- Consignes neutralisées : « au moins un PNJ agit à chaque réponse », styles « Intrigue soutenue » / « Émotionnel » qui imposaient de la tension, besoins qui décidaient de l’humeur du persona, exemples de répliques dans les modules ; la mémoire automatique passe sous tes fiches et ta scène
+- Tout reste modifiable dans « Règles de l’IA »
 ### Règles de l’IA — tout est modifiable
 - L’écran « Règles de l’IA » montre désormais TOUT ce que l’application envoie à l’IA, pas seulement les règles du roleplay : consignes des 6 styles de narration, en-têtes de la mémoire de partie, des modules (inventaire, compétences, messages, besoins) et des connaissances du monde, prompts de la mémoire automatique et du résumé de fin, raisons de la réécriture anti-répétition, et consignes du chat (langue, modes Rapide / Réfléchie, outils, questionnaire, tâches…)
 - Plus besoin d’une nouvelle version pour corriger un prompt : modifie le bloc, « Réinitialiser » revient au texte de l’application

@@ -1,7 +1,8 @@
 // Scénarios figés du prompt de roleplay. Le fichier roleplayPrompt.snapshot.json
 // a été généré avec CES scénarios sur le code d'AVANT les règles modifiables
 // (main ffdcb20) : sans surcharge, le prompt assemblé doit rester identique
-// à l'octet près (tests/roleplayRules.test.ts).
+// à l'octet près (tests/roleplayRules.test.ts). Régénéré volontairement par la PR
+// « priorité des champs + langue + audit » (défauts modifiés, diff dans la PR).
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { buildSimulationPromptInjection, normalizeSimulationData, emptySimulationData } from '@/types/simulation';
 import { buildAvoidInstruction } from '@/services/roleplayRepetition';
