@@ -62,6 +62,9 @@ export function describeLocalError(e: unknown, kind: LocalErrorKind): string {
   }
 }
 
+/** Proposition ajoutée au message de délai quand le repli Gemini est désactivé (comportement inchangé : pas de repli). */
+export const GEMINI_FALLBACK_HINT = ' Si tu préfères qu’une réponse arrive malgré tout, tu peux activer « Repli Gemini en cas d’échec » (Paramètres ▸ Config IA ▸ IA locale) : au prochain délai dépassé, la réponse sera demandée à Gemini. Il faut ta clé Gemini, et le texte est alors envoyé à Google ; c’est désactivé par défaut.';
+
 export interface FallbackDecision {
   fallback: boolean;
   /** Erreur à afficher si le repli ne part pas (null = relancer l'erreur d'origine) */
@@ -72,7 +75,8 @@ export function decideCloudFallback(e: unknown, ctx: { userAborted: boolean; fal
   const kind = classifyLocalError(e, ctx.userAborted);
   if (kind === 'aborted') return { fallback: false, error: null };
   if (!ctx.fallbackEnabled) {
-    return { fallback: false, error: kind === 'network' || kind === 'timeout' ? new LocalAIError(kind, describeLocalError(e, kind)) : null };
+    if (kind === 'timeout') return { fallback: false, error: new LocalAIError(kind, describeLocalError(e, kind) + GEMINI_FALLBACK_HINT) };
+    return { fallback: false, error: kind === 'network' ? new LocalAIError(kind, describeLocalError(e, kind)) : null };
   }
   if (!ctx.apiKey?.trim()) {
     return {
