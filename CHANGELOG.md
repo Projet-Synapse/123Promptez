@@ -25,6 +25,10 @@ de la release GitHub (texte auto-généré).
 ### IA locale — mémoire automatique et récit ne se chevauchent plus
 - La mémoire automatique ne tourne plus en même temps qu'un récit sur le même serveur local : elle attend la fin du récit et s'interrompt (sans erreur) si tu envoies un nouveau message ; elle est retentée au tour suivant
 - Réglages IA locale : avertissement si le modèle de mémoire diffère du modèle du récit sur le même serveur (rechargements du modèle)
+### Roleplay — langue parlée des personnages
+- Nouveau champ facultatif « Langue parlée » sur les fiches personnage (Mémoire ▸ Personnages) et sur le persona : vide par défaut, anciennes fiches inchangées, synchronisé avec la partie, jamais écrasé par la mise à jour automatique de la mémoire ; rappelé dans la fiche condensée de fin de prompt
+- Règle de langue plus générique (modifiable dans « Règles de l’IA ») : langue de la fiche, sinon déduite de l’origine connue de l’univers du personnage, sans jamais traduire ; aucun exemple dans le prompt
+- En roleplay, la consigne de langue du prompt général (« Réponds toujours en français… ») n’écrase plus les répliques : elle est neutralisée dans le prompt envoyé (tes réglages ne sont pas modifiés) ; la narration reste dans la langue de l’appli
 
 ## 1.7.19
 ### Roleplay — tes champs passent avant tout

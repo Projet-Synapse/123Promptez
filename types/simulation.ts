@@ -120,6 +120,8 @@ export interface SimulationPersona {
   tastes: string;
   /** Le reste des infos du personnage */
   background: string;
+  /** Langue parlée (facultatif ; vide = déduite de l'origine connue du persona dans son univers) */
+  spokenLanguage?: string;
 }
 
 export interface SimulationWorld {
@@ -289,6 +291,7 @@ export function emptyPersona(partial?: Partial<SimulationPersona>): SimulationPe
     personality: partial?.personality ?? '',
     tastes: partial?.tastes ?? '',
     background: partial?.background ?? '',
+    ...(partial?.spokenLanguage?.trim() ? { spokenLanguage: partial.spokenLanguage.trim() } : {}),
   };
 }
 
@@ -342,6 +345,7 @@ export function normalizeSimulationData(raw: any, opts?: { hadMessages?: boolean
       personality: String(p?.personality ?? ''),
       tastes: String(p?.tastes ?? ''),
       background: String(p?.background ?? ''),
+      spokenLanguage: typeof p?.spokenLanguage === 'string' ? p.spokenLanguage : undefined,
     }),
   );
   if (personas.length === 0) {
@@ -491,6 +495,7 @@ export function buildSimulationPromptInjection(
     if (persona.personality.trim()) lines.push(`Personnalité : ${persona.personality.trim()}`);
     if (persona.tastes.trim()) lines.push(`Goûts : ${persona.tastes.trim()}`);
     if (persona.background.trim()) lines.push(`Arrière-plan : ${persona.background.trim()}`);
+    if (persona.spokenLanguage?.trim()) lines.push(`Langue parlée : ${persona.spokenLanguage.trim()}`);
   }
   if (sim.characters.length > 0) {
     lines.push('### Personnages (PNJ)');

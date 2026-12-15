@@ -28,7 +28,7 @@ describe('priorité des champs de la joueuse', () => {
     expect(volatile).toContain('aucun pouvoir hors fiche');
     const lang = volatile.lastIndexOf('LANGUE (rappel)');
     expect(lang).toBeGreaterThan(volatile.indexOf('RAPPEL DE NARRATION'));
-    expect(volatile.slice(lang)).toContain('chaque personnage parle sa langue d’origine');
+    expect(volatile.slice(lang)).toContain('chaque personnage parle la langue de sa fiche');
   });
 });
 

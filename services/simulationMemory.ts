@@ -804,6 +804,7 @@ export function applyManualMemoryEdit(
     coreTraits?: string;
     notThis?: string;
     sampleLines?: string;
+    spokenLanguage?: string;
     location?: string;
     participants?: string;
     time?: string;
@@ -853,6 +854,7 @@ export function applyManualMemoryEdit(
       coreTraits: pick('coreTraits', it.coreTraits),
       notThis: pick('notThis', it.notThis),
       sampleLines: pick('sampleLines', it.sampleLines),
+      spokenLanguage: pick('spokenLanguage', it.spokenLanguage),
       location: pick('location', it.location),
       participants: pick('participants', it.participants),
       time: pick('time', it.time),

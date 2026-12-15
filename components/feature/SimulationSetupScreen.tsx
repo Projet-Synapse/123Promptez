@@ -449,6 +449,12 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
                 multiline
               />
               <Field
+                label="Langue parlée (facultatif)"
+                value={activePersona.spokenLanguage ?? ''}
+                onChange={(v) => patchPersona(activePersona.id, { spokenLanguage: v })}
+                placeholder="Laisse vide : l’IA la déduit de l’origine du persona dans son univers."
+              />
+              <Field
                 label="Goûts"
                 value={activePersona.tastes}
                 onChange={(v) => patchPersona(activePersona.id, { tastes: v })}

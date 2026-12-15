@@ -66,7 +66,7 @@ export const MEMORY_LINK_SUBSECTION_META: Record<
 
 /** Champs fiche Personnage (remplacent les bulles catégories). */
 export const MEMORY_CHARACTER_FICHE_FIELDS: {
-  key: 'age' | 'physique' | 'personality' | 'extraInfo' | 'location' | 'coreTraits' | 'notThis' | 'sampleLines';
+  key: 'age' | 'physique' | 'personality' | 'extraInfo' | 'location' | 'spokenLanguage' | 'coreTraits' | 'notThis' | 'sampleLines';
   label: string;
   multiline?: boolean;
   placeholder?: string;
@@ -76,6 +76,11 @@ export const MEMORY_CHARACTER_FICHE_FIELDS: {
   { key: 'personality', label: 'Personnalité', multiline: true },
   { key: 'extraInfo', label: 'Informations complémentaires', multiline: true },
   { key: 'location', label: 'Emplacement' },
+  {
+    key: 'spokenLanguage',
+    label: 'Langue parlée (facultatif)',
+    placeholder: 'Laisse vide : l’IA la déduit de l’origine du personnage dans son univers.',
+  },
   // Garde-fou « version propre à cette fiche » (facultatifs) : rappelés au
   // narrateur à chaque tour tant que le personnage est dans la scène.
   {
@@ -231,6 +236,8 @@ export interface SimulationMemoryItem {
   coreTraits?: string;
   notThis?: string;
   sampleLines?: string;
+  /** Personnages — langue dans laquelle il/elle parle (facultatif ; vide = déduite de l'origine connue de son univers) */
+  spokenLanguage?: string;
   /** Emplacement (personnage ou évènement) */
   location?: string;
   /** Évènements / accords : participants */
@@ -377,6 +384,7 @@ export function emptyMemoryItem(
     coreTraits: optStr(partial?.coreTraits),
     notThis: optStr(partial?.notThis),
     sampleLines: optStr(partial?.sampleLines),
+    spokenLanguage: optStr(partial?.spokenLanguage),
     location: optStr(partial?.location),
     participants: optStr(partial?.participants),
     time: optStr(partial?.time),
@@ -480,6 +488,7 @@ function normalizeItemList(raw: any): SimulationMemoryItem[] {
       coreTraits: r.coreTraits,
       notThis: r.notThis,
       sampleLines: r.sampleLines,
+      spokenLanguage: r.spokenLanguage ?? r.langueParlee,
       location: r.location ?? r.emplacement ?? r.place,
       participants: r.participants,
       time: r.time ?? r.temps ?? r.when,

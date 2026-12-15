@@ -43,6 +43,7 @@ export type RoleplayRuleId =
   | "guardIntro"
   | "guardNotThis"
   | "guardSamples"
+  | "guardLanguage"
   | "rewrite"
   | "writingGuides"
   | "fieldsPriority"
@@ -250,7 +251,7 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     title: "Langue (règle complète)",
     placement: "stable",
     description: "Placée tout en haut du prompt système.",
-    defaultText: "### LANGUE\n- Narration (descriptions, actions, ambiance) : toujours en {langue}.\n- Répliques : chaque personnage parle sa langue d’origine, celle de son pays et de sa culture, même si elle diffère de la langue de la narration ; sauf si sa fiche, les règles du roleplay ou la joueuse en décident autrement. Ne traduis pas ses répliques et n’ajoute pas de traduction, sauf demande.\n- La langue dans laquelle écrit la joueuse ne change ni la langue de la narration (toujours en {langue}) ni celle des personnages.",
+    defaultText: "### LANGUE\n- Narration (descriptions, actions, ambiance) : toujours en {langue}.\n- Répliques : chaque personnage parle dans la langue indiquée sur sa fiche (« Langue parlée »). Sans mention sur la fiche, déduis-la de son origine connue dans son univers (pays, peuple, culture, époque) ; si l’origine est inconnue, utilise {langue}. Même si cette langue diffère de celle de la narration, ne traduis jamais ses répliques et n’ajoute pas de traduction, sauf demande de la joueuse.\n- La langue dans laquelle écrit la joueuse ne change ni la langue de la narration (toujours en {langue}) ni celle des personnages.",
     variables: [{ name: "langue", description: "langue de l’appli, en toutes lettres (ex. « français »)", required: false }],
     requirements: [],
   },
@@ -260,7 +261,7 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     title: "Langue (rappel de fin)",
     placement: "volatile",
     description: "Rappel court en fin de prompt.",
-    defaultText: "LANGUE (rappel) : narration en {langue}. Répliques : chaque personnage parle sa langue d’origine (celle de son pays et de sa culture, d’après sa fiche ou son origine), même si la joueuse et la narration sont en {langue} ; ne traduis pas ses répliques. Exception seulement si sa fiche, les règles du roleplay ou la joueuse en décident autrement.",
+    defaultText: "LANGUE (rappel) : narration en {langue}. Répliques : chaque personnage parle la langue de sa fiche (« Langue parlée »), sinon celle déduite de son origine connue dans son univers, même si la joueuse et la narration sont en {langue} ; ne traduis jamais ses répliques.",
     variables: [{ name: "langue", description: "langue de l’appli, en toutes lettres", required: false }],
     requirements: [],
   },
@@ -465,6 +466,16 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     description: "Pour chaque personnage présent dont la fiche a un « n’est PAS ».",
     defaultText: "Ce personnage n’est PAS : {pas_ca}. Même si tu connais une autre version de lui, ne l’écris jamais ainsi.",
     variables: [{ name: "pas_ca", description: "champ « n’est PAS » de la fiche", required: true }],
+    requirements: [],
+  },
+  {
+    id: "guardLanguage",
+    group: "personnages",
+    title: "Fiche condensée — langue parlée",
+    placement: "volatile",
+    description: "Pour chaque personnage présent dont la fiche indique une langue parlée.",
+    defaultText: "Langue parlée : {langue_parlee}.",
+    variables: [{ name: "langue_parlee", description: "champ « Langue parlée » de la fiche", required: true }],
     requirements: [],
   },
   {

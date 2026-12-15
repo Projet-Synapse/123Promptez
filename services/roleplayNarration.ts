@@ -21,6 +21,8 @@ export const GUARD_LIMITS = {
   notThis: 260,
   /** Répliques modèles retenues et longueur de chacune */
   sampleLines: 2,
+  /** Langue parlée (fiche), en caractères */
+  spokenLanguage: 60,
   sampleLineChars: 200,
   /** Nombre de messages récents scrutés pour savoir qui est présent */
   recentMessages: 6,
@@ -75,7 +77,7 @@ export function buildLanguageReminder(code?: string | null, rules: RuleRender = 
 
 type GuardSource = Pick<
   SimulationMemoryItem,
-  'id' | 'name' | 'key' | 'age' | 'personality' | 'coreTraits' | 'notThis' | 'sampleLines' | 'isPlayerPersona' | 'characterCategory' | 'pinned'
+  'id' | 'name' | 'key' | 'age' | 'personality' | 'coreTraits' | 'notThis' | 'sampleLines' | 'spokenLanguage' | 'isPlayerPersona' | 'characterCategory' | 'pinned'
 >;
 
 /** Coupe proprement : fin de phrase si possible, sinon fin de mot + « … ». */
@@ -145,7 +147,7 @@ export function selectPresentCharacters<T extends GuardSource>(
       .slice(0, max)
       .map((s) => s.c);
   }
-  return npcs.filter((c) => c.notThis?.trim() || c.coreTraits?.trim() || c.sampleLines?.trim()).slice(0, Math.min(2, max));
+  return npcs.filter((c) => c.notThis?.trim() || c.coreTraits?.trim() || c.sampleLines?.trim() || c.spokenLanguage?.trim()).slice(0, Math.min(2, max));
 }
 
 /**
@@ -158,8 +160,10 @@ export function buildCharacterGuardBlock(characters: GuardSource[], recentTexts:
     const traits = condensedTraits(c);
     const not = clip(c.notThis ?? '', GUARD_LIMITS.notThis).replace(/[.\s]+$/, '');
     const samples = parseSampleLines(c.sampleLines);
-    if (!traits && !not && samples.length === 0) continue;
+    const spoken = clip(c.spokenLanguage ?? '', GUARD_LIMITS.spokenLanguage).replace(/[.\s]+$/, '');
+    if (!traits && !not && samples.length === 0 && !spoken) continue;
     lines.push(`- ${c.name.trim()}${traits ? ` — ${traits}` : ''}`);
+    if (spoken) lines.push(`  ${rules('guardLanguage', { langue_parlee: spoken })}`);
     if (not) lines.push(`  ${rules('guardNotThis', { pas_ca: not })}`);
     if (samples.length) lines.push(`  ${rules('guardSamples', { repliques: samples.map((s) => `« ${s} »`).join(' ; ') })}`);
   }

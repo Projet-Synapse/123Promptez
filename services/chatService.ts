@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { localCompletion, LOCAL_FALLBACK_MODEL } from '@/services/localAI';
 import { withCloudFallback } from '@/services/localFallback';
+import { stripLanguageDirectives } from '@/services/languagePrompt';
 // chatService — routes to Anthropic Claude via a Supabase Edge Function, with streaming support
 import { BotConfig, KBSource, FAQItem } from '@/contexts/BotContext';
 import { Workspace } from '@/contexts/WorkspaceContext';
@@ -33,7 +34,10 @@ export function buildSystemPrompt(
   // français sauf si on te parle dans une autre langue ») ne vaut que pour la
   // narration ; les personnages suivent la section LANGUE du mode simulation.
   if (roleplay && prompt.trim()) {
-    prompt += '\n' + (opts?.rules ?? defaultRules)('languageSystemNote');
+    // Les phrases qui IMPOSENT une langue (« Réponds toujours en français ») sont retirées du
+    // prompt assemblé de ce tour (jamais des réglages) : la règle LANGUE de la simulation gouverne.
+    prompt = stripLanguageDirectives(prompt);
+    if (prompt.trim()) prompt += '\n' + (opts?.rules ?? defaultRules)('languageSystemNote');
   }
 
   // Inject language instruction first (highest priority)
@@ -48,7 +52,7 @@ export function buildSystemPrompt(
     prompt += '## PROFIL UTILISATEUR\n\n';
     if (profile.name) prompt += `Nom: ${profile.name}\n`;
     if (profile.role) prompt += `Rôle: ${profile.role}\n`;
-    if (profile.language) prompt += `Langue préférée: ${profile.language}\n`;
+    if (profile.language && !roleplay) prompt += `Langue préférée: ${profile.language}\n`;
     if (profile.bio) prompt += `Biographie: ${profile.bio}\n`;
     if (profile.aiMemory.length > 0) {
       prompt += '\nMémoire personnalisée:\n';
