@@ -9,7 +9,7 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
-## À venir (non publié)
+## 1.7.19
 ### Roleplay — tes champs passent avant tout
 - Nouvelle règle « Priorité des champs de la joueuse », toujours envoyée et rappelée en fin de prompt : tes règles, fiches, persona, contexte, scène en cours, objectifs et connaissances passent avant les consignes générales de l’application
 - Un personnage n’utilise que les pouvoirs et moyens de sa fiche (plus de pouvoir inventé ou emprunté à ton persona)
@@ -36,7 +36,7 @@ de la release GitHub (texte auto-généré).
 - Nouveau réglage « Défilement automatique pendant les réponses de l’IA » (activé par défaut) : désactivé, le chat reste là où tu lis — plus de spoiler en roleplay — et un bouton « ↓ Nouveau message » permet de descendre quand tu veux
 - Réglage « Descendre en bas à l’envoi de mon message » (activé par défaut)
 ### Roleplay — règles de l’IA visibles et modifiables
-- Paramètres ▸ Roleplay ▸ « Règles de l’IA (roleplay) » : chaque bloc de règles envoyé à l’IA (narration, fin de réponse, ton, langue, longueur, horloge, dilemmes, rappel de scène, fiche condensée, anti-répétition, format) est affiché avec son texte, modifiable, avec un badge « modifié » et « Réinitialiser »
+- Paramètres ▸ Roleplay ▸ « Règles de l’IA » : chaque bloc de règles envoyé à l’IA (narration, fin de réponse, ton, langue, longueur, horloge, dilemmes, rappel de scène, fiche condensée, anti-répétition, format) est affiché avec son texte, modifiable, avec un badge « modifié » et « Réinitialiser »
 - Seules tes modifications sont enregistrées (avec ton profil, synchronisé) ; un bloc non modifié suit le texte de l’application
 - Balises {limite}, {langue}, {scene}… remplacées à l’envoi et documentées dans l’écran ; les parties techniques (<<<narr>>>, [CHOIX: …], [TEMPS:…], [FIN:…]) sont protégées
 - « Voir le prompt envoyé » : le dernier prompt réellement envoyé (système et dernier message), sa taille et une estimation en jetons, avec un bouton Copier
