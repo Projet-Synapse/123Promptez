@@ -13,6 +13,10 @@ de la release GitHub (texte auto-généré).
 ### Roleplay — liste noire en français
 - Liste noire de clichés : équivalents français ajoutés (« petite souris », « tu ne peux pas te cacher », « entendre ton cœur battre »…) ; ajoutés une seule fois aux listes déjà personnalisées, sans rien retirer (une liste vidée volontairement reste vide)
 - Liste modifiable dans Paramètres ▸ Roleplay ▸ Liste noire
+### IA locale — repli cloud fiable
+- Le repli Gemini se déclenche aussi quand le serveur local est injoignable (« Failed to fetch »), bloqué par le navigateur (contenu mixte sur le site web, CORS) ou trop lent — en chat comme en roleplay et pour la mémoire automatique
+- Site web → serveur HTTP du réseau local : l’appli détecte le blocage tout de suite au lieu d’attendre
+- Si le repli ne peut pas partir (clé Gemini absente : sur le site web, elle est effacée à la fermeture de l’onglet), le message d’erreur l’explique
 ### Paramètres généraux
 - Nouvelle section « Paramètres généraux », en tête des Paramètres : langue de l’application (déplacée depuis « Interface », devenue « Apparence ») et groupe « Interface »
 - La langue de l’application est maintenant mémorisée sur l’appareil (elle repartait en français à chaque lancement)

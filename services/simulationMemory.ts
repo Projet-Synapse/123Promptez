@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { localCompletion, LOCAL_FALLBACK_MODEL, type LocalAIConfig } from '@/services/localAI';
+import { withCloudFallback } from '@/services/localFallback';
 import { parseLlmJson, textFromSse } from '@/services/llmJson';
 import { NeedKey, NEED_KEYS, applyNeedDeltas, emptyNeeds, SimulationNeeds } from '@/types/simulationNeeds';
 /**
@@ -202,15 +203,17 @@ export async function completeOnce(opts: {
   localAI?: LocalAIConfig;
 }): Promise<string> {
   if (opts.localAI?.enabled) {
-    try {
-      return await localCompletion({ config: opts.localAI, purpose: opts.jsonMode ? 'memory' : 'narrative',
+    const local = opts.localAI;
+    return withCloudFallback({
+      local: () => localCompletion({ config: local, purpose: opts.jsonMode ? 'memory' : 'narrative',
         messages: [{ role: 'system', content: opts.system }, { role: 'user', content: opts.user }],
         maxTokens: opts.maxTokens, json: opts.jsonMode, temperature: 0.2,
-        stream: false, android: Platform.OS === 'android', signal: opts.signal });
-    } catch (e) {
-      if (opts.signal?.aborted || !opts.localAI.fallbackGemini || !opts.apiKey?.trim()) throw e;
-      return completeOnce({ ...opts, localAI: undefined, model: LOCAL_FALLBACK_MODEL });
-    }
+        stream: false, android: Platform.OS === 'android', signal: opts.signal }),
+      cloud: () => completeOnce({ ...opts, localAI: undefined, model: LOCAL_FALLBACK_MODEL }),
+      fallbackEnabled: !!local.fallbackGemini,
+      apiKey: opts.apiKey,
+      signal: opts.signal,
+    });
   }
   const supabase = getSupabaseClient();
   const { data: { session } } = await supabase.auth.getSession();
