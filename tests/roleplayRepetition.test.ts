@@ -168,3 +168,27 @@ describe('liste noire : clichés anglais et mise à niveau des profils', () => {
     expect(s.bannedPhrases).toEqual(['ma tournure perso']);
   });
 });
+
+describe('liste noire : équivalents français (version 3)', () => {
+  it('reconnaît les clichés français, ligatures comprises', () => {
+    expect(findBannedPhrases('Je peux entendre ton cœur battre, petite souris…', DEFAULT_BANNED_PHRASES)).toEqual(expect.arrayContaining(['petite souris', 'entendre ton cœur battre']));
+    expect(findBannedPhrases('« Tu ne peux pas te cacher. »', DEFAULT_BANNED_PHRASES)).toContain('tu ne peux pas te cacher');
+  });
+
+  it('profil en version 2 personnalisé : reçoit les entrées françaises, garde ses retraits et ajouts', () => {
+    const s = normalizeRoleplaySettings({ bannedPhrases: ['ma tournure perso', 'little mouse'], bannedDefaultsVersion: 2 });
+    expect(s.bannedPhrases).toContain('ma tournure perso');
+    expect(s.bannedPhrases).toContain('petite souris');
+    expect(s.bannedPhrases).not.toContain('like a predator');
+    expect(s.bannedPhrases.slice(0, 2)).toEqual(['ma tournure perso', 'little mouse']);
+  });
+
+  it('liste vidée volontairement : reste vide', () => {
+    expect(normalizeRoleplaySettings({ bannedPhrases: [], bannedDefaultsVersion: 2 }).bannedPhrases).toEqual([]);
+  });
+
+  it('version 1 → reçoit les entrées anglaises puis françaises', () => {
+    const s = normalizeRoleplaySettings({ bannedPhrases: ['x'] });
+    expect(s.bannedPhrases).toEqual(expect.arrayContaining(['little mouse', 'petite souris']));
+  });
+});

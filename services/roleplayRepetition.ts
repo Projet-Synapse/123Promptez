@@ -49,6 +49,18 @@ export const DEFAULT_BANNED_PHRASES: string[] = [
   'ready or not',
   'a shiver * spine',
   'a breath * didn’t know * holding',
+  'hear your heart',
+  'i know you’re here',
+  // Version 3 : équivalents français des clichés anglais (narration et PNJ francophones)
+  'petite souris',
+  'sourire prédateur',
+  'tu ne peux pas te cacher',
+  'tu ne peux pas fuir',
+  'sors de ta cachette',
+  'prête ou pas',
+  'entendre ton cœur battre',
+  'je sais que tu es là',
+  'je sais que vous êtes là',
 ];
 
 /**
@@ -56,11 +68,12 @@ export const DEFAULT_BANNED_PHRASES: string[] = [
  * ancienne reçoivent UNE fois les entrées ajoutées depuis (sans écraser leurs
  * retraits ni leurs ajouts) ; ensuite, la liste est entièrement la leur.
  */
-export const BANNED_DEFAULTS_VERSION = 2;
+export const BANNED_DEFAULTS_VERSION = 3;
 
 /** Entrées ajoutées à la liste par défaut, par version. */
 export const BANNED_DEFAULTS_ADDED: Record<number, string[]> = {
-  2: DEFAULT_BANNED_PHRASES.slice(DEFAULT_BANNED_PHRASES.indexOf('little mouse')),
+  2: DEFAULT_BANNED_PHRASES.slice(DEFAULT_BANNED_PHRASES.indexOf('little mouse'), DEFAULT_BANNED_PHRASES.indexOf('a breath * didn’t know * holding') + 1),
+  3: DEFAULT_BANNED_PHRASES.slice(DEFAULT_BANNED_PHRASES.indexOf('hear your heart')),
 };
 
 /** Complète une liste enregistrée avec les entrées par défaut apparues après la version fromVersion. */
@@ -85,6 +98,8 @@ export function words(text: string): string[] {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
     .replace(/[’'`]/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()

@@ -10,6 +10,9 @@ sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
+### Roleplay — liste noire en français
+- Liste noire de clichés : équivalents français ajoutés (« petite souris », « tu ne peux pas te cacher », « entendre ton cœur battre »…) ; ajoutés une seule fois aux listes déjà personnalisées, sans rien retirer (une liste vidée volontairement reste vide)
+- Liste modifiable dans Paramètres ▸ Roleplay ▸ Liste noire
 ### IA locale — repli cloud fiable
 - Le repli Gemini se déclenche aussi quand le serveur local est injoignable (« Failed to fetch »), bloqué par le navigateur (contenu mixte sur le site web, CORS) ou trop lent — en chat comme en roleplay et pour la mémoire automatique
 - Site web → serveur HTTP du réseau local : l’appli détecte le blocage tout de suite au lieu d’attendre
