@@ -22,6 +22,9 @@ de la release GitHub (texte auto-généré).
 - Les réglages affichent l’adresse réellement appelée ; pour Open WebUI (protocole OpenAI), keep_alive et num_ctx se règlent côté Open WebUI
 ### IA locale — délai dépassé : proposition du repli Gemini
 - Quand le repli Gemini est désactivé (par défaut) et qu'un délai est dépassé, le message propose de l'activer (Paramètres ▸ Config IA ▸ IA locale), en précisant qu'il faut ta clé Gemini et que le texte part alors chez Google. Rien n'est activé automatiquement.
+### IA locale — mémoire automatique et récit ne se chevauchent plus
+- La mémoire automatique ne tourne plus en même temps qu'un récit sur le même serveur local : elle attend la fin du récit et s'interrompt (sans erreur) si tu envoies un nouveau message ; elle est retentée au tour suivant
+- Réglages IA locale : avertissement si le modèle de mémoire diffère du modèle du récit sur le même serveur (rechargements du modèle)
 
 ## 1.7.19
 ### Roleplay — tes champs passent avant tout

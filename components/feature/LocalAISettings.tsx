@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Switch, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { memoryModelWarning } from '@/services/localQueue';
 import { DEFAULT_LOCAL_AI, XAI_URL, listLocalModels, localEndpoint, type LocalAIConfig } from '@/services/localAI';
 import { Radius, Spacing } from '@/constants/theme';
 import { DEFAULT_TIMEOUT_SEC, TIMEOUT_LIMITS_SEC } from '@/services/localTimeouts';
@@ -121,6 +122,9 @@ export function LocalAISettings({ value, onChange }: {
           ))}
         </View>
       ))}
+      {memoryModelWarning(config) ? (
+        <Text accessibilityRole="alert" style={{ color: C.warning ?? '#d97706', fontSize: 12 }}>⚠ {memoryModelWarning(config)}</Text>
+      ) : null}
       <Text style={{ ...text, fontWeight: '800' }}>Délais (modèles lents)</Text>
       <Text style={{ color: C.textMuted, fontSize: 12 }}>Avec le streaming, une réponse qui avance n’est jamais coupée : seul le premier mot a un long délai, puis le silence maximal repart à chaque morceau reçu. Sans streaming (Android si indisponible, ou réglage « streaming » désactivé), rien n’arrive avant la fin : seule la durée totale s’applique.</Text>
       <DelayField label="Attente du premier mot (minutes)" hint="Traitement d’un long prompt, rechargement du modèle" seconds={config.firstTokenTimeoutSec} perUnit={60} unit="min" def={DEFAULT_TIMEOUT_SEC.firstToken} min={TIMEOUT_LIMITS_SEC.firstToken[0]} max={TIMEOUT_LIMITS_SEC.firstToken[1]} onChange={firstTokenTimeoutSec => patch({ firstTokenTimeoutSec })} style={input} color={C.textPrimary} muted={C.textMuted} />
