@@ -10,6 +10,9 @@ sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
+### Roleplay — liste noire en français
+- Liste noire de clichés : équivalents français ajoutés (« petite souris », « tu ne peux pas te cacher », « entendre ton cœur battre »…) ; ajoutés une seule fois aux listes déjà personnalisées, sans rien retirer (une liste vidée volontairement reste vide)
+- Liste modifiable dans Paramètres ▸ Roleplay ▸ Liste noire
 ### Paramètres généraux
 - Nouvelle section « Paramètres généraux », en tête des Paramètres : langue de l’application (déplacée depuis « Interface », devenue « Apparence ») et groupe « Interface »
 - La langue de l’application est maintenant mémorisée sur l’appareil (elle repartait en français à chaque lancement)
