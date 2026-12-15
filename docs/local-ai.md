@@ -56,3 +56,14 @@ réseau de confiance (préférer ensuite des origines précises).
 SSE, Android sans streaming, modes JSON, choix de modèles, erreurs HTTP et absence
 d’appels Supabase. `expo config --type introspect` : manifeste Android clair activé.
 TypeScript + ESLint. Pas de test physique Android ni d’inférence réelle sur PC local.
+
+## Repli cloud (Gemini)
+
+\`services/localFallback.ts\` (testé dans \`tests/localFallback.test.ts\`). Le repli part sur
+toute erreur locale sauf un arrêt demandé : erreur réseau (\`TypeError: Failed to fetch\`,
+contenu mixte, CORS, serveur éteint), délai dépassé, erreur HTTP, réponse vide. Il couvre
+\`sendChatMessage\` (chat et roleplay) et \`completeOnce\` (mémoire, résumés). Conditions :
+interrupteur « Repli Gemini » activé et clé dans Paramètres ▸ Config IA ; sans clé, l'erreur
+l'explique (sur le site web, la clé n'est gardée que pour la session de l'onglet). Depuis le
+site HTTPS, un serveur HTTP du réseau local (hors localhost) est bloqué par le navigateur :
+l'appli le détecte avant l'appel (\`isMixedContentBlocked\`) et passe directement au repli.

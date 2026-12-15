@@ -1,4 +1,5 @@
 /** Direct local transport: never forwards LAN URLs to Supabase. */
+import { LocalAIError, classifyLocalError, describeLocalError, isMixedContentBlocked } from '@/services/localFallback';
 export interface LocalAIConfig {
   enabled: boolean;
   url: string;
@@ -88,10 +89,25 @@ export async function localCompletion(opts: {
       },
       ...(opts.json ? { format: 'json' } : {}),
     };
-    const res = await checked(await fetch(`${base}${openai ? '/v1/chat/completions' : '/api/chat'}`, {
-      method: 'POST', headers: headers(c),
-      body: JSON.stringify(body), signal: ctl.signal,
-    }));
+    // Site HTTPS → serveur HTTP du réseau local : bloqué par le navigateur (contenu
+    // mixte). Inutile d'attendre : erreur réseau explicite, le repli cloud peut partir.
+    const pageProtocol = typeof window !== 'undefined' && typeof (window as any).location?.protocol === 'string' && !(window as any).electronApp
+      ? (window as any).location.protocol as string : undefined;
+    if (isMixedContentBlocked(pageProtocol, base)) {
+      throw new LocalAIError('network', 'IA locale bloquée par le navigateur (contenu mixte : site HTTPS → serveur HTTP ' + base + '). Utilise l’appli desktop/mobile, une adresse HTTPS, ou le repli cloud.');
+    }
+    let res: Response;
+    try {
+      res = await checked(await fetch(`${base}${openai ? '/v1/chat/completions' : '/api/chat'}`, {
+        method: 'POST', headers: headers(c),
+        body: JSON.stringify(body), signal: ctl.signal,
+      }));
+    } catch (e) {
+      if (opts.signal?.aborted) throw e;
+      const kind = classifyLocalError(e, false);
+      if (kind === 'network' || kind === 'timeout') throw new LocalAIError(kind, describeLocalError(e, kind));
+      throw e;
+    }
     let full = '';
     const event = (s: string) => {
       const line = s.trim();

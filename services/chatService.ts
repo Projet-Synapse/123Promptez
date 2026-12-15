@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { localCompletion, LOCAL_FALLBACK_MODEL } from '@/services/localAI';
+import { withCloudFallback } from '@/services/localFallback';
 // chatService — routes to Anthropic Claude via a Supabase Edge Function, with streaming support
 import { BotConfig, KBSource, FAQItem } from '@/contexts/BotContext';
 import { Workspace } from '@/contexts/WorkspaceContext';
@@ -260,18 +261,24 @@ export async function sendChatMessage(
 
   const local = bot.llmConfig.localAI;
   if (local?.enabled) {
-    try {
-      return await localCompletion({ config: local, purpose: 'narrative', messages,
+    // Repli cloud sur toute erreur locale (réseau, contenu mixte, CORS, délai,
+    // HTTP, réponse vide) sauf arrêt demandé — chat normal ET roleplay.
+    return withCloudFallback({
+      local: () => localCompletion({ config: local, purpose: 'narrative', messages,
         temperature, repeatPenalty, maxTokens: roleplay?.maxTokens ?? bot.llmConfig.maxTokens,
-        stream: bot.llmConfig.streaming, android: Platform.OS === 'android', signal, onToken });
-    } catch (e) {
-      if (signal?.aborted || !local.fallbackGemini || !bot.apiKey?.trim()) throw e;
-      onToken?.('');
-      return sendChatMessage(userMessage, history, {
-        ...bot, llmConfig: { ...bot.llmConfig, model: LOCAL_FALLBACK_MODEL,
-          localAI: { ...local, enabled: false } },
-      }, workspace, onToken, profile, dueTasks, langInjection, signal, extra);
-    }
+        stream: bot.llmConfig.streaming, android: Platform.OS === 'android', signal, onToken }),
+      cloud: () => {
+        onToken?.('');
+        return sendChatMessage(userMessage, history, {
+          ...bot, llmConfig: { ...bot.llmConfig, model: LOCAL_FALLBACK_MODEL,
+            localAI: { ...local, enabled: false } },
+        }, workspace, onToken, profile, dueTasks, langInjection, signal, extra);
+      },
+      fallbackEnabled: !!local.fallbackGemini,
+      apiKey: bot.apiKey,
+      signal,
+      onFallback: () => extra?.onToolEvent?.('IA locale injoignable : repli Gemini'),
+    });
   }
 
   // bot.llmConfig.model is already a real Claude model ID (see constants/config.ts
