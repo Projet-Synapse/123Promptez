@@ -1,6 +1,7 @@
 /** Direct local transport: never forwards LAN URLs to Supabase. */
 import { LocalAIError, classifyLocalError, describeLocalError, isMixedContentBlocked } from '@/services/localFallback';
-export interface LocalAIConfig {
+import { TimeoutWatchdog, resolveTimeouts, timeoutMessage, type LocalTimeoutConfig, type TimeoutKind } from '@/services/localTimeouts';
+export interface LocalAIConfig extends LocalTimeoutConfig {
   enabled: boolean;
   url: string;
   protocol: 'ollama' | 'openai';
@@ -48,7 +49,23 @@ export async function listLocalModels(config: LocalAIConfig): Promise<string[]> 
   } finally { clearTimeout(timer); }
 }
 
-/** Platform supplied by caller: Android always requests a single JSON response. */
+/**
+ * Fetch avec lecture en continu sur Android : le fetch de React Native ne
+ * donne pas de flux (response.body), celui d'Expo (expo/fetch) si. Si le module
+ * est absent, on retombe sur le fetch normal et sur une réponse complète
+ * (sans streaming).
+ */
+function nativeStreamingFetch(): typeof fetch | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const m = require('expo/fetch') as { fetch?: typeof fetch };
+    return typeof m?.fetch === 'function' ? m.fetch : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Platform supplied by caller: Android streams through expo/fetch when available. */
 export async function localCompletion(opts: {
   config: LocalAIConfig;
   purpose: 'narrative' | 'memory';
@@ -66,13 +83,25 @@ export async function localCompletion(opts: {
   const c = opts.config;
   const model = opts.purpose === 'memory' ? c.memoryModel : c.narrativeModel;
   if (!model.trim()) throw new Error(`Choisis un modèle local pour ${opts.purpose === 'memory' ? 'la mémoire' : 'le récit'}.`);
-  const stream = opts.stream !== false && !opts.android;
+  const androidFetch = opts.android ? nativeStreamingFetch() : null;
+  const doFetch: typeof fetch = androidFetch ?? fetch;
+  const stream = opts.stream !== false && (!opts.android || !!androidFetch);
   const ctl = new AbortController();
   const abort = () => ctl.abort();
   if (opts.signal?.aborted) abort();
   opts.signal?.addEventListener('abort', abort, { once: true });
-  // Loading a model on consumer hardware can take minutes; no infinite hanging request.
-  const timer = setTimeout(abort, 300000);
+  // Trois délais (voir services/localTimeouts.ts) : premier mot, silence, total.
+  // Charger un modèle ou traiter un long prompt peut prendre des minutes ; mais
+  // une génération vivante n'est jamais coupée (le silence repart à chaque morceau).
+  const limits = resolveTimeouts(c);
+  let fired: TimeoutKind | null = null;
+  const watchdog = new TimeoutWatchdog(limits, stream, (kind) => { fired = kind; ctl.abort(); });
+  const timeoutError = (): LocalAIError | null => {
+    if (!fired || opts.signal?.aborted) return null;
+    const ms = fired === 'first' ? limits.firstMs : fired === 'idle' ? limits.idleMs : limits.totalMs;
+    return new LocalAIError('timeout', timeoutMessage(fired, ms, stream));
+  };
+  watchdog.start();
   try {
     const base = localBaseUrl(c);
     const openai = c.protocol === 'openai';
@@ -98,21 +127,26 @@ export async function localCompletion(opts: {
     }
     let res: Response;
     try {
-      res = await checked(await fetch(`${base}${openai ? '/v1/chat/completions' : '/api/chat'}`, {
+      res = await checked(await doFetch(`${base}${openai ? '/v1/chat/completions' : '/api/chat'}`, {
         method: 'POST', headers: headers(c),
         body: JSON.stringify(body), signal: ctl.signal,
       }));
     } catch (e) {
       if (opts.signal?.aborted) throw e;
+      const te = timeoutError();
+      if (te) throw te;
       const kind = classifyLocalError(e, false);
       if (kind === 'network' || kind === 'timeout') throw new LocalAIError(kind, describeLocalError(e, kind));
       throw e;
     }
     let full = '';
+    // Lignes qui ne sont pas du flux (ex. Open WebUI dont « Stream Chat Response »
+    // est désactivé renvoie un JSON complet malgré stream:true).
+    let rawOther = '';
     const event = (s: string) => {
       const line = s.trim();
       if (!line || line.startsWith(':') || line === 'data: [DONE]') return;
-      if (openai && !line.startsWith('data:')) return;
+      if (openai && !line.startsWith('data:')) { rawOther += s + '\n'; return; }
       const j = JSON.parse(openai ? line.slice(5).trim() : line);
       if (j.error) throw new Error(typeof j.error === 'string' ? j.error : j.error.message ?? 'Erreur locale');
       const delta = openai ? j.choices?.[0]?.delta?.content : j.message?.content;
@@ -127,6 +161,7 @@ export async function localCompletion(opts: {
           while (true) {
             const { done, value } = await reader.read();
             if (done) break;
+            watchdog.touch();
             buffer += decoder.decode(value, { stream: true });
             const lines = buffer.split('\n'); buffer = lines.pop() ?? '';
             for (const line of lines) event(line);
@@ -138,6 +173,13 @@ export async function localCompletion(opts: {
         // Non-ReadableStream environments can still receive buffered NDJSON/SSE.
         for (const line of (await res.text()).split('\n')) event(line);
       }
+      if (!full && rawOther.trim()) {
+        try {
+          const j = JSON.parse(rawOther);
+          const text = j.choices?.[0]?.message?.content;
+          if (typeof text === 'string') { full = text; opts.onToken?.(full); }
+        } catch { /* réponse illisible : « réponse vide » plus bas */ }
+      }
     } else {
       const j = await res.json();
       if (j.error) throw new Error(typeof j.error === 'string' ? j.error : j.error.message ?? 'Erreur locale');
@@ -146,8 +188,14 @@ export async function localCompletion(opts: {
     }
     if (!full.trim()) throw new Error('Réponse locale vide (modèle chargé et compatible chat ?).');
     return full;
+  } catch (e) {
+    // Lecture du flux interrompue par un de nos délais (et non par la joueuse) :
+    // message explicite, une seule fois.
+    const te = timeoutError();
+    if (te && !(e instanceof LocalAIError)) throw te;
+    throw e;
   } finally {
-    clearTimeout(timer);
+    watchdog.stop();
     opts.signal?.removeEventListener('abort', abort);
   }
 }

@@ -3,6 +3,33 @@ import { View, Text, Switch, Pressable, TextInput, ActivityIndicator } from 'rea
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { DEFAULT_LOCAL_AI, XAI_URL, listLocalModels, type LocalAIConfig } from '@/services/localAI';
 import { Radius, Spacing } from '@/constants/theme';
+import { DEFAULT_TIMEOUT_SEC, TIMEOUT_LIMITS_SEC } from '@/services/localTimeouts';
+
+/** Champ numérique facultatif : vide = valeur par défaut ; la config garde des secondes. */
+function DelayField({ label, hint, seconds, perUnit, unit, def, min, max, onChange, style, color, muted }: {
+  label: string; hint: string; seconds?: number; perUnit: number; unit: string; def: number; min: number; max: number;
+  onChange: (sec: number | undefined) => void; style: any; color: string; muted: string;
+}) {
+  const shown = seconds ? String(Math.round((seconds / perUnit) * 10) / 10) : '';
+  return (
+    <View style={{ gap: 4 }}>
+      <Text style={{ color, fontSize: 14, fontWeight: '700' }}>{label}</Text>
+      <TextInput
+        value={shown}
+        onChangeText={(v) => {
+          const n = Number(v.replace(',', '.'));
+          onChange(v.trim() === '' || !Number.isFinite(n) || n <= 0 ? undefined : Math.round(n * perUnit));
+        }}
+        keyboardType="numeric"
+        style={style}
+        placeholder={'Par défaut : ' + Math.round(def / perUnit) + ' ' + unit}
+        placeholderTextColor={muted}
+        accessibilityLabel={label}
+      />
+      <Text style={{ color: muted, fontSize: 12 }}>{hint} (entre {Math.round(min / perUnit)} et {Math.round(max / perUnit)} {unit}.)</Text>
+    </View>
+  );
+}
 
 export function LocalAISettings({ value, onChange }: {
   value?: LocalAIConfig; onChange: (config: LocalAIConfig) => void;
@@ -76,6 +103,11 @@ export function LocalAISettings({ value, onChange }: {
           ))}
         </View>
       ))}
+      <Text style={{ ...text, fontWeight: '800' }}>Délais (modèles lents)</Text>
+      <Text style={{ color: C.textMuted, fontSize: 12 }}>Avec le streaming, une réponse qui avance n’est jamais coupée : seul le premier mot a un long délai, puis le silence maximal repart à chaque morceau reçu. Sans streaming (Android si indisponible, ou réglage « streaming » désactivé), rien n’arrive avant la fin : seule la durée totale s’applique.</Text>
+      <DelayField label="Attente du premier mot (minutes)" hint="Traitement d’un long prompt, rechargement du modèle" seconds={config.firstTokenTimeoutSec} perUnit={60} unit="min" def={DEFAULT_TIMEOUT_SEC.firstToken} min={TIMEOUT_LIMITS_SEC.firstToken[0]} max={TIMEOUT_LIMITS_SEC.firstToken[1]} onChange={firstTokenTimeoutSec => patch({ firstTokenTimeoutSec })} style={input} color={C.textPrimary} muted={C.textMuted} />
+      <DelayField label="Silence maximal pendant la réponse (secondes)" hint="Temps sans rien recevoir une fois la réponse commencée" seconds={config.idleTimeoutSec} perUnit={1} unit="s" def={DEFAULT_TIMEOUT_SEC.idle} min={TIMEOUT_LIMITS_SEC.idle[0]} max={TIMEOUT_LIMITS_SEC.idle[1]} onChange={idleTimeoutSec => patch({ idleTimeoutSec })} style={input} color={C.textPrimary} muted={C.textMuted} />
+      <DelayField label="Durée totale maximale (minutes)" hint="Plafond de sécurité d’une requête" seconds={config.totalTimeoutSec} perUnit={60} unit="min" def={DEFAULT_TIMEOUT_SEC.total} min={TIMEOUT_LIMITS_SEC.total[0]} max={TIMEOUT_LIMITS_SEC.total[1]} onChange={totalTimeoutSec => patch({ totalTimeoutSec })} style={input} color={C.textPrimary} muted={C.textMuted} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text style={{ ...text, flex: 1 }}>Repli Gemini en cas d’échec (optionnel)</Text>
         <Switch accessibilityLabel="Autoriser le repli Gemini" value={config.fallbackGemini} onValueChange={fallbackGemini => patch({ fallbackGemini })} />
