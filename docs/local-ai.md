@@ -135,3 +135,10 @@ Maintenant (`services/localTimeouts.ts`, réglable dans Paramètres ▸ Config I
   (`http://IP:11434`), pas celle d'Open WebUI (dont le proxy Ollama est sous `/ollama`).
 - Les réglages affichent l'adresse réellement appelée.
 
+## Délai dépassé sans repli Gemini (1.7.20)
+
+Quand le repli Gemini est désactivé (réglage par défaut, inchangé) et qu'un délai est dépassé, le
+message d'erreur propose d'activer « Repli Gemini en cas d'échec » (Paramètres ▸ Config IA ▸ IA
+locale) en précisant qu'il faut la clé Gemini et que le texte est alors envoyé à Google. Rien n'est
+activé automatiquement ; les autres erreurs et l'arrêt demandé par l'utilisatrice ne changent pas
+(`GEMINI_FALLBACK_HINT` dans `services/localFallback.ts`).

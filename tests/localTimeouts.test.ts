@@ -38,7 +38,7 @@ describe('messages', () => {
     const e = new LocalAIError('timeout', timeoutMessage('first', 600_000, true));
     expect(describeLocalError(e, 'timeout')).toBe(e.message);
     const d = decideCloudFallback(e, { userAborted: false, fallbackEnabled: false });
-    expect(d.error?.message).toBe(e.message);
+    expect(d.error?.message.startsWith(e.message)).toBe(true);
     expect((d.error?.message.match(/IA locale :/g) ?? []).length).toBe(1);
     const d2 = decideCloudFallback(e, { userAborted: false, fallbackEnabled: true, apiKey: '' });
     expect((d2.error?.message.match(/délai dépassé/g) ?? []).length).toBe(0);
