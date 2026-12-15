@@ -122,8 +122,9 @@ réplique ou de situation dans le prompt ; un test le garantit.
   établi de la scène. La règle 8 (continuité) garde un état fort tant que rien
   ne l’a changé. La règle « scène tendue » devient « temps continu » (elle ne
   porte que sur l’horloge) ;
-- **langue** : narration dans la langue de l’appli, chaque personnage parle sa
-  langue d’origine sauf indication de sa fiche, des règles ou de la joueuse
+- **langue** : narration dans la langue de l’appli ; chaque personnage parle la langue
+  de sa fiche (champ facultatif « Langue parlée »), sinon celle déduite de son origine
+  connue dans son univers, sans jamais traduire ses répliques
   (section LANGUE en tête du prompt + rappel en fin). En roleplay, la consigne
   de langue du prompt générique ne vaut que pour la narration ;
 - liste noire : équivalents anglais, ajoutés une fois aux listes enregistrées
@@ -372,3 +373,24 @@ Tranchées par Marianne le 5 décembre 2026.
   partie (sans les chiffres) ?
 - Compter les reprises depuis une sauvegarde et l'indiquer à la fin
   (« GAGNÉ après 2 reprises ») ?
+
+## Langue parlée des personnages (1.7.20)
+
+- **Champ facultatif « Langue parlée »** sur chaque fiche personnage (Mémoire ▸ Personnages) et sur
+  le persona (Monde ▸ Persona). Vide par défaut ; anciennes fiches inchangées ; enregistré et synchronisé
+  avec le reste de la partie (`spokenLanguage`). La mise à jour automatique de la mémoire ne l'écrase jamais.
+- **Fiche condensée de fin de prompt** : pour chaque PNJ présent, une ligne « Langue parlée : … »
+  (bloc modifiable `guardLanguage`, 60 caractères max).
+- **Règle de langue générique** (`language` et `languageReminder`, modifiables dans « Règles de l'IA ») :
+  langue écrite sur la fiche ; sinon déduite de l'origine connue de l'univers ; sinon langue de la narration ;
+  jamais de traduction. Aucune ligne d'exemple ni nom de langue ou de personnage en dur : les
+  traits des personnages restent dans les champs du RP.
+- **Prompt général du bot / du workspace** : en roleplay, dans le prompt assemblé du tour, les phrases qui
+  imposent une langue (« Réponds toujours en français… », « Always respond in English… », « dans la langue
+  de l'utilisateur ») sont retirées, ainsi que la ligne « Langue préférée » du profil (`services/languagePrompt.ts`).
+  Les réglages ne sont jamais modifiés ; hors roleplay rien ne change. La note « consigne de langue = narration
+  seulement » est conservée quand il reste du texte.
+- **Instantanés** (`roleplayPrompt` / `promptBlocks`) régénérés : seuls changent le bloc LANGUE (stable)
+  et son rappel de fin (8/14 et 2/35 scénarios, uniquement ces lignes).
+- Si le modèle a lui-même une consigne de langue (Open WebUI : « Prompt système » du modèle), elle est hors de portée de
+  l'appli : à vérifier côté serveur.

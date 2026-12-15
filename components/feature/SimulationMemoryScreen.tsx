@@ -51,6 +51,7 @@ type EditPatch = {
   coreTraits?: string;
   notThis?: string;
   sampleLines?: string;
+  spokenLanguage?: string;
   location?: string;
   participants?: string;
   time?: string;

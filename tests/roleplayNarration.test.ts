@@ -47,10 +47,10 @@ describe('règles de narration', () => {
 });
 
 describe('règle de langue', () => {
-  it('narration dans la langue de l’appli, personnages dans leur langue d’origine', () => {
+  it('narration dans la langue de l’appli, personnages dans la langue de leur fiche ou de leur origine', () => {
     const rule = buildLanguageRule('fr');
     expect(rule).toContain('Narration (descriptions, actions, ambiance) : toujours en français');
-    expect(rule).toContain('chaque personnage parle sa langue d’origine');
+    expect(rule).toContain('chaque personnage parle dans la langue indiquée sur sa fiche');
     expect(rule).not.toMatch(/répliques? (doivent|toujours) en français/i);
     expect(buildLanguageRule('en')).toContain('toujours en anglais');
     expect(buildLanguageReminder(undefined)).toContain('narration en français');
