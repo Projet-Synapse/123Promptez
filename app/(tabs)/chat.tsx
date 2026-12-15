@@ -19,6 +19,7 @@ import { MarkdownView } from '@/components/feature/Markdown';
 import { Spacing, Radius, FontSize } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { sendChatMessage } from '@/services/chatService';
+import { LocalQueueCancelled, beginNarration, serverKey } from '@/services/localQueue';
 import { cleanModelReply, stripHistoryMarkers } from '@/services/historyMarker';
 import { enforceReplyLimit, roleplayMaxTokens } from '@/services/roleplayLength';
 import { useAlert } from '@/template';
@@ -1460,6 +1461,8 @@ export default function ChatScreen() {
 
     const controller = new AbortController();
     abortRef.current = controller;
+    // Même serveur local : la mémoire auto s'interrompt / attend tant que ce récit tourne.
+    const releaseLocalServer = beginNarration(serverKey(bot.llmConfig.localAI));
 
     try {
       let full = '';
@@ -1804,6 +1807,7 @@ export default function ChatScreen() {
       }
     } finally {
       activityTimers.forEach(clearTimeout);
+      releaseLocalServer();
       if (abortRef.current === controller) abortRef.current = null;
       // Indispensable : sans remise à faux, la roue reste affichée et le
       // composeur est bloqué (impossible d'envoyer le message suivant).
@@ -2159,6 +2163,14 @@ export default function ChatScreen() {
         showToast('Vous avez reçu un nouveau message', { tone: 'info' });
       }
     } catch (e: any) {
+      if (e instanceof LocalQueueCancelled) {
+        // Récit prioritaire : passe interrompue sans erreur (auto = silencieux, manuelle = info).
+        if (!opts?.silentToast) {
+          setMemoryRefreshError(e.message);
+          showToast(e.message, { tone: 'info' });
+        }
+        return;
+      }
       const msg = e?.message ? String(e.message).slice(0, 160) : 'Mémoire : génération impossible';
       setMemoryRefreshError(msg);
       showToast(msg, { tone: 'error' });

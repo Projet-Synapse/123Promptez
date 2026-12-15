@@ -142,3 +142,19 @@ message d'erreur propose d'activer « Repli Gemini en cas d'échec » (Paramètr
 locale) en précisant qu'il faut la clé Gemini et que le texte est alors envoyé à Google. Rien n'est
 activé automatiquement ; les autres erreurs et l'arrêt demandé par l'utilisatrice ne changent pas
 (`GEMINI_FALLBACK_HINT` dans `services/localFallback.ts`).
+
+## Mémoire automatique et récit : jamais en même temps (1.7.20)
+
+Un serveur local traite les requêtes à la suite. Avant 1.7.20, la passe mémoire d'un tour pouvait encore
+tourner quand le message suivant partait : le récit attendait derrière (→ « délai dépassé »).
+Désormais (`services/localQueue.ts`), par serveur (URL normalisée) :
+
+- le **récit est prioritaire** : quand un message part, toute passe de fond en cours (mémoire auto ou
+  manuelle, résumé de partie) est **annulée** — sans repli Gemini — et la mémoire auto sera retentée
+  au tour suivant (le compteur de la dernière mise à jour n'a pas bougé) ; une passe manuelle
+  (« Rafraîchir ») affiche un message d'information ;
+- une passe de fond **attend en file** la fin du récit en cours avant de partir ;
+- deux serveurs différents ont des files indépendantes ; xAI (cloud) n'est pas mis en file ;
+- Réglages ▸ IA locale : un avertissement s'affiche si le modèle de mémoire diffère du modèle du récit
+  (le serveur doit décharger l'un pour charger l'autre) ; le plus sûr est le même modèle pour les deux.
+
