@@ -9,7 +9,7 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
-## À venir (non publié)
+## 1.7.20
 ### IA locale — délais adaptés aux modèles lents
 - Fini le « délai dépassé » au bout de 5 minutes alors que le modèle répondait : une réponse qui avance n’est plus jamais coupée (le silence maximal repart à chaque morceau reçu)
 - Trois délais réglables dans Paramètres ▸ Config IA ▸ IA locale ▸ « Délais » : attente du premier mot (10 min par défaut, pour les longs prompts), silence maximal (2 min), durée totale maximale (30 min)
