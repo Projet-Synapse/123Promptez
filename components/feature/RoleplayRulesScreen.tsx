@@ -1,4 +1,4 @@
-// Écran « Règles de l'IA (roleplay) » (Paramètres ▸ Roleplay) : chaque bloc de
+// Écran « Règles de l'IA » (Paramètres ▸ Roleplay) : chaque bloc de
 // règles injecté dans le prompt, avec son texte par défaut (code), un texte
 // modifiable, un badge « modifié » et « Réinitialiser ». Seules les surcharges
 // sont enregistrées (profil synchronisé → roleplay.ruleOverrides).
@@ -174,7 +174,7 @@ export function RoleplayRulesScreen({ visible, onClose, overrides, onChange, onT
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.md, borderBottomWidth: 1, borderBottomColor: C.border }}>
           <MaterialIcons name="rule" size={22} color="#9B59B6" />
-          <Text style={{ flex: 1, fontSize: FontSize.lg, color: C.textPrimary, fontWeight: '700' }}>Règles de l’IA (roleplay)</Text>
+          <Text style={{ flex: 1, fontSize: FontSize.lg, color: C.textPrimary, fontWeight: '700' }}>Règles de l’IA</Text>
           <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Fermer">
             <MaterialIcons name="close" size={24} color={C.textSecondary} />
           </Pressable>

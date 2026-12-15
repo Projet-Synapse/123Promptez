@@ -4,6 +4,8 @@
  * des edits manuels (`userEdited`).
  */
 
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
+
 /** MAJ auto tous les N messages (user + assistant). Documenté / constant. */
 export const MEMORY_AUTO_UPDATE_EVERY_N = 10;
 
@@ -861,7 +863,7 @@ export function memoryHasUnseen(memory: SimulationMemory | undefined | null): bo
   );
 }
 
-export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 24): string {
+export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 24, rules: RuleRender = defaultRules): string {
   if (!memory.initialized) return '';
   const blocks: string[] = [];
   const pushSection = (title: string, items: SimulationMemoryItem[]) => {
@@ -931,10 +933,7 @@ export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 
   }
   if (!blocks.length) return '';
   return [
-    '### MÉMOIRE DE PARTIE — À RESPECTER',
-    'Résumé structuré du roleplay (persona, personnages, relations, lieux).',
-    'Priorité : sous les Règles du roleplay uniquement — ne contredis pas les règles.',
-    'Ne réinvente pas un personnage / lieu déjà listé ; fusionne plutôt les infos.',
+    rules('memoryHeader'),
     ...blocks,
   ].join('\n');
 }

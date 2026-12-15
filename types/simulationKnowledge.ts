@@ -2,6 +2,8 @@
  * Import 123Écriture → connaissances du monde (LECTURE SEULE).
  * Lit les .md des dossiers du vault déjà synchronisés dans l’app ; n’écrit jamais dans le vault.
  */
+
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
 type FileLike = { name: string; path?: string; type?: string; content: string };
 type FolderLike = { id: string; name: string; files: FileLike[]; subFolders?: FolderLike[]; vault?: unknown };
 
@@ -42,7 +44,7 @@ function collectFiles(f: FolderLike, prefix: string, acc: { path: string; conten
 }
 
 /** Bloc prompt des notes .md des dossiers choisis (borné). Vide si rien. */
-export function buildKnowledgePromptBlock(folders: FolderLike[], ids: string[], maxChars = KNOWLEDGE_MAX_CHARS): string {
+export function buildKnowledgePromptBlock(folders: FolderLike[], ids: string[], maxChars = KNOWLEDGE_MAX_CHARS, rules: RuleRender = defaultRules): string {
   if (!ids?.length) return '';
   const files: { path: string; content: string }[] = [];
   const seen = new Set<string>();
@@ -66,8 +68,7 @@ export function buildKnowledgePromptBlock(folders: FolderLike[], ids: string[], 
     budget -= Math.min(chunk.length, budget);
   }
   return [
-    '### Connaissances du monde (notes 123Écriture — référence, lecture seule)',
-    'Faits établis de l’univers : respecte-les ; ne les contredis pas.',
+    rules('knowledgeHeader'),
     ...parts,
     truncated ? `(${truncated} note(s) non incluse(s) : limite de taille atteinte)` : '',
   ].filter(Boolean).join('\n');

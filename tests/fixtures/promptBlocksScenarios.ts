@@ -7,6 +7,9 @@ import { buildSimulationPromptInjection, normalizeSimulationData } from '@/types
 import { formatNeedsForPrompt } from '@/types/simulationNeeds';
 import { NARRATION_STYLES } from '@/types/simulationNarrationStyles';
 import { buildCapabilitiesPrompt, buildWorkspaceContextPrompt } from '@/services/agentCapabilities';
+import { buildMemoryExtractSystem, buildMemoryRetrySystem } from '@/services/memoryPrompts';
+import { buildModeInjection, buildTasksInjection, chatLangRuleId } from '@/services/chatPrompts';
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
 
 const DATE = '2026-03-01T10:00:00.000Z';
 
@@ -78,3 +81,36 @@ export const SAMPLE_TASKS = [
   { id: 'task-1', title: 'Tâche', enabled: true, promptInjection: 'Fais la tâche.' },
   { id: 'task-2', title: 'Autre', enabled: true },
 ];
+
+const LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ja', 'ar'] as const;
+
+/**
+ * Blocs dont le code d'avant était en dur dans des fonctions non exportées
+ * (mémoire automatique, résumé de fin, injections du chat) : le snapshot a été
+ * recopié depuis ce code d'avant ; ici, les mêmes textes via les nouvelles
+ * fonctions.
+ */
+export function promptBlocksMoved(rules: RuleRender = defaultRules): Record<string, string> {
+  const out: Record<string, string> = {};
+  out['memoire.extraction'] = buildMemoryExtractSystem(rules);
+  out['memoire.relance'] = buildMemoryRetrySystem(rules);
+  out['memoire.tacheInitiale'] = rules('memoryInitialTask');
+  out['memoire.tacheMaj'] = rules('memoryRefreshTask');
+  out['memoire.noteInventaire'] = rules('memoryInventoryNote');
+  out['resume.systeme'] = rules('summarySystem');
+  out['resume.consigne'] = rules('summaryInstruction');
+  out['chat.modeRapide'] = buildModeInjection('quick', rules);
+  out['chat.modeReflechi'] = buildModeInjection('deep', rules);
+  out['chat.taches'] = buildTasksInjection(SAMPLE_TASKS, rules);
+  for (const l of LANGS) out['chat.langue.' + l] = rules(chatLangRuleId(l));
+  out['chat.tronque'] = rules('chatTruncatedNote', { messages: 5 });
+  out['chat.tachesDues'] = rules('chatDueTasksIntro');
+  out['chat.agents'] = rules('chatAgentsIntro');
+  out['local.tronque'] = rules('localTruncatedNote');
+  out['chat.fichiersNonFournis'] = rules('chatFilesNotProvided');
+  return out;
+}
+
+export function promptBlocksScenarios(): Record<string, string> {
+  return { ...promptBlocksCommon(), ...promptBlocksMoved() };
+}

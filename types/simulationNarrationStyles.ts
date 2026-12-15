@@ -3,7 +3,7 @@
  * Le modèle LLM sous-jacent reste celui configuré ; seul le ton/déroulement change.
  */
 
-import { defaultRules, type RuleRender } from '@/services/roleplayRules';
+import { defaultRules, getRuleDef, type RoleplayRuleId, type RuleRender } from '@/services/roleplayRules';
 
 export const NARRATION_AXES = [
   { key: 'social', label: 'Compréhension sociale et nuances', short: 'Social' },
@@ -30,42 +30,42 @@ export const NARRATION_STYLES: NarrationStyle[] = [
     name: 'Équilibré',
     description: 'Un peu de tout : rythme régulier, personnages crédibles, intrigue qui avance.',
     scores: { social: 3, emotion: 3, coherence: 4, immersion: 3, plot: 3 },
-    prompt: 'Équilibre dialogue, action et description. Fais avancer l’histoire à un rythme régulier sans sacrifier la cohérence ni la personnalité des PNJ.',
+    prompt: getRuleDef('styleEquilibre').defaultText,
   },
   {
     id: 'intrigue',
     name: 'Intrigue soutenue',
     description: 'Rebondissements, enjeux, secrets : l’histoire avance vite.',
     scores: { social: 2, emotion: 3, coherence: 3, immersion: 3, plot: 5 },
-    prompt: 'Priorise le développement de l’intrigue : introduis des enjeux, des complications, des indices et des rebondissements crédibles. Termine souvent sur une tension ou une question ouverte. Évite les scènes qui stagnent.',
+    prompt: getRuleDef('styleIntrigue').defaultText,
   },
   {
     id: 'emotionnel',
     name: 'Émotionnel & piquant',
     description: 'Tension, désir, conflits, répliques qui font mouche.',
     scores: { social: 4, emotion: 5, coherence: 3, immersion: 3, plot: 3 },
-    prompt: 'Accentue les émotions et le piquant : tension (romantique, conflictuelle ou dramatique), répliques vives, réactions intenses mais crédibles des personnages. Montre les sentiments par les gestes, le ton et les non-dits.',
+    prompt: getRuleDef('styleEmotionnel').defaultText,
   },
   {
     id: 'immersif',
     name: 'Immersif & détaillé',
     description: 'Sensations, décors, ambiance : on s’y croirait.',
     scores: { social: 3, emotion: 3, coherence: 4, immersion: 5, plot: 2 },
-    prompt: 'Privilégie l’immersion : détails sensoriels (sons, odeurs, lumière, textures), décors vivants, gestes précis. Prends le temps de poser l’ambiance avant de faire avancer l’action.',
+    prompt: getRuleDef('styleImmersif').defaultText,
   },
   {
     id: 'slowburn',
     name: 'Slow-burn social',
     description: 'Relations qui se construisent lentement, sous-entendus, finesse.',
     scores: { social: 5, emotion: 4, coherence: 4, immersion: 3, plot: 2 },
-    prompt: 'Mise sur la finesse sociale : relations qui évoluent lentement, sous-entendus, langage corporel, malaises et complicités. Les PNJ ont des motivations et une mémoire des interactions ; rien n’est précipité.',
+    prompt: getRuleDef('styleSlowburn').defaultText,
   },
   {
     id: 'realiste',
     name: 'Cohérent & réaliste',
     description: 'Logique stricte, conséquences réalistes, pas de facilités.',
     scores: { social: 4, emotion: 2, coherence: 5, immersion: 4, plot: 3 },
-    prompt: 'Sois strictement cohérent et réaliste : respecte la logique du monde, la chronologie, les capacités des personnages et les conséquences des actes. Pas de deus ex machina ni de facilités narratives.',
+    prompt: getRuleDef('styleRealiste').defaultText,
   },
 ];
 
@@ -75,7 +75,12 @@ export function getNarrationStyle(id?: string | null): NarrationStyle {
   return NARRATION_STYLES.find((s) => s.id === id) ?? NARRATION_STYLES[0];
 }
 
+/** Bloc de règles (modifiable dans « Règles de l'IA ») de chaque style. */
+export function narrationStyleRuleId(id: string): RoleplayRuleId {
+  return ('style' + id.charAt(0).toUpperCase() + id.slice(1)) as RoleplayRuleId;
+}
+
 export function formatNarrationStyleForPrompt(id?: string | null, rules: RuleRender = defaultRules): string {
   const s = getNarrationStyle(id);
-  return [`### STYLE DE NARRATION — ${s.name}`, s.prompt, rules('styleNote')].join('\n');
+  return [`### STYLE DE NARRATION — ${s.name}`, rules(narrationStyleRuleId(s.id)), rules('styleNote')].join('\n');
 }

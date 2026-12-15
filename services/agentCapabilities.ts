@@ -9,6 +9,7 @@
 // ⇒ Quand une capacité évolue ou qu'une nouvelle fonctionnalité agentique
 //   arrive, on ne modifie QUE ici : prompt et interface restent synchronisés
 //   et honnêtes (plus de promesses non tenues).
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
 import type { BotConfig } from '@/contexts/BotContext';
 import type { Workspace, DBFile, DBSubFolder } from '@/contexts/WorkspaceContext';
 
@@ -178,10 +179,10 @@ export function getActiveCapabilities(ws: Workspace, bot: BotConfig): AgentCapab
 }
 
 /** Section « CE QUE TU PEUX FAIRE » pour le prompt système. */
-export function buildCapabilitiesPrompt(ws: Workspace, bot: BotConfig): string {
+export function buildCapabilitiesPrompt(ws: Workspace, bot: BotConfig, rules: RuleRender = defaultRules): string {
   const caps = getActiveCapabilities(ws, bot);
   if (caps.length === 0) return '';
-  let out = '## CE QUE TU PEUX FAIRE (capacités réelles — ne promets rien d\'autre)\n\n';
+  let out = `${rules('chatCapabilitiesHeader')}\n\n`;
   caps.forEach(c => {
     out += `- ${c.truth}\n`;
   });
@@ -189,37 +190,11 @@ export function buildCapabilitiesPrompt(ws: Workspace, bot: BotConfig): string {
   // Protocole d'outils client : décrit précisément dès qu'au moins un outil
   // [OUTIL:…] est annoncé dans les capacités ci-dessus.
   if (caps.some(c => c.truth.includes('[OUTIL:'))) {
-    out += `
-### PROTOCOLE DES OUTILS (très important)
-
-Pour exécuter une action réelle, écris dans ta réponse un marqueur EXACT de cette forme, sur sa propre ligne :
-[OUTIL:nom_outil:{"parametre":"valeur"}]
-
-L'application exécute le marqueur PUIS t'envoie un message « [RÉSULTATS D'OUTILS — …] ». Tu continues alors ta réponse en te servant de ces résultats.
-- Le contenu entre [OUTIL: et ] doit être du JSON VALIDE : échappe les guillemets et les retours à la ligne (\\n) dans les chaînes.
-- Écris d'abord une phrase courte annonçant l'action, puis le(s) marqueur(s) en fin de réponse. N'écris JAMAIS un marqueur dans un bloc de code.
-- Tu peux mettre plusieurs marqueurs dans une même réponse pour plusieurs actions indépendantes.
-- Pour modifier un fichier : ecrire_fichier REMPLACE tout le contenu du fichier par « contenu » — renvoie donc le fichier COMPLET, pas seulement un extrait.
-- Ne réinvente jamais un résultat d'outil : attends le message [RÉSULTATS D'OUTILS].
-- Après 3 tours d'outils consécutifs, conclus avec ce que tu sais.
-
-`;
+    out += `\n${rules('chatToolsProtocol')}\n\n`;
   }
 
   // Protocole du questionnaire interactif : toujours disponible.
-  out += `
-### PROTOCOLE DU QUESTIONNAIRE (questions à choix)
-
-Si tu as besoin de PLUSIEURS précisions avant de répondre, écris un marqueur EXACT de cette forme, en toute fin de réponse :
-[QUESTIONNAIRE:{"titre":"Titre court","questions":[{"question":"Ta question ?","options":["Choix A","Choix B","Choix C"]},{"question":"Autre précision ?","libre":true}]}]
-
-Règles :
-- 1 à 4 questions maximum. Chaque question a soit « options » (2 à 4 choix courts), soit « libre":true » (champ texte), ou les deux.
-- Écris AVANT le marqueur une phrase courte expliquant pourquoi tu poses ces questions. Le marqueur doit être du JSON VALIDE (échappe les guillemets, pas de retour à la ligne dans le JSON).
-- L'utilisateur répondra via un message « [RÉPONSES AU QUESTIONNAIRE] » listant ses choix : poursuis ta réponse à partir de ces réponses.
-- N'utilise PAS le questionnaire pour une seule question triviale : pose-la directement.
-
-`;
+  out += `\n${rules('chatQuestionnaireProtocol')}\n\n`;
   return `${out}\n`;
 }
 
@@ -232,7 +207,7 @@ const PER_FILE_CAP = 8_000;          // plafond par fichier
  * dans la limite du budget, + check-list des tâches actives + automatisations.
  * C'est LA section de contexte du workspace, partagée par tous les appels IA.
  */
-export function buildWorkspaceContextPrompt(ws: Workspace): string {
+export function buildWorkspaceContextPrompt(ws: Workspace, rules: RuleRender = defaultRules): string {
   let out = '';
 
   // 1) Inventaire complet (tous les fichiers, même hors budget contenu)
@@ -297,7 +272,7 @@ export function buildWorkspaceContextPrompt(ws: Workspace): string {
     const withoutContent = sorted.filter(f => !withContent.includes(f) && f.type !== 'url');
     if (withoutContent.length > 0) {
       out += `### Fichiers dont le contenu n'est PAS fourni\n${withoutContent.map(f => f.name).join(', ')}\n`;
-      out += `(Ne prétends pas connaître leur contenu — dis seulement qu'ils existent dans la base.)\n\n`;
+      out += `${rules('chatFilesNotProvided')}\n\n`;
     }
   }
 
@@ -309,7 +284,7 @@ export function buildWorkspaceContextPrompt(ws: Workspace): string {
       const instr = t.promptInjection ? ` — instructions : ${String(t.promptInjection).slice(0, 300)}` : '';
       out += `- ${t.title}${instr} → marqueur de cochage : [x:${t.id}]\n`;
     });
-    out += `Coche une tâche uniquement si tu viens réellement de l'accomplir dans cet échange.\n\n`;
+    out += `${rules('chatTaskCheckRule')}\n\n`;
   }
 
   // 4) Automatisations actives (information)

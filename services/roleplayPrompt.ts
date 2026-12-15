@@ -83,7 +83,7 @@ export function buildRoleplayTurn(
 ): RoleplayTurn {
   const rules = opts.rules ?? (opts.ruleOverrides ? createRuleRenderer(opts.ruleOverrides) : defaultRules);
   const { stable, scene } = buildSimulationPromptInjection(sim, { maxBotChars: opts.maxBotChars, split: true, rules });
-  const kb = buildKnowledgePromptBlock(opts.knowledgeFolders ?? [], sim.world?.knowledgeFolderIds ?? []);
+  const kb = buildKnowledgePromptBlock(opts.knowledgeFolders ?? [], sim.world?.knowledgeFolderIds ?? [], undefined, rules);
   const guides = buildWritingGuidesBlock(opts.writingGuides, rules);
   const recent = opts.recentTexts ?? [];
   // Le rappel de scène, puis le rappel de narration et la fiche condensée des

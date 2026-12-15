@@ -44,8 +44,54 @@ export type RoleplayRuleId =
   | "guardNotThis"
   | "guardSamples"
   | "rewrite"
-  | "writingGuides";
-export type RoleplayRuleGroup = 'cadre' | 'format' | 'narration' | 'ton' | 'langue' | 'longueur' | 'temps' | 'dilemmes' | 'scene' | 'personnages' | 'repetition';
+  | "writingGuides"
+  | "styleEquilibre"
+  | "styleIntrigue"
+  | "styleEmotionnel"
+  | "styleImmersif"
+  | "styleSlowburn"
+  | "styleRealiste"
+  | "rewriteWhyRepeat"
+  | "rewriteWhyBanned"
+  | "rewriteWhyBoth"
+  | "memoryHeader"
+  | "featuresHeader"
+  | "needsRule"
+  | "needsVolatileNote"
+  | "inventoryRule"
+  | "skillsRules"
+  | "messagesRule"
+  | "knowledgeHeader"
+  | "memoryExtractIntro"
+  | "memoryExtractRules"
+  | "memoryRetryNote"
+  | "memoryInitialTask"
+  | "memoryRefreshTask"
+  | "memoryInventoryNote"
+  | "summarySystem"
+  | "summaryInstruction"
+  | "chatCapabilitiesHeader"
+  | "chatToolsProtocol"
+  | "chatQuestionnaireProtocol"
+  | "chatFilesNotProvided"
+  | "chatTaskCheckRule"
+  | "chatTasksMarkerRule"
+  | "chatDueTasksIntro"
+  | "chatAgentsIntro"
+  | "chatTruncatedNote"
+  | "chatModeQuick"
+  | "chatModeDeep"
+  | "chatLangFr"
+  | "chatLangEn"
+  | "chatLangEs"
+  | "chatLangDe"
+  | "chatLangIt"
+  | "chatLangPt"
+  | "chatLangZh"
+  | "chatLangJa"
+  | "chatLangAr"
+  | "localTruncatedNote";
+export type RoleplayRuleGroup = 'cadre' | 'format' | 'narration' | 'ton' | 'langue' | 'longueur' | 'temps' | 'dilemmes' | 'scene' | 'personnages' | 'repetition' | 'styles' | 'modules' | 'memoire' | 'chat';
 
 export const RULE_GROUPS: { id: RoleplayRuleGroup; label: string }[] = [
   { id: 'cadre', label: 'Cadre' },
@@ -59,16 +105,22 @@ export const RULE_GROUPS: { id: RoleplayRuleGroup; label: string }[] = [
   { id: 'scene', label: 'Rappel de scène' },
   { id: 'personnages', label: 'Fiche condensée des personnages' },
   { id: 'repetition', label: 'Anti-répétition' },
+  { id: 'styles', label: 'Styles de narration' },
+  { id: 'modules', label: 'Mémoire de partie, modules et connaissances' },
+  { id: 'memoire', label: 'Mémoire automatique et résumé de fin' },
+  { id: 'chat', label: 'Chat 123Promptez (hors roleplay)' },
 ];
 
 /** Où le bloc arrive : début du prompt système, fin du dernier message, réécriture, note du prompt général. */
-export type RulePlacement = 'stable' | 'volatile' | 'rewrite' | 'system';
+export type RulePlacement = 'stable' | 'volatile' | 'rewrite' | 'system' | 'memory' | 'chat';
 
 export const PLACEMENT_LABELS: Record<RulePlacement, string> = {
   stable: 'Début du prompt (système)',
   volatile: 'Fin du prompt (dernier message)',
   rewrite: 'Relance / réécriture automatique',
   system: 'Sous le prompt système général',
+  memory: 'Appel séparé (mémoire automatique, résumé de fin)',
+  chat: 'Prompt du chat (hors roleplay)',
 };
 
 export interface RuleVariable { name: string; description: string; /** Ajoutée par l'appli si la surcharge l'oublie */ required: boolean }
@@ -441,6 +493,470 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     placement: "stable",
     description: "Au-dessus de tes guides d’écriture importés.",
     defaultText: "### GUIDES D’ÉCRITURE DE LA JOUEUSE (méthode à appliquer — techniques, pas contenu à recopier)\nApplique ces techniques quand la scène s’y prête. Elles ne priment pas sur les Règles du roleplay, les fiches des personnages ni l’état établi de la scène.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "styleEquilibre",
+    group: "styles",
+    title: "Style « Équilibré »",
+    placement: "stable",
+    description: "Consigne du style de narration « Équilibré » (choisi dans la fiche de la simulation), sous le titre « STYLE DE NARRATION ».",
+    defaultText: "Équilibre dialogue, action et description. Fais avancer l’histoire à un rythme régulier sans sacrifier la cohérence ni la personnalité des PNJ.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "styleIntrigue",
+    group: "styles",
+    title: "Style « Intrigue soutenue »",
+    placement: "stable",
+    description: "Consigne du style de narration « Intrigue soutenue » (choisi dans la fiche de la simulation), sous le titre « STYLE DE NARRATION ».",
+    defaultText: "Priorise le développement de l’intrigue : introduis des enjeux, des complications, des indices et des rebondissements crédibles. Termine souvent sur une tension ou une question ouverte. Évite les scènes qui stagnent.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "styleEmotionnel",
+    group: "styles",
+    title: "Style « Émotionnel & piquant »",
+    placement: "stable",
+    description: "Consigne du style de narration « Émotionnel & piquant » (choisi dans la fiche de la simulation), sous le titre « STYLE DE NARRATION ».",
+    defaultText: "Accentue les émotions et le piquant : tension (romantique, conflictuelle ou dramatique), répliques vives, réactions intenses mais crédibles des personnages. Montre les sentiments par les gestes, le ton et les non-dits.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "styleImmersif",
+    group: "styles",
+    title: "Style « Immersif & détaillé »",
+    placement: "stable",
+    description: "Consigne du style de narration « Immersif & détaillé » (choisi dans la fiche de la simulation), sous le titre « STYLE DE NARRATION ».",
+    defaultText: "Privilégie l’immersion : détails sensoriels (sons, odeurs, lumière, textures), décors vivants, gestes précis. Prends le temps de poser l’ambiance avant de faire avancer l’action.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "styleSlowburn",
+    group: "styles",
+    title: "Style « Slow-burn social »",
+    placement: "stable",
+    description: "Consigne du style de narration « Slow-burn social » (choisi dans la fiche de la simulation), sous le titre « STYLE DE NARRATION ».",
+    defaultText: "Mise sur la finesse sociale : relations qui évoluent lentement, sous-entendus, langage corporel, malaises et complicités. Les PNJ ont des motivations et une mémoire des interactions ; rien n’est précipité.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "styleRealiste",
+    group: "styles",
+    title: "Style « Cohérent & réaliste »",
+    placement: "stable",
+    description: "Consigne du style de narration « Cohérent & réaliste » (choisi dans la fiche de la simulation), sous le titre « STYLE DE NARRATION ».",
+    defaultText: "Sois strictement cohérent et réaliste : respecte la logique du monde, la chronologie, les capacités des personnages et les conséquences des actes. Pas de deus ex machina ni de facilités narratives.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "rewriteWhyRepeat",
+    group: "repetition",
+    title: "Réécriture — raison : répétition",
+    placement: "rewrite",
+    description: "Texte de {raison} quand la réponse reprenait ses propres formulations.",
+    defaultText: "Ta réponse précédente reprenait ses propres formulations.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "rewriteWhyBanned",
+    group: "repetition",
+    title: "Réécriture — raison : clichés",
+    placement: "rewrite",
+    description: "Texte de {raison} quand la réponse contenait des clichés de la liste noire.",
+    defaultText: "Ta réponse précédente utilisait des images trop attendues.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "rewriteWhyBoth",
+    group: "repetition",
+    title: "Réécriture — raison : les deux",
+    placement: "rewrite",
+    description: "Texte de {raison} quand la réponse cumulait répétitions et clichés.",
+    defaultText: "Ta réponse précédente reprenait ses propres formulations et des images trop attendues.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "memoryHeader",
+    group: "modules",
+    title: "En-tête de la mémoire de partie",
+    placement: "stable",
+    description: "Au-dessus de la mémoire de partie (persona, personnages, liens, lieux, factions).",
+    defaultText: "### MÉMOIRE DE PARTIE — À RESPECTER\nRésumé structuré du roleplay (persona, personnages, relations, lieux).\nPriorité : sous les Règles du roleplay uniquement — ne contredis pas les règles.\nNe réinvente pas un personnage / lieu déjà listé ; fusionne plutôt les infos.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "featuresHeader",
+    group: "modules",
+    title: "En-tête des modules gameplay",
+    placement: "stable",
+    description: "Au-dessus des modules actifs (inventaire, compétences, album, messages, besoins).",
+    defaultText: "### MODULES GAMEPLAY ACTIFS — À RESPECTER\nContenu géré par le joueur. Tiens-en compte dans la narration (objets possédés, compétences, messages reçus…).\nNe crée pas d’objets / compétences hors inventaire sans que le joueur les ait acquis.\nEncadre entre [[doubles crochets]] le nom des personnages, lieux et objets importants à leur première apparition ou quand ils évoluent (ex. [[Léa]], [[la clé rouillée]]).",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "needsRule",
+    group: "modules",
+    title: "Besoins — consigne",
+    placement: "stable",
+    description: "Sous la liste des besoins du persona (module Besoins).",
+    defaultText: "Fais ressentir ces besoins dans la narration (fatigue, faim, irritabilité…) ; un besoin CRITIQUE pèse nettement sur les actions et l’humeur.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "needsVolatileNote",
+    group: "modules",
+    title: "Besoins — renvoi vers l’état de scène",
+    placement: "stable",
+    description: "Quand les valeurs des besoins sont envoyées en fin de prompt (état de la scène).",
+    defaultText: "Valeurs actuelles (0–100) : voir « ÉTAT ACTUEL DE LA SCÈNE » en fin d’instructions.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "inventoryRule",
+    group: "modules",
+    title: "Inventaire — consigne",
+    placement: "stable",
+    description: "Sous l’inventaire du persona (module Inventaire).",
+    defaultText: "Quand le persona obtient, ramasse, reçoit, achète, perd, donne ou consomme un objet, écris-le clairement dans le récit (ex. « Tu ranges la clé dans ta poche. ») : l’application met l’inventaire à jour automatiquement.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "skillsRules",
+    group: "modules",
+    title: "Compétences — consignes",
+    placement: "stable",
+    description: "Sous les compétences du persona (module Compétences).",
+    defaultText: "Tiens compte du niveau pour décider du succès ou de l’échec des actions : niveau bas = maladresse/échecs fréquents, niveau élevé = réussite plus probable et actions avancées possibles.\nN’autorise PAS d’action clairement hors de portée du niveau actuel (ou compétence absente) : elle échoue ou reste partielle de façon crédible.\nLe persona connaît les notions acquises listées.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "messagesRule",
+    group: "modules",
+    title: "Messages — consigne",
+    placement: "stable",
+    description: "À la fin du module Messages (SMS du téléphone du persona).",
+    defaultText: "Les SMS / messages reçus sur le téléphone du persona ne s’écrivent PAS en entier dans le récit : mentionne seulement en une phrase que le téléphone vibre et qui écrit (ex. « Ton téléphone vibre : un message de Léa. »). L’application range le contenu dans la section Messages.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "knowledgeHeader",
+    group: "modules",
+    title: "En-tête des connaissances du monde",
+    placement: "stable",
+    description: "Au-dessus des notes 123Écriture liées à la simulation.",
+    defaultText: "### Connaissances du monde (notes 123Écriture — référence, lecture seule)\nFaits établis de l’univers : respecte-les ; ne les contredis pas.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "memoryExtractIntro",
+    group: "memoire",
+    title: "Mémoire auto — rôle et format",
+    placement: "memory",
+    description: "Début du prompt de la mémoire automatique ; le schéma JSON qui suit est technique (non modifiable).",
+    defaultText: "Tu es un extracteur de mémoire pour un roleplay.\nTu renvoies UNIQUEMENT un JSON valide (pas de markdown hors éventuel fence), schéma:",
+    variables: [],
+    requirements: [{ pattern: /JSON/, label: "JSON" }],
+    technicalFallback: "Réponds UNIQUEMENT par un objet JSON valide conforme au schéma ci-dessous.",
+  },
+  {
+    id: "memoryExtractRules",
+    group: "memoire",
+    title: "Mémoire auto — règles d’extraction",
+    placement: "memory",
+    description: "Après le schéma JSON : ce que la mémoire automatique doit retenir et comment.",
+    defaultText: "Règles STRICTES:\n- Pas de doublons de personnages (un nom = une entrée ; fusionne les alias).\n- Faits vérifiables dans le worldbuilding / l'historique seulement — pas d'invention.\n- Summaries courtes (1–3 phrases).\n- \"persona\" = faits APPRIS en RP sur le persona joueur, STRICTEMENT différents de ce qui est déjà dans le persona de base. N'y mets PAS de simple reformulation du persona de base.\n- \"characters\" = PNJ seulement (jamais le persona joueur).\n- characterCategory : principal = PNJ central (un seul), secondaires = récurrents, enjeux = liés aux enjeux de l'intrigue, anecdotiques = de passage. Garde la catégorie actuelle si rien ne change.\n- Pour chaque personnage, renseigne si possible : age, physique, personality, extraInfo, location.\n- linkSubsection:\n  - objets = objets clés (owner=propriétaire, name=nom article, summary=description, origin=origine)\n  - rapports = liens relationnels (interlocutors, dynamics, attitude, attachmentLevel)\n    attachmentLevel = entier de -10 (hostile) à +10 (très attaché), 0 = neutre. Fais-le évoluer PROGRESSIVEMENT (±1 à ±3 max) selon les interactions récentes ; garde la valeur actuelle si rien ne change.\n  - evenements = évènements marquants (participants, summary=description, time, location)\n  - accords = accords et tâches (proposedBy, participants, summary=description, completed true/false)\n- factions seulement si elles existent vraiment ; kind = populations (peuples, espèces, groupes sociaux), institutions (État, école, église, entreprise…), teams (bandes, équipes, guildes), lignees (familles, dynasties, clans).\n- places (Map) seulement s'ils apparaissent vraiment ; kind = pays, villes, zones (quartier, région, forêt…) ou lieux (bâtiment, pièce, endroit précis).\n- \"inventory\" : UNIQUEMENT les objets que le persona JOUEUR porte actuellement sur lui (équipés / dans les poches / en main). carriedByPersona doit être true. Sinon tableau vide.\n- \"contactMessages\" : messages envoyés AU persona par des contacts listés (seulement si narrativement pertinent maintenant). from = nom exact du contact. Tableau vide si aucun.\n- \"inventoryRemoved\" : objets de l'INVENTAIRE ACTUEL qui ont quitté le persona dans l'historique récent (perdu, donné, consommé, volé). Nom EXACT de l'inventaire. Vide sinon.\n- Un papier/carte portant un numéro donné au persona = objet d'inventaire (ex. \"Papier avec numéro de X\", description contenant le numéro).\n- \"discoveredNumbers\" : numéros au format xxx-xxx (3 chiffres, tiret, 3 chiffres) qu'un personnage donne AU persona (oralement → chat, ou sur papier → paper), avec le nom du personnage. Vide sinon.\n- \"personaNumberGivenTo\" : noms des personnages à qui le JOUEUR vient de donner SON numéro (numéro du persona fourni). Vide sinon.\n- \"unknownMessages\" : messages SMS reçus d'un numéro non enregistré. Cas 1 : un personnage de la liste \"ONT LE NUMÉRO DU PERSONA\" écrit enfin (pas forcément tout de suite — seulement quand c'est naturel ; senderName = son nom). Cas 2 (TRÈS RARE, seulement si l'histoire s'y prête : mystère, danger) : un numéro étrange/suspect écrit (suspicious=true, senderName vide ou identité cachée). Vide la plupart du temps.\n- \"skillXp\" : compétences que le PERSONA JOUEUR vient d'exercer par ses choix/actions dans l'historique RÉCENT (pas les PNJ). xp = 5 à 40 selon l'intensité/réussite (progression douce, jamais de saut). Réutilise le nom EXACT d'une compétence existante si c'est la même. \"notion\" = notion apprise concrète (courte), utile si l'action marque un vrai apprentissage. Vide si aucune.\n- \"lifeStages\" : étapes MAJEURES de la vie du persona qui viennent d'arriver et auront un impact durable (ex. \"A appris à faire du vélo\", \"A trouvé un travail\", \"A déménagé\"). Rare. N'en répète pas une existante. Vide sinon.\n- \"needDeltas\" : SEULEMENT si le module Besoins est actif. Objet {\"hunger\",\"energy\",\"hygiene\",\"social\",\"fun\",\"mood\"} : variation (entier −60…+60) due aux ACTIONS RÉCENTES du persona (manger → hunger +, dormir → energy +, se laver → hygiene +, discuter → social +, se divertir → fun +, évènement heureux/triste → mood ±). Omets les besoins inchangés. {} sinon. (La baisse liée au temps qui passe est calculée à part : ne la compte pas.)\n- Priorise les cibles [[wikilink]] mentionnées dans l'historique récent.\n- Réponds en français.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "memoryRetryNote",
+    group: "memoire",
+    title: "Mémoire auto — relance stricte",
+    placement: "memory",
+    description: "Ajoutée quand la première réponse n’était pas un JSON lisible.",
+    defaultText: "IMPORTANT : renvoie UNIQUEMENT un objet JSON valide et complet (pas de ```, pas de texte avant/après, pas de commentaires). Sois concis : résumés courts, omets les champs vides.",
+    variables: [],
+    requirements: [{ pattern: /JSON/, label: "JSON" }],
+    technicalFallback: "Renvoie UNIQUEMENT un objet JSON valide.",
+  },
+  {
+    id: "memoryInitialTask",
+    group: "memoire",
+    title: "Mémoire auto — première génération",
+    placement: "memory",
+    description: "Consigne de la première génération de la mémoire.",
+    defaultText: "Génère la mémoire INITIALE de cette simulation à partir du worldbuilding et de l’historique.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "memoryRefreshTask",
+    group: "memoire",
+    title: "Mémoire auto — mise à jour",
+    placement: "memory",
+    description: "Consigne des mises à jour suivantes.",
+    defaultText: "METS À JOUR la mémoire : ajoute/affine uniquement les faits nouveaux de l’historique récent. Ne réinvente pas.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "memoryInventoryNote",
+    group: "memoire",
+    title: "Mémoire auto — inventaire",
+    placement: "memory",
+    description: "Sous l’inventaire actuel envoyé à la mémoire automatique.",
+    defaultText: "N’ajoute que ce que le persona porte SUR LUI maintenant.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "summarySystem",
+    group: "memoire",
+    title: "Résumé de fin — rôle",
+    placement: "memory",
+    description: "Prompt système du résumé écrit à la fin d’une partie (« Explorer la suite »).",
+    defaultText: "Tu résumes une partie de roleplay terminée pour en préparer la suite. Réponds en français, en prose, 150 à 250 mots, sans titre ni liste.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "summaryInstruction",
+    group: "memoire",
+    title: "Résumé de fin — consigne",
+    placement: "memory",
+    description: "Dernière ligne de la demande de résumé, après l’historique.",
+    defaultText: "Écris : ce qui s’est passé (faits clés, relations, lieux), l’état du persona à la fin, et les fils ouverts qui peuvent nourrir la suite.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatCapabilitiesHeader",
+    group: "chat",
+    title: "Capacités — titre",
+    placement: "chat",
+    description: "Au-dessus de la liste des capacités réelles de l’agent.",
+    defaultText: "## CE QUE TU PEUX FAIRE (capacités réelles — ne promets rien d'autre)",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatToolsProtocol",
+    group: "chat",
+    title: "Protocole des outils",
+    placement: "chat",
+    description: "Quand au moins un outil [OUTIL:…] est actif. Le marqueur est lu par l’application.",
+    defaultText: "### PROTOCOLE DES OUTILS (très important)\n\nPour exécuter une action réelle, écris dans ta réponse un marqueur EXACT de cette forme, sur sa propre ligne :\n[OUTIL:nom_outil:{\"parametre\":\"valeur\"}]\n\nL'application exécute le marqueur PUIS t'envoie un message « [RÉSULTATS D'OUTILS — …] ». Tu continues alors ta réponse en te servant de ces résultats.\n- Le contenu entre [OUTIL: et ] doit être du JSON VALIDE : échappe les guillemets et les retours à la ligne (\\n) dans les chaînes.\n- Écris d'abord une phrase courte annonçant l'action, puis le(s) marqueur(s) en fin de réponse. N'écris JAMAIS un marqueur dans un bloc de code.\n- Tu peux mettre plusieurs marqueurs dans une même réponse pour plusieurs actions indépendantes.\n- Pour modifier un fichier : ecrire_fichier REMPLACE tout le contenu du fichier par « contenu » — renvoie donc le fichier COMPLET, pas seulement un extrait.\n- Ne réinvente jamais un résultat d'outil : attends le message [RÉSULTATS D'OUTILS].\n- Après 3 tours d'outils consécutifs, conclus avec ce que tu sais.",
+    variables: [],
+    requirements: [{ pattern: /\[OUTIL:/, label: "[OUTIL:…]" }],
+    technicalFallback: "FORMAT TECHNIQUE (ajouté par l’application) : pour exécuter une action, écris sur sa propre ligne un marqueur [OUTIL:nom_outil:{\"parametre\":\"valeur\"}] (JSON valide) ; l’application t’enverra les résultats.",
+  },
+  {
+    id: "chatQuestionnaireProtocol",
+    group: "chat",
+    title: "Protocole du questionnaire",
+    placement: "chat",
+    description: "Questions à choix : le marqueur [QUESTIONNAIRE:…] est lu par l’application.",
+    defaultText: "### PROTOCOLE DU QUESTIONNAIRE (questions à choix)\n\nSi tu as besoin de PLUSIEURS précisions avant de répondre, écris un marqueur EXACT de cette forme, en toute fin de réponse :\n[QUESTIONNAIRE:{\"titre\":\"Titre court\",\"questions\":[{\"question\":\"Ta question ?\",\"options\":[\"Choix A\",\"Choix B\",\"Choix C\"]},{\"question\":\"Autre précision ?\",\"libre\":true}]}]\n\nRègles :\n- 1 à 4 questions maximum. Chaque question a soit « options » (2 à 4 choix courts), soit « libre\":true » (champ texte), ou les deux.\n- Écris AVANT le marqueur une phrase courte expliquant pourquoi tu poses ces questions. Le marqueur doit être du JSON VALIDE (échappe les guillemets, pas de retour à la ligne dans le JSON).\n- L'utilisateur répondra via un message « [RÉPONSES AU QUESTIONNAIRE] » listant ses choix : poursuis ta réponse à partir de ces réponses.\n- N'utilise PAS le questionnaire pour une seule question triviale : pose-la directement.",
+    variables: [],
+    requirements: [{ pattern: /\[QUESTIONNAIRE:/, label: "[QUESTIONNAIRE:…]" }],
+    technicalFallback: "FORMAT TECHNIQUE (ajouté par l’application) : pour poser plusieurs questions à choix, écris en fin de réponse [QUESTIONNAIRE:{\"titre\":\"…\",\"questions\":[{\"question\":\"…\",\"options\":[\"…\",\"…\"]}]}] (JSON valide).",
+  },
+  {
+    id: "chatFilesNotProvided",
+    group: "chat",
+    title: "Fichiers sans contenu fourni",
+    placement: "chat",
+    description: "Sous la liste des fichiers dont le contenu dépasse le budget.",
+    defaultText: "(Ne prétends pas connaître leur contenu — dis seulement qu'ils existent dans la base.)",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatTaskCheckRule",
+    group: "chat",
+    title: "Check-list — quand cocher",
+    placement: "chat",
+    description: "Sous les tâches du workspace (contexte).",
+    defaultText: "Coche une tâche uniquement si tu viens réellement de l'accomplir dans cet échange.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatTasksMarkerRule",
+    group: "chat",
+    title: "Check-list — marqueur [x:…]",
+    placement: "chat",
+    description: "Sous la check-list envoyée avec ton message ; {exemple} est le marqueur de la première tâche.",
+    defaultText: "Si tu viens réellement d'accomplir l'une de ces tâches durant cet échange, ajoute EXACTEMENT son marqueur (ex. {exemple}) sur une ligne séparée à la toute fin de ta réponse. Ne l'ajoute jamais si la tâche n'est pas faite, et n'invente pas d'autre format.",
+    variables: [{ name: "exemple", description: "marqueur [x:…] de la première tâche", required: true }],
+    requirements: [],
+  },
+  {
+    id: "chatDueTasksIntro",
+    group: "chat",
+    title: "Tâches dues — introduction",
+    placement: "chat",
+    description: "Sous « TÂCHES À FAIRE ».",
+    defaultText: "Les tâches suivantes sont dues et doivent être exécutées dans cette session:",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatAgentsIntro",
+    group: "chat",
+    title: "Agents actifs — introduction",
+    placement: "chat",
+    description: "Sous « AGENTS IA ACTIFS ».",
+    defaultText: "Les agents suivants sont actifs et doivent être sollicités selon la complexité des tâches:",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatTruncatedNote",
+    group: "chat",
+    title: "Historique tronqué",
+    placement: "chat",
+    description: "Quand les plus anciens messages ne sont plus envoyés (au-delà de 12).",
+    defaultText: "[CONTEXTE TRONQUÉ : {messages} message(s) plus ancien(s) de cette conversation ne te sont plus transmis — ne prétends pas t'en souvenir.]",
+    variables: [{ name: "messages", description: "nombre de messages non transmis", required: false }],
+    requirements: [],
+  },
+  {
+    id: "chatModeQuick",
+    group: "chat",
+    title: "Mode de réponse « Rapide »",
+    placement: "chat",
+    description: "Ajouté quand le mode Rapide est choisi.",
+    defaultText: "[MODE: RAPIDE] Réponse courte et directe.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatModeDeep",
+    group: "chat",
+    title: "Mode de réponse « Réfléchie »",
+    placement: "chat",
+    description: "Ajouté quand le mode Réfléchie est choisi.",
+    defaultText: "[MODE: RÉFLÉCHIE] Analyse approfondie, raisonnement visible.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatLangFr",
+    group: "chat",
+    title: "Langue de réponse — français",
+    placement: "chat",
+    description: "En tête du prompt du chat quand la langue de l’interface est le français.",
+    defaultText: "IMPORTANT: Réponds TOUJOURS en français, quelle que soit la langue de la question.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatLangEn",
+    group: "chat",
+    title: "Langue de réponse — anglais",
+    placement: "chat",
+    description: "En tête du prompt du chat quand la langue de l’interface est le anglais.",
+    defaultText: "IMPORTANT: ALWAYS respond in English, regardless of the language of the question.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatLangEs",
+    group: "chat",
+    title: "Langue de réponse — espagnol",
+    placement: "chat",
+    description: "En tête du prompt du chat quand la langue de l’interface est le espagnol.",
+    defaultText: "IMPORTANTE: Responde SIEMPRE en español, independientemente del idioma de la pregunta.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatLangDe",
+    group: "chat",
+    title: "Langue de réponse — allemand",
+    placement: "chat",
+    description: "En tête du prompt du chat quand la langue de l’interface est le allemand.",
+    defaultText: "WICHTIG: Antworte IMMER auf Deutsch, unabhängig von der Sprache der Frage.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatLangIt",
+    group: "chat",
+    title: "Langue de réponse — italien",
+    placement: "chat",
+    description: "En tête du prompt du chat quand la langue de l’interface est le italien.",
+    defaultText: "IMPORTANTE: Rispondi SEMPRE in italiano, indipendentemente dalla lingua della domanda.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatLangPt",
+    group: "chat",
+    title: "Langue de réponse — portugais",
+    placement: "chat",
+    description: "En tête du prompt du chat quand la langue de l’interface est le portugais.",
+    defaultText: "IMPORTANTE: Responda SEMPRE em português, independentemente do idioma da pergunta.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatLangZh",
+    group: "chat",
+    title: "Langue de réponse — chinois",
+    placement: "chat",
+    description: "En tête du prompt du chat quand la langue de l’interface est le chinois.",
+    defaultText: "重要：无论问题用何种语言，请始终用中文回答。",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatLangJa",
+    group: "chat",
+    title: "Langue de réponse — japonais",
+    placement: "chat",
+    description: "En tête du prompt du chat quand la langue de l’interface est le japonais.",
+    defaultText: "重要：質問の言語に関係なく、常に日本語で回答してください。",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "chatLangAr",
+    group: "chat",
+    title: "Langue de réponse — arabe",
+    placement: "chat",
+    description: "En tête du prompt du chat quand la langue de l’interface est le arabe.",
+    defaultText: "مهم: أجب دائماً باللغة العربية، بغض النظر عن لغة السؤال.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "localTruncatedNote",
+    group: "chat",
+    title: "IA locale — contexte raccourci",
+    placement: "chat",
+    description: "Quand le prompt dépasse le contexte du modèle local.",
+    defaultText: "[… contexte du workspace tronqué : le modèle local ne peut pas tout lire d’un coup.]",
     variables: [],
     requirements: [],
   },

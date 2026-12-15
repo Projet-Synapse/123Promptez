@@ -2,6 +2,8 @@
  * Besoins façon Sims (module optionnel) — 0…100.
  * Baissent avec l’horloge in-game, remontent avec les actions (passe d’extraction).
  */
+
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
 export type NeedKey = 'hunger' | 'energy' | 'hygiene' | 'social' | 'fun' | 'mood';
 
 export type SimulationNeeds = Record<NeedKey, number>;
@@ -58,11 +60,11 @@ export function needColor(v: number): string {
   return '#43A047';
 }
 
-export function formatNeedsForPrompt(needs: SimulationNeeds): string {
+export function formatNeedsForPrompt(needs: SimulationNeeds, rules: RuleRender = defaultRules): string {
   const lines = NEED_KEYS.map((k) => `- ${NEED_META[k].label} : ${needs[k]}/100${needs[k] <= NEED_CRITICAL ? ' (CRITIQUE)' : ''}`);
   return [
     '#### Besoins du persona (0 = au plus bas, 100 = comblé)',
     ...lines,
-    'Fais ressentir ces besoins dans la narration (fatigue, faim, irritabilité…) ; un besoin CRITIQUE pèse nettement sur les actions et l’humeur.',
+    rules('needsRule'),
   ].join('\n');
 }

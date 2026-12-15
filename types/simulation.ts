@@ -472,11 +472,11 @@ export function buildSimulationPromptInjection(
   { const ob = objectivesPromptBlock(sim.world?.objectives, rules); if (ob) lines.push(ob); }
   lines.push(formatNarrationStyleForPrompt(sim.narrationStyleId, rules));
   // Mémoire structurée — priorité juste sous les Règles
-  const memBlock = formatMemoryForPrompt(sim.memory);
+  const memBlock = formatMemoryForPrompt(sim.memory, undefined, rules);
   if (memBlock) lines.push(memBlock);
   // Modules gameplay actifs (contenu joueur)
   const features = sim.features ?? { inventory: false, album: false, skills: false, messages: false, needs: false };
-  const featBlock = formatFeaturesForPrompt(features, sim.featureContent, undefined, { needsInVolatile: split });
+  const featBlock = formatFeaturesForPrompt(features, sim.featureContent, undefined, { needsInVolatile: split, rules });
   if (featBlock) lines.push(featBlock);
   if (w.title?.trim()) lines.push(`### Monde — ${w.title.trim()}`);
   if (w.introduction?.trim()) lines.push(`Introduction :\n${w.introduction.trim()}`);
