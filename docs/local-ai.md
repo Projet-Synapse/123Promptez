@@ -117,3 +117,21 @@ Maintenant (`services/localTimeouts.ts`, réglable dans Paramètres ▸ Config I
   `/api/v1/chat/completions`, alias de `/api/chat/completions`). Si le modèle d'Open WebUI a
   « Stream Chat Response » désactivé, il renvoie un JSON complet malgré `stream: true` : l'appli
   le lit maintenant au lieu de signaler une « réponse vide ».
+
+## keep_alive et num_ctx (1.7.20)
+
+- **Protocole Ollama** (`POST {url}/api/chat`) : `keep_alive: "30m"` est envoyé à chaque appel (récit ET
+  mémoire) : le modèle reste chargé entre deux tours (sans cela, Ollama le décharge après 5 min et
+  le recharge, parfois pendant plusieurs minutes). `num_ctx` n'est envoyé QUE si la joueuse l'a
+  renseigné (Paramètres ▸ Config IA ▸ IA locale ▸ « Taille du contexte »), toujours à la même valeur.
+  Vide = valeur du serveur : aucun risque de saturer le GPU ni de différer d'un autre client.
+- **Protocole OpenAI** (LM Studio, Open WebUI, xAI : `POST {url}/v1/chat/completions`) : ni
+  `keep_alive` ni `num_ctx` ne sont envoyés. Open WebUI documente que la requête prime sur les
+  paramètres du modèle et ne remplit que ce qu'elle omet ; en les omettant, ce sont les réglages du
+  modèle côté Open WebUI (Paramètres avancés : keep_alive, num_ctx) qui s'appliquent, donc les mêmes
+  que quand Marianne l'utilise directement. Les envoyer risquerait aussi un refus (400) chez xAI / OpenAI.
+- **Open WebUI** : URL `http://IP:3000/api` + protocole « OpenAI / LM Studio » → `/api/v1/chat/completions`
+  (alias de `/api/chat/completions`). En protocole « Ollama », l'URL doit être celle d'Ollama lui-même
+  (`http://IP:11434`), pas celle d'Open WebUI (dont le proxy Ollama est sous `/ollama`).
+- Les réglages affichent l'adresse réellement appelée.
+
