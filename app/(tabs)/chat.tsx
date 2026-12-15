@@ -55,6 +55,7 @@ import { listKnowledgeFolderOptions } from '@/types/simulationKnowledge';
 import { decideAutoMemoryPass } from '@/types/simulationMemory';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { createRuleRenderer } from '@/services/roleplayRules';
+import { buildModeInjection, buildTasksInjection, chatLangRuleId } from '@/services/chatPrompts';
 import { isTenseScene } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
@@ -1422,18 +1423,16 @@ export default function ChatScreen() {
         maxTokens: Math.max(8192, Math.min(32000, bot.llmConfig.maxTokens + modeInfo.tokensMod)),
       },
     };
-    const modeInjection = responseMode !== 'auto' && responseMode !== 'normal'
-      ? `\n[MODE: ${modeInfo.label.toUpperCase()}] ${modeInfo.desc}.`
-      : '';
+    // Règles de l'IA : surcharges de la joueuse (Paramètres ▸ Roleplay), sinon textes du code.
+    const promptRules = createRuleRenderer(getRoleplaySettings(profile).ruleOverrides);
+    const modeInjection = buildModeInjection(responseMode, promptRules);
 
     // Check-list partagée : l'agent peut cocher les tâches du workspace en
     // écrivant leur marqueur [x:<id>] en fin de réponse (dépouillé à l'affichage).
     // Les instructions rédigées dans la fiche tâche (promptInjection) sont
     // injectées avec : c'est elles qui disent À L'AGENT quoi faire.
     const pendingTasks = activeWorkspace.tasks.filter((t: any) => t.enabled);
-    const tasksInjection = pendingTasks.length > 0
-      ? `\n\n## TÂCHES DU WORKSPACE (check-list partagée avec l'utilisateur)\n${pendingTasks.map((t: any) => `- ${t.title}${t.promptInjection ? ` — instructions : ${String(t.promptInjection).slice(0, 300)}` : ''} → marqueur : [x:${t.id}]`).join('\n')}\nSi tu viens réellement d'accomplir l'une de ces tâches durant cet échange, ajoute EXACTEMENT son marqueur (ex. [x:${pendingTasks[0].id}]) sur une ligne séparée à la toute fin de ta réponse. Ne l'ajoute jamais si la tâche n'est pas faite, et n'invente pas d'autre format.`
-      : '';
+    const tasksInjection = buildTasksInjection(pendingTasks, promptRules);
 
     // Séquence d'activités défilantes avant/durant la réponse
     const wsDbFiles = [
@@ -1466,8 +1465,7 @@ export default function ChatScreen() {
       let full = '';
       // Roleplay : instructions découpées (stable en tête, état de la scène après
       // l'historique) et sans les tâches du workspace (inutiles au narrateur).
-      // Règles de l'IA : surcharges de la joueuse (Paramètres ▸ Roleplay), sinon textes du code.
-      const rpRules = createRuleRenderer(getRoleplaySettings(profile).ruleOverrides);
+      const rpRules = promptRules;
       const rpTurn = activeConversation?.kind === 'simulation' && activeConversation.simulation
         ? buildRoleplayTurn(activeConversation.simulation, {
             rules: rpRules,
@@ -1495,7 +1493,7 @@ export default function ChatScreen() {
         rpTurn ? [] : getDueTasks(activeWorkspace.id),
         rpTurn
           ? rpTurn.stable
-          : (systemInjection ?? '') + modeInjection + tasksInjection
+          : (systemInjection ? promptRules(chatLangRuleId(lang)) : '') + modeInjection + tasksInjection
             + (autoInjections.length > 0 ? `\n\n${autoInjections.join('\n\n')}` : ''),
         controller.signal,
         {
@@ -2043,7 +2041,7 @@ export default function ChatScreen() {
       const history = (activeConversation.messages ?? [])
         .filter((m: any) => !String(m.content ?? '').startsWith(TIME_MARKER_PREFIX))
         .map((m: any) => ({ role: m.role as 'user' | 'assistant' | 'system', content: String(m.content ?? '') }));
-      const summary = await generateContinuationSummary({ sim: simData, messages: history, bot, result: simData.ending.result });
+      const summary = await generateContinuationSummary({ sim: simData, messages: history, bot, result: simData.ending.result, rules: createRuleRenderer(getRoleplaySettings(profile).ruleOverrides) });
       if (!summary) throw new Error('Résumé vide');
       const prevCtx = simData.world.backgroundContext?.trim() ?? '';
       const label = simData.ending.result === 'won' ? 'victoire' : 'défaite';
@@ -2095,6 +2093,7 @@ export default function ChatScreen() {
         mode,
         features: { inventory: !!feats.inventory, messages: !!feats.messages, skills: !!feats.skills, needs: !!feats.needs },
         featureContent: simData.featureContent ?? emptyFeatureContent(),
+        rules: createRuleRenderer(getRoleplaySettings(profile).ruleOverrides),
       });
       const fc = emptyFeatureContent(simData.featureContent);
       const nextFc = emptyFeatureContent({

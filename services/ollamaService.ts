@@ -7,6 +7,8 @@
 // Les modèles « :cloud » d'Ollama (crédits ollama.com) sont exclus : ce
 // chemin n'existe que pour l'usage sans quota.
 
+import { getRuleDef } from '@/services/roleplayRules';
+
 export const OLLAMA_URL = 'http://127.0.0.1:11434';
 export const OLLAMA_PREFIX = 'ollama:';
 export const OLLAMA_PROVIDER = 'Ollama (local)';
@@ -74,9 +76,12 @@ function pickNumCtx(model: string, messages: { content: string }[]): number {
   return ctx;
 }
 
+/** Note par défaut (bloc « Règles de l'IA » localTruncatedNote). */
+const DEFAULT_TRUNCATION_NOTE = getRuleDef('localTruncatedNote').defaultText;
+
 /** Si le prompt système dépasse le contexte maximal, on le raccourcit
  *  explicitement (sinon Ollama le couperait sans prévenir). */
-function fitToContext<T extends { role: string; content: string }>(messages: T[]): T[] {
+function fitToContext<T extends { role: string; content: string }>(messages: T[], truncationNote = DEFAULT_TRUNCATION_NOTE): T[] {
   const budgetChars = (MAX_CTX - NUM_PREDICT - 512) * CHARS_PER_TOKEN;
   const total = messages.reduce((n, m) => n + m.content.length, 0);
   if (total <= budgetChars) return messages;
@@ -85,7 +90,7 @@ function fitToContext<T extends { role: string; content: string }>(messages: T[]
   const others = total - sys.content.length;
   const room = Math.max(4000, budgetChars - others);
   if (sys.content.length <= room) return messages;
-  const note = '\n\n[… contexte du workspace tronqué : le modèle local ne peut pas tout lire d’un coup.]';
+  const note = `\n\n${truncationNote}`;
   return [{ ...sys, content: sys.content.slice(0, room - note.length) + note }, ...messages.slice(1)];
 }
 
@@ -97,6 +102,8 @@ export interface OllamaChatOptions {
   repeatPenalty?: number;
   /** Plafond de jetons de la réponse (roleplay : déduit de la limite de caractères) */
   maxTokens?: number;
+  /** Note ajoutée si le prompt système est raccourci (Règles de l'IA) */
+  truncationNote?: string;
   thinking?: boolean;
   onToken?: (fullText: string) => void;
   onThinking?: (fullThinking: string) => void;
@@ -105,7 +112,7 @@ export interface OllamaChatOptions {
 
 /** Envoie la conversation au modèle local et diffuse la réponse au fil de l'eau. */
 export async function streamOllamaChat(opts: OllamaChatOptions): Promise<string> {
-  const messages = fitToContext(opts.messages);
+  const messages = fitToContext(opts.messages, opts.truncationNote);
   const baseBody = {
     model: opts.model,
     messages,

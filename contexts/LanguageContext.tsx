@@ -1,5 +1,6 @@
 // LanguageContext — stores the selected interface language and provides
 // a t() translation function for UI strings and a system prompt injection string.
+import { getRuleDef } from '@/services/roleplayRules';
 import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -555,16 +556,18 @@ const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
 };
 
 // System prompt injection text per language
+// Textes : blocs « Règles de l'IA » (groupe Chat), modifiables par la joueuse ;
+// ici les textes par défaut.
 export const LANG_SYSTEM_INJECTION: Record<LangCode, string> = {
-  fr: 'IMPORTANT: Réponds TOUJOURS en français, quelle que soit la langue de la question.',
-  en: 'IMPORTANT: ALWAYS respond in English, regardless of the language of the question.',
-  es: 'IMPORTANTE: Responde SIEMPRE en español, independientemente del idioma de la pregunta.',
-  de: 'WICHTIG: Antworte IMMER auf Deutsch, unabhängig von der Sprache der Frage.',
-  it: 'IMPORTANTE: Rispondi SEMPRE in italiano, indipendentemente dalla lingua della domanda.',
-  pt: 'IMPORTANTE: Responda SEMPRE em português, independentemente do idioma da pergunta.',
-  zh: '重要：无论问题用何种语言，请始终用中文回答。',
-  ja: '重要：質問の言語に関係なく、常に日本語で回答してください。',
-  ar: 'مهم: أجب دائماً باللغة العربية، بغض النظر عن لغة السؤال.',
+  fr: getRuleDef('chatLangFr').defaultText,
+  en: getRuleDef('chatLangEn').defaultText,
+  es: getRuleDef('chatLangEs').defaultText,
+  de: getRuleDef('chatLangDe').defaultText,
+  it: getRuleDef('chatLangIt').defaultText,
+  pt: getRuleDef('chatLangPt').defaultText,
+  zh: getRuleDef('chatLangZh').defaultText,
+  ja: getRuleDef('chatLangJa').defaultText,
+  ar: getRuleDef('chatLangAr').defaultText,
 };
 
 // ── Context ───────────────────────────────────────────────────────────────────

@@ -1294,10 +1294,10 @@ export default function SettingsScreen() {
               {/* ── Règles de l'IA (roleplay) : blocs injectés, visibles et modifiables ── */}
               <View style={{ backgroundColor: C.bgCardAlt, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.sm }}>
                 <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>
-                  Règles de l’IA (roleplay)
+                  Règles de l’IA (roleplay, simulation et chat)
                 </Text>
                 <Text style={{ fontSize: FontSize.xs, color: C.textMuted, lineHeight: 18 }}>
-                  Les {ROLEPLAY_RULES.length} blocs de règles que l’application envoie à l’IA en mode Simulation (narration, ton, langue, longueur, horloge, dilemmes, rappel de scène, fiche condensée, anti-répétition, format). Lis-les, modifie-les, réinitialise-les ; et vois le dernier prompt réellement envoyé.
+                  Les {ROLEPLAY_RULES.length} blocs de texte que l’application envoie à l’IA : roleplay (narration, ton, langue, longueur, horloge, dilemmes, rappel de scène, fiche condensée, anti-répétition, format), styles de narration, mémoire de partie et modules, mémoire automatique et résumé de fin, consignes du chat. Lis-les, modifie-les, réinitialise-les ; et vois le dernier prompt réellement envoyé.
                   {Object.keys(roleplay.ruleOverrides).length ? ' ' + Object.keys(roleplay.ruleOverrides).length + ' bloc(s) modifié(s).' : ''}
                 </Text>
                 <Pressable
@@ -1306,7 +1306,7 @@ export default function SettingsScreen() {
                     flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
                     paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill, backgroundColor: C.primary,
                   }, pressed && { opacity: 0.8 }]}
-                  accessibilityLabel="Ouvrir les règles de l'IA (roleplay)"
+                  accessibilityLabel="Ouvrir les règles de l'IA"
                 >
                   <MaterialIcons name="rule" size={16} color="#fff" />
                   <Text style={{ fontSize: FontSize.xs, color: '#fff', fontWeight: '700' }}>Ouvrir les règles</Text>

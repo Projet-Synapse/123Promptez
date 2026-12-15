@@ -27,6 +27,7 @@ export function buildSystemPrompt(
   // questionnaire, bibliothèque du workspace, tâches) n'y servent pas et
   // brouilleraient la narration : ils ne sont pas envoyés.
   const roleplay = opts?.roleplay === true;
+  const rules = opts?.rules ?? defaultRules;
   let prompt = workspace.systemPrompt || bot.llmConfig.systemPrompt;
   // Roleplay : une consigne de langue du prompt générique (« réponds en
   // français sauf si on te parle dans une autre langue ») ne vaut que pour la
@@ -59,12 +60,12 @@ export function buildSystemPrompt(
   }
 
   // Capacités RÉELLES de l'agent — source de vérité unique (services/agentCapabilities.ts)
-  if (!roleplay) prompt += buildCapabilitiesPrompt(workspace, bot);
+  if (!roleplay) prompt += buildCapabilitiesPrompt(workspace, bot, rules);
 
   // Inject due tasks
   if (!roleplay && dueTasks.length > 0) {
     prompt += '## TÂCHES À FAIRE\n\n';
-    prompt += 'Les tâches suivantes sont dues et doivent être exécutées dans cette session:\n\n';
+    prompt += `${rules('chatDueTasksIntro')}\n\n`;
     dueTasks.forEach(task => {
       prompt += `### ${task.title} (${task.frequency})\n${task.promptInjection}\n\n`;
     });
@@ -89,7 +90,7 @@ export function buildSystemPrompt(
 
   // Contexte du workspace : inventaire + contenus de fichiers, check-list
   // des tâches actives, automatisations (source de vérité : agentCapabilities)
-  if (!roleplay) prompt += buildWorkspaceContextPrompt(workspace);
+  if (!roleplay) prompt += buildWorkspaceContextPrompt(workspace, rules);
 
   // FAQ
   if (bot.faqItems.length > 0) {
@@ -103,7 +104,7 @@ export function buildSystemPrompt(
   const activeAgents = (bot.customAgents ?? []).filter((a: any) => a.enabled);
   if (activeAgents.length > 0) {
     prompt += '\n## AGENTS IA ACTIFS\n';
-    prompt += 'Les agents suivants sont actifs et doivent être sollicités selon la complexité des tâches:\n\n';
+    prompt += `${rules('chatAgentsIntro')}\n\n`;
     activeAgents.forEach((a: any) => {
       const complexityLabel = a.complexity === 1 ? 'Tâches simples' : a.complexity === 2 ? 'Tâches modérées' : 'Tâches complexes';
       prompt += `### Agent: ${a.name} (${a.role}) — ${complexityLabel}\n`;
@@ -179,6 +180,8 @@ export interface ChatToolExtras {
    * être relu depuis le cache du moteur au lieu d'être retraité.
    */
   roleplay?: { volatile: string; maxTokens?: number; /** Blocs de règles (surcharges de la joueuse) */ rules?: RuleRender };
+  /** Blocs « Règles de l'IA » pour le chat hors roleplay (surcharges de la joueuse) */
+  rules?: RuleRender;
 }
 
 /** Fenêtre d'historique par paliers : son début ne bouge que tous les `step`
@@ -210,7 +213,7 @@ export async function sendChatMessage(
   const resolvedDueTasks = dueTasks ?? [];
   const roleplay = extra?.roleplay;
 
-  const systemPrompt = buildSystemPrompt(bot, workspace, resolvedProfile, resolvedDueTasks, langInjection, { roleplay: !!roleplay, rules: roleplay?.rules });
+  const systemPrompt = buildSystemPrompt(bot, workspace, resolvedProfile, resolvedDueTasks, langInjection, { roleplay: !!roleplay, rules: roleplay?.rules ?? extra?.rules });
   let raw: ChatMessage[];
   if (roleplay) {
     const kept = stepWindow(history);
@@ -231,7 +234,7 @@ export async function sendChatMessage(
     const overflowCount = history.length - trimmedHistory.length;
     raw = [
       { role: 'system', content: overflowCount > 0
-        ? `${systemPrompt}\n\n[CONTEXTE TRONQUÉ : ${overflowCount} message(s) plus ancien(s) de cette conversation ne te sont plus transmis — ne prétends pas t'en souvenir.]`
+        ? `${systemPrompt}\n\n${(extra?.rules ?? defaultRules)('chatTruncatedNote', { messages: overflowCount })}`
         : systemPrompt },
       ...trimmedHistory,
       { role: 'user', content: userMessage },
@@ -296,6 +299,7 @@ export async function sendChatMessage(
         temperature,
         repeatPenalty,
         maxTokens: roleplay?.maxTokens,
+        truncationNote: (roleplay?.rules ?? extra?.rules ?? defaultRules)('localTruncatedNote'),
         thinking: extra?.thinking === true,
         onToken,
         onThinking: extra?.onThinking,

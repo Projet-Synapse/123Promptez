@@ -248,11 +248,7 @@ export function analyzeRepetition(
 export function buildAvoidInstruction(report: RepetitionReport, rules: RuleRender = defaultRules): string {
   const hasRepeat = report.issues.some((i) => i.kind === 'repeat');
   const hasBanned = report.issues.some((i) => i.kind === 'banned');
-  const why = hasRepeat && hasBanned
-    ? 'Ta réponse précédente reprenait ses propres formulations et des images trop attendues.'
-    : hasRepeat
-      ? 'Ta réponse précédente reprenait ses propres formulations.'
-      : 'Ta réponse précédente utilisait des images trop attendues.';
+  const why = rules(hasRepeat && hasBanned ? 'rewriteWhyBoth' : hasRepeat ? 'rewriteWhyRepeat' : 'rewriteWhyBanned');
   return rules('rewrite', { raison: why });
 }
 

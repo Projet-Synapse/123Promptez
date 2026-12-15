@@ -260,7 +260,7 @@ sans carte graphique : désactivé par défaut, conseillé avec une API.
 
 ## Règles de l'IA visibles et modifiables
 
-Paramètres ▸ Roleplay ▸ **Règles de l'IA (roleplay)** ▸ « Ouvrir les règles ».
+Paramètres ▸ Roleplay ▸ **Règles de l'IA (roleplay, simulation et chat)** ▸ « Ouvrir les règles ».
 
 - **Registre unique** : `services/roleplayRules.ts` contient tous les blocs injectés
   (`ROLEPLAY_RULES` : identifiant, groupe, titre, emplacement, texte par défaut,
@@ -268,7 +268,9 @@ Paramètres ▸ Roleplay ▸ **Règles de l'IA (roleplay)** ▸ « Ouvrir les r�
   (`roleplayNarration`, `simulation.ts`, `simulationDilemma`, `simulationClock`,
   `simulationEnding`, `simulationNarrationStyles`, `roleplayLength`, `historyMarker`,
   `simulationRoleplayFormat`, `roleplayRepetition`, `writingGuides`, `roleplayPrompt`,
-  `chatService`) lisent leurs textes ici via un rendu `RuleRender`. Pour faire évoluer
+  `chatService`, `simulationMemory` / `memoryPrompts`, `simulationFeatureContent`,
+  `simulationNeeds`, `simulationKnowledge`, `types/simulationMemory`, `agentCapabilities`,
+  `chatPrompts`, `ollamaService`, `LanguageContext`) lisent leurs textes ici via un rendu `RuleRender`. Pour faire évoluer
   un défaut, modifier `defaultText` dans ce fichier.
 - **Surcharges seulement** : `profile.roleplay.ruleOverrides` = `{ [idDuBloc]: texte }`,
   synchronisé dans `public.user_app_data` (ligne `data_type = 'profile'`, colonne
@@ -294,9 +296,38 @@ Paramètres ▸ Roleplay ▸ **Règles de l'IA (roleplay)** ▸ « Ouvrir les r�
   (`tests/fixtures/roleplayPrompt.snapshot.json`, scénarios dans
   `tests/fixtures/roleplayPromptScenarios.ts`). Quand un défaut change volontairement,
   régénérer l'instantané.
-- Non couverts (contenu, pas des règles) : les textes des styles de narration, la
-  mise en forme de la mémoire de partie, des modules (inventaire, besoins…) et des
-  dossiers de connaissances.
+- **Tout ce qui est envoyé à l'IA est modifiable** (groupes de l'écran) :
+  - *Styles de narration* : la consigne de chacun des 6 styles ;
+  - *Mémoire de partie, modules et connaissances* : en-tête de la mémoire de partie,
+    en-tête et consignes des modules (inventaire, compétences, messages, besoins),
+    en-tête des connaissances du monde ;
+  - *Mémoire automatique et résumé de fin* (appels séparés) : rôle et règles
+    d'extraction, relance stricte, consignes de première génération / mise à jour,
+    résumé « Explorer la suite » ;
+  - *Chat 123Promptez (hors roleplay)* : consigne de langue (une par langue
+    d'interface), modes Rapide / Réfléchie, titre des capacités, protocoles
+    d'outils et de questionnaire, check-list des tâches, tâches dues, agents,
+    historique tronqué, contexte raccourci de l'IA locale ;
+  - *Anti-répétition* : les trois textes de `{raison}` de la réécriture.
+- **Restent dans le code, volontairement** :
+  - les marqueurs lus par l'application : `<<<narr>>>`, `<<<char:…>>>`, `[TEMPS:…]`,
+    `[CHOIX: …]`, `[FIN:…]`, `[x:<id>]` (tâches), `[OUTIL:…]`, `[QUESTIONNAIRE:…]`,
+    le séparateur « ⟦CONTEXTE DE SCÈNE…⟧ » ;
+  - le schéma JSON de la mémoire automatique (`MEMORY_JSON_SCHEMA`,
+    `services/memoryPrompts.ts`) : l'application lit chaque champ ;
+  - les étiquettes de données (« ### Persona joueur — », « Identité : »,
+    « #### Inventaire du persona », titres de sections envoyés à la mémoire
+    automatique…) : ce sont des titres de champs remplis par tes données, pas des
+    consignes ;
+  - le prompt système et les modes de chaque workspace / bot : déjà modifiables
+    dans leurs propres écrans ;
+  - la consigne du proxy serveur Gemini (Edge function) : côté serveur, hors appli.
+- **Non-régression des nouveaux blocs** : `tests/promptBlocks.test.ts` compare, sans
+  surcharge, chaque bloc à `tests/fixtures/promptBlocks.snapshot.json`, généré sur le
+  code d'avant (main 9b78dec) : prompts de simulation complets (6 styles, mémoire,
+  tous les modules, connaissances), capacités et contexte du chat ; les textes qui
+  étaient dans des fonctions non exportées (mémoire automatique, résumé, injections
+  du chat, langues) ont été recopiés depuis ce code d'avant.
 
 ## Ordre proposé
 

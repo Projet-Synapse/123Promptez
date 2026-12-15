@@ -10,6 +10,11 @@ sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
+### Règles de l’IA — tout est modifiable
+- L’écran « Règles de l’IA » montre désormais TOUT ce que l’application envoie à l’IA, pas seulement les règles du roleplay : consignes des 6 styles de narration, en-têtes de la mémoire de partie, des modules (inventaire, compétences, messages, besoins) et des connaissances du monde, prompts de la mémoire automatique et du résumé de fin, raisons de la réécriture anti-répétition, et consignes du chat (langue, modes Rapide / Réfléchie, outils, questionnaire, tâches…)
+- Plus besoin d’une nouvelle version pour corriger un prompt : modifie le bloc, « Réinitialiser » revient au texte de l’application
+- Restent protégés seulement les marqueurs lus par l’application (<<<narr>>>, [CHOIX: …], [TEMPS:…], [FIN:…], [x:…], [OUTIL:…], [QUESTIONNAIRE:…]) et le schéma JSON de la mémoire automatique ; si une modification retire un marqueur, l’application rajoute sa consigne technique
+- Sans modification, les prompts envoyés sont strictement identiques à ceux d’avant
 ### Roleplay — liste noire en français
 - Liste noire de clichés : équivalents français ajoutés (« petite souris », « tu ne peux pas te cacher », « entendre ton cœur battre »…) ; ajoutés une seule fois aux listes déjà personnalisées, sans rien retirer (une liste vidée volontairement reste vide)
 - Liste modifiable dans Paramètres ▸ Roleplay ▸ Liste noire

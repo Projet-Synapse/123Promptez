@@ -1,3 +1,5 @@
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
+import { buildMemoryExtractSystem, buildMemoryRetrySystem } from '@/services/memoryPrompts';
 import { Platform } from 'react-native';
 import { localCompletion, LOCAL_FALLBACK_MODEL, type LocalAIConfig } from '@/services/localAI';
 import { withCloudFallback } from '@/services/localFallback';
@@ -328,52 +330,7 @@ function buildWorldSnippet(sim: SimulationData): string {
   return parts.join('\n\n').slice(0, 6000);
 }
 
-const EXTRACT_SYSTEM = `Tu es un extracteur de mémoire pour un roleplay.
-Tu renvoies UNIQUEMENT un JSON valide (pas de markdown hors éventuel fence), schéma:
-{
-  "persona": [{"name":"string","summary":"string"}],
-  "characters": [{"name":"string","summary":"string","characterCategory":"principal|secondaires|enjeux|anecdotiques","age":"nombre en chiffres seulement, ex. 24?","physique":"string?","personality":"string?","extraInfo":"string?","location":"string?"}],
-  "links": [{"name":"string","summary":"string?","linkSubsection":"objets|rapports|evenements|accords","owner":"string?","origin":"string?","interlocutors":"string?","dynamics":"string?","attitude":"string?","attachmentLevel":"string?","participants":"string?","time":"string?","location":"string?","proposedBy":"string?","completed":false}],
-  "places": [{"name":"string","summary":"string","kind":"pays|villes|zones|lieux"}],
-  "factions": [{"name":"string","summary":"string","kind":"populations|institutions|teams|lignees"}],
-  "inventory": [{"name":"string","quantity":1,"description":"string?","carriedByPersona":true}],
-  "contactMessages": [{"from":"string","content":"string","influence":"string?"}],
-  "inventoryRemoved": [{"name":"string","reason":"perdu|donné|consommé|volé|autre"}],
-  "discoveredNumbers": [{"name":"string","number":"xxx-xxx","source":"chat|paper"}],
-  "personaNumberGivenTo": ["string"],
-  "skillXp": [{"name":"string","xp":10,"description":"string?","notion":"string?"}],
-  "needDeltas": {"hunger":0,"energy":0,"hygiene":0,"social":0,"fun":0,"mood":0},
-  "lifeStages": [{"title":"string","description":"string","when":"string?","impact":"string"}],
-  "unknownMessages": [{"senderName":"string?","number":"xxx-xxx?","content":"string","suspicious":false}]
-}
-Règles STRICTES:
-- Pas de doublons de personnages (un nom = une entrée ; fusionne les alias).
-- Faits vérifiables dans le worldbuilding / l'historique seulement — pas d'invention.
-- Summaries courtes (1–3 phrases).
-- "persona" = faits APPRIS en RP sur le persona joueur, STRICTEMENT différents de ce qui est déjà dans le persona de base. N'y mets PAS de simple reformulation du persona de base.
-- "characters" = PNJ seulement (jamais le persona joueur).
-- characterCategory : principal = PNJ central (un seul), secondaires = récurrents, enjeux = liés aux enjeux de l'intrigue, anecdotiques = de passage. Garde la catégorie actuelle si rien ne change.
-- Pour chaque personnage, renseigne si possible : age, physique, personality, extraInfo, location.
-- linkSubsection:
-  - objets = objets clés (owner=propriétaire, name=nom article, summary=description, origin=origine)
-  - rapports = liens relationnels (interlocutors, dynamics, attitude, attachmentLevel)
-    attachmentLevel = entier de -10 (hostile) à +10 (très attaché), 0 = neutre. Fais-le évoluer PROGRESSIVEMENT (±1 à ±3 max) selon les interactions récentes ; garde la valeur actuelle si rien ne change.
-  - evenements = évènements marquants (participants, summary=description, time, location)
-  - accords = accords et tâches (proposedBy, participants, summary=description, completed true/false)
-- factions seulement si elles existent vraiment ; kind = populations (peuples, espèces, groupes sociaux), institutions (État, école, église, entreprise…), teams (bandes, équipes, guildes), lignees (familles, dynasties, clans).
-- places (Map) seulement s'ils apparaissent vraiment ; kind = pays, villes, zones (quartier, région, forêt…) ou lieux (bâtiment, pièce, endroit précis).
-- "inventory" : UNIQUEMENT les objets que le persona JOUEUR porte actuellement sur lui (équipés / dans les poches / en main). carriedByPersona doit être true. Sinon tableau vide.
-- "contactMessages" : messages envoyés AU persona par des contacts listés (seulement si narrativement pertinent maintenant). from = nom exact du contact. Tableau vide si aucun.
-- "inventoryRemoved" : objets de l'INVENTAIRE ACTUEL qui ont quitté le persona dans l'historique récent (perdu, donné, consommé, volé). Nom EXACT de l'inventaire. Vide sinon.
-- Un papier/carte portant un numéro donné au persona = objet d'inventaire (ex. "Papier avec numéro de X", description contenant le numéro).
-- "discoveredNumbers" : numéros au format xxx-xxx (3 chiffres, tiret, 3 chiffres) qu'un personnage donne AU persona (oralement → chat, ou sur papier → paper), avec le nom du personnage. Vide sinon.
-- "personaNumberGivenTo" : noms des personnages à qui le JOUEUR vient de donner SON numéro (numéro du persona fourni). Vide sinon.
-- "unknownMessages" : messages SMS reçus d'un numéro non enregistré. Cas 1 : un personnage de la liste "ONT LE NUMÉRO DU PERSONA" écrit enfin (pas forcément tout de suite — seulement quand c'est naturel ; senderName = son nom). Cas 2 (TRÈS RARE, seulement si l'histoire s'y prête : mystère, danger) : un numéro étrange/suspect écrit (suspicious=true, senderName vide ou identité cachée). Vide la plupart du temps.
-- "skillXp" : compétences que le PERSONA JOUEUR vient d'exercer par ses choix/actions dans l'historique RÉCENT (pas les PNJ). xp = 5 à 40 selon l'intensité/réussite (progression douce, jamais de saut). Réutilise le nom EXACT d'une compétence existante si c'est la même. "notion" = notion apprise concrète (courte), utile si l'action marque un vrai apprentissage. Vide si aucune.
-- "lifeStages" : étapes MAJEURES de la vie du persona qui viennent d'arriver et auront un impact durable (ex. "A appris à faire du vélo", "A trouvé un travail", "A déménagé"). Rare. N'en répète pas une existante. Vide sinon.
-- "needDeltas" : SEULEMENT si le module Besoins est actif. Objet {"hunger","energy","hygiene","social","fun","mood"} : variation (entier −60…+60) due aux ACTIONS RÉCENTES du persona (manger → hunger +, dormir → energy +, se laver → hygiene +, discuter → social +, se divertir → fun +, évènement heureux/triste → mood ±). Omets les besoins inchangés. {} sinon. (La baisse liée au temps qui passe est calculée à part : ne la compte pas.)
-- Priorise les cibles [[wikilink]] mentionnées dans l'historique récent.
-- Réponds en français.`;
+// Prompt système : services/memoryPrompts.ts (consignes modifiables, schéma JSON technique).
 
 export type MemoryPassResult = {
   memory: SimulationMemory;
@@ -411,8 +368,11 @@ export async function generateOrRefreshMemory(opts: {
   /** Modules actifs — extrait inventaire / messages contacts si true */
   features?: { inventory?: boolean; messages?: boolean; skills?: boolean; needs?: boolean };
   featureContent?: SimulationFeatureContent | null;
+  /** Blocs « Règles de l'IA » (surcharges de la joueuse) */
+  rules?: RuleRender;
 }): Promise<MemoryPassResult> {
   const { sim, messages, bot, mode, signal } = opts;
+  const rules = opts.rules ?? defaultRules;
   const current = normalizeOrEmpty(sim.memory);
   const seed = mode === 'initial' ? seedMemoryFromWorld(sim) : current;
   const features = opts.features ?? {};
@@ -449,8 +409,8 @@ export async function generateOrRefreshMemory(opts: {
   try {
     const userPrompt = [
       mode === 'initial'
-        ? 'Génère la mémoire INITIALE de cette simulation à partir du worldbuilding et de l’historique.'
-        : 'METS À JOUR la mémoire : ajoute/affine uniquement les faits nouveaux de l’historique récent. Ne réinvente pas.',
+        ? rules('memoryInitialTask')
+        : rules('memoryRefreshTask'),
       '',
       recentWiki.length
         ? `## WIKILINKS RÉCENTS (prioritaires)\n${recentWiki.map((w) => `- [[${w}]]`).join('\n')}`
@@ -523,7 +483,7 @@ export async function generateOrRefreshMemory(opts: {
       ),
       '',
       features.inventory
-        ? `## INVENTAIRE ACTUEL\n${JSON.stringify((fc?.inventory ?? []).map((i) => ({ name: i.name, quantity: i.quantity, description: i.description })))}\nN’ajoute que ce que le persona porte SUR LUI maintenant.`
+        ? `## INVENTAIRE ACTUEL\n${JSON.stringify((fc?.inventory ?? []).map((i) => ({ name: i.name, quantity: i.quantity, description: i.description })))}\n${rules('memoryInventoryNote')}`
         : '## INVENTAIRE\nModule inactif — renvoie "inventory": [].',
       '',
       features.messages
@@ -553,14 +513,14 @@ export async function generateOrRefreshMemory(opts: {
       maxTokens: memoryMaxTokens(bot.llmConfig?.model || 'claude-sonnet-5'),
       jsonMode: true,
     });
-    let raw = await call(EXTRACT_SYSTEM);
+    let raw = await call(buildMemoryExtractSystem(rules));
     let res = parseLlmJson(raw);
     if (!res || typeof res.value !== 'object') {
       if (typeof __DEV__ !== 'undefined' && __DEV__) {
         console.warn('[Mémoire IA] JSON illisible — extrait brut :', String(raw ?? '').slice(0, 600), '…', String(raw ?? '').slice(-300));
       }
       // Dernier recours : une relance stricte
-      raw = await call(`${EXTRACT_SYSTEM}\n\nIMPORTANT : renvoie UNIQUEMENT un objet JSON valide et complet (pas de \`\`\`, pas de texte avant/après, pas de commentaires). Sois concis : résumés courts, omets les champs vides.`);
+      raw = await call(buildMemoryRetrySystem(rules));
       res = parseLlmJson(raw);
     }
     if (!String(raw ?? '').trim()) {
@@ -956,19 +916,22 @@ export async function generateContinuationSummary(opts: {
   messages: ChatMsg[];
   bot: BotConfig;
   result: 'won' | 'lost';
+  /** Blocs « Règles de l'IA » (surcharges de la joueuse) */
+  rules?: RuleRender;
 }): Promise<string> {
+  const rules = opts.rules ?? defaultRules;
   const raw = await completeOnce({
     localAI: opts.bot.llmConfig?.localAI,
     model: opts.bot.llmConfig?.model || 'claude-sonnet-5',
     apiKey: (opts.bot as any).apiKey ?? null,
-    system: 'Tu résumes une partie de roleplay terminée pour en préparer la suite. Réponds en français, en prose, 150 à 250 mots, sans titre ni liste.',
+    system: rules('summarySystem'),
     user: [
       `Issue de la partie : ${opts.result === 'won' ? 'objectif atteint (victoire)' : 'défaite'}.`,
       opts.sim.world?.objectives ? `Objectifs : ${opts.sim.world.objectives}` : '',
       '## HISTORIQUE',
       buildHistorySnippet(opts.messages, 9000),
       '',
-      'Écris : ce qui s’est passé (faits clés, relations, lieux), l’état du persona à la fin, et les fils ouverts qui peuvent nourrir la suite.',
+      rules('summaryInstruction'),
     ].filter(Boolean).join('\n'),
   });
   return String(raw ?? '').trim();

@@ -1,4 +1,5 @@
 import { SimulationNeeds, emptyNeeds, formatNeedsForPrompt } from '@/types/simulationNeeds';
+import { defaultRules, type RuleRender } from '@/services/roleplayRules';
 /**
  * Contenu des modules gameplay Simulation (CRUD) — par conversation.
  * Les toggles `features` activent l’UI + l’injection prompt.
@@ -558,14 +559,15 @@ export function formatFeaturesForPrompt(
   features: { inventory: boolean; album: boolean; skills: boolean; messages: boolean; needs?: boolean },
   content: SimulationFeatureContent | undefined | null,
   maxPer = 20,
-  opts?: { needsInVolatile?: boolean },
+  opts?: { needsInVolatile?: boolean; rules?: RuleRender },
 ): string {
   if (!content) return '';
+  const rules = opts?.rules ?? defaultRules;
   const blocks: string[] = [];
   if (features.needs) {
     blocks.push(opts?.needsInVolatile
-      ? '#### Besoins du persona\nValeurs actuelles (0–100) : voir « ÉTAT ACTUEL DE LA SCÈNE » en fin d’instructions.'
-      : formatNeedsForPrompt(emptyNeeds(content.needs)));
+      ? `#### Besoins du persona\n${rules('needsVolatileNote')}`
+      : formatNeedsForPrompt(emptyNeeds(content.needs), rules));
   }
 
   if (features.inventory) {
@@ -576,7 +578,7 @@ export function formatFeaturesForPrompt(
     blocks.push([
       '#### Inventaire du persona',
       lines.length ? lines.join('\n') : '(vide pour l’instant)',
-      'Quand le persona obtient, ramasse, reçoit, achète, perd, donne ou consomme un objet, écris-le clairement dans le récit (ex. « Tu ranges la clé dans ta poche. ») : l’application met l’inventaire à jour automatiquement.',
+      rules('inventoryRule'),
     ].join('\n'));
   }
   if (features.skills && content.skills.length) {
@@ -588,9 +590,7 @@ export function formatFeaturesForPrompt(
     blocks.push([
       '#### Compétences du persona (niveaux 0–10)',
       ...lines,
-      'Tiens compte du niveau pour décider du succès ou de l’échec des actions : niveau bas = maladresse/échecs fréquents, niveau élevé = réussite plus probable et actions avancées possibles.',
-      'N’autorise PAS d’action clairement hors de portée du niveau actuel (ou compétence absente) : elle échoue ou reste partielle de façon crédible.',
-      'Le persona connaît les notions acquises listées.',
+      rules('skillsRules'),
     ].join('\n'));
   }
   if (features.skills && content.lifeStages?.length) {
@@ -623,15 +623,12 @@ export function formatFeaturesForPrompt(
       });
       blocks.push(`#### Messages d’interaction\n${lines.join('\n')}`);
     }
-    blocks.push('Les SMS / messages reçus sur le téléphone du persona ne s’écrivent PAS en entier dans le récit : mentionne seulement en une phrase que le téléphone vibre et qui écrit (ex. « Ton téléphone vibre : un message de Léa. »). L’application range le contenu dans la section Messages.');
+    blocks.push(rules('messagesRule'));
   }
 
   if (!blocks.length) return '';
   return [
-    '### MODULES GAMEPLAY ACTIFS — À RESPECTER',
-    'Contenu géré par le joueur. Tiens-en compte dans la narration (objets possédés, compétences, messages reçus…).',
-    'Ne crée pas d’objets / compétences hors inventaire sans que le joueur les ait acquis.',
-    'Encadre entre [[doubles crochets]] le nom des personnages, lieux et objets importants à leur première apparition ou quand ils évoluent (ex. [[Léa]], [[la clé rouillée]]).',
+    rules('featuresHeader'),
     ...blocks,
   ].join('\n');
 }
