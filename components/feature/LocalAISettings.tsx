@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Switch, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { DEFAULT_LOCAL_AI, XAI_URL, listLocalModels, type LocalAIConfig } from '@/services/localAI';
+import { DEFAULT_LOCAL_AI, XAI_URL, listLocalModels, localEndpoint, type LocalAIConfig } from '@/services/localAI';
 import { Radius, Spacing } from '@/constants/theme';
 import { DEFAULT_TIMEOUT_SEC, TIMEOUT_LIMITS_SEC } from '@/services/localTimeouts';
 
@@ -42,6 +42,7 @@ export function LocalAISettings({ value, onChange }: {
   const [keyVisible, setKeyVisible] = useState(false);
   const isXai = config.protocol === 'openai' && /api\.x\.ai/i.test(config.url);
   const patch = (p: Partial<LocalAIConfig>) => onChange({ ...config, ...p });
+  const endpoint = (() => { try { return localEndpoint(config); } catch { return ''; } })();
   const text = { color: C.textPrimary, fontSize: 14 };
   const input = { ...text, padding: 10, borderWidth: 1, borderColor: C.border, borderRadius: Radius.sm, backgroundColor: C.bgCardAlt };
   const test = async () => {
@@ -75,6 +76,23 @@ export function LocalAISettings({ value, onChange }: {
       </View>
       <Text style={text}>URL du serveur</Text>
       <TextInput value={config.url} onChangeText={url => { patch({ url }); setModels([]); setStatus(''); }} autoCapitalize="none" autoCorrect={false} keyboardType="url" style={input} placeholder="http://localhost:11434" placeholderTextColor={C.textMuted} />
+      {endpoint ? (
+        <Text selectable style={{ color: C.textMuted, fontSize: 12 }}>Adresse appelée : POST {endpoint}</Text>
+      ) : null}
+      {config.protocol === 'ollama' ? (
+        <View style={{ gap: 4 }}>
+          <Text style={{ color: C.textMuted, fontSize: 12 }}>Ollama : le modèle reste chargé 30 min après chaque appel (keep_alive), pour éviter un rechargement entre deux tours.</Text>
+          <Text style={{ ...text, fontWeight: '700' }}>Taille du contexte (num_ctx) — facultatif</Text>
+          <TextInput
+            value={config.numCtx ? String(config.numCtx) : ''}
+            onChangeText={v => { const n = Number(v.replace(/\D/g, '')); patch({ numCtx: v.trim() === '' || !Number.isFinite(n) || n <= 0 ? undefined : n }); }}
+            keyboardType="numeric" style={input} placeholder="Vide = valeur du serveur" placeholderTextColor={C.textMuted} accessibilityLabel="Taille du contexte num_ctx"
+          />
+          <Text style={{ color: C.textMuted, fontSize: 12 }}>Laisse vide pour garder la valeur du serveur. Un num_ctx différent de celui d’un autre client (Open WebUI…) force Ollama à recharger le modèle ; trop grand, il peut saturer la mémoire du GPU. Une fois renseigné, la même valeur est envoyée à chaque appel (récit et mémoire).</Text>
+        </View>
+      ) : (
+        <Text style={{ color: C.textMuted, fontSize: 12 }}>Protocole OpenAI (LM Studio, Open WebUI, xAI) : l’appli n’envoie ni keep_alive ni num_ctx — ces champs ne sont pas standard et certains serveurs les refusent. Pour Open WebUI (URL http://IP:3000/api), règle-les dans les paramètres avancés du modèle côté Open WebUI : ce sont eux qui s’appliquent, donc identiques à ceux de ton usage dans Open WebUI.</Text>
+      )}
       {config.protocol === 'openai' ? (
         <View style={{ gap: 6 }}>
           <Text style={text}>{isXai ? 'Clé API xAI' : 'Clé API (optionnelle)'}</Text>

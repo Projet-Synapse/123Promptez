@@ -11,6 +11,8 @@ export interface LocalAIConfig extends LocalTimeoutConfig {
   fallbackGemini: boolean;
   /** Bearer key for hosted OpenAI-compatible APIs (xAI). Kept in the device vault, never synced. */
   apiKey?: string;
+  /** Taille de contexte Ollama (num_ctx). Vide = valeur du serveur ; si renseignée, envoyée à chaque appel. */
+  numCtx?: number;
 }
 export const XAI_URL = 'https://api.x.ai';
 function headers(c: LocalAIConfig): Record<string, string> {
@@ -65,6 +67,21 @@ function nativeStreamingFetch(): typeof fetch | null {
   }
 }
 
+/** Adresse réellement appelée pour le récit / la mémoire (affichée dans les réglages). */
+export function localEndpoint(config: LocalAIConfig): string {
+  const base = localBaseUrl(config);
+  return base + (config.protocol === 'openai' ? '/v1/chat/completions' : '/api/chat');
+}
+
+/** Ollama : le modèle reste en mémoire 30 min après le dernier appel (pas de rechargement entre deux tours). */
+export const LOCAL_KEEP_ALIVE = '30m';
+
+/** num_ctx réglé par la joueuse (entier positif), sinon undefined = valeur du serveur. */
+export function configuredNumCtx(config: LocalAIConfig): number | undefined {
+  const n = Number(config.numCtx);
+  return Number.isFinite(n) && n >= 512 ? Math.min(1_048_576, Math.round(n)) : undefined;
+}
+
 /** Platform supplied by caller: Android streams through expo/fetch when available. */
 export async function localCompletion(opts: {
   config: LocalAIConfig;
@@ -105,6 +122,7 @@ export async function localCompletion(opts: {
   try {
     const base = localBaseUrl(c);
     const openai = c.protocol === 'openai';
+    const numCtx = configuredNumCtx(c);
     const body = openai ? {
       model, messages: opts.messages, stream,
       temperature: opts.temperature ?? 0.2, max_tokens: opts.maxTokens ?? 4096,
@@ -112,8 +130,11 @@ export async function localCompletion(opts: {
       ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
     } : {
       model, messages: opts.messages, stream, think: false,
+      keep_alive: LOCAL_KEEP_ALIVE,
       options: {
         temperature: opts.temperature ?? 0.2, num_predict: opts.maxTokens ?? 4096,
+        // num_ctx : seulement si la joueuse l'a réglé (sinon valeur du serveur) ; même valeur à chaque appel.
+        ...(numCtx ? { num_ctx: numCtx } : {}),
         ...(typeof opts.repeatPenalty === 'number' ? { repeat_penalty: opts.repeatPenalty } : {}),
       },
       ...(opts.json ? { format: 'json' } : {}),
@@ -127,7 +148,7 @@ export async function localCompletion(opts: {
     }
     let res: Response;
     try {
-      res = await checked(await doFetch(`${base}${openai ? '/v1/chat/completions' : '/api/chat'}`, {
+      res = await checked(await doFetch(localEndpoint(c), {
         method: 'POST', headers: headers(c),
         body: JSON.stringify(body), signal: ctl.signal,
       }));

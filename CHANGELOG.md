@@ -16,6 +16,10 @@ de la release GitHub (texte auto-généré).
 - Messages d’erreur clairs, écrits une seule fois, qui disent quel délai régler ; sans streaming, ils expliquent que rien n’arrive avant la fin
 - Android : lecture en continu activée quand elle est disponible
 - Open WebUI : une réponse JSON complète (« Stream Chat Response » désactivé) est maintenant lue au lieu d’une erreur « réponse vide »
+### IA locale — le modèle reste chargé
+- Ollama : le modèle reste en mémoire 30 minutes après chaque appel (récit comme mémoire automatique) : plus de rechargement entre deux tours, qui pouvait prendre plusieurs minutes
+- Nouveau réglage facultatif « Taille du contexte (num_ctx) » : vide par défaut (valeur du serveur), donc aucun risque de saturer le GPU ni de différer d’Open WebUI ; une fois réglé, la même valeur est envoyée à chaque appel
+- Les réglages affichent l’adresse réellement appelée ; pour Open WebUI (protocole OpenAI), keep_alive et num_ctx se règlent côté Open WebUI
 
 ## 1.7.19
 ### Roleplay — tes champs passent avant tout
