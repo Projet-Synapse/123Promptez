@@ -394,3 +394,18 @@ Tranchées par Marianne le 5 décembre 2026.
   et son rappel de fin (8/14 et 2/35 scénarios, uniquement ces lignes).
 - Si le modèle a lui-même une consigne de langue (Open WebUI : « Prompt système » du modèle), elle est hors de portée de
   l'appli : à vérifier côté serveur.
+
+## Rappel du format en fin de prompt (1.7.21)
+
+Un modèle qui ne suit pas la consigne de format (placée en tête du prompt système) écrit toute la réponse
+en narration, répliques comprises. Désormais, un rappel court du format, bloc `formatReminder`
+(« FORMAT (rappel) », modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l'IA »), est ajouté dans la partie
+volatile, juste avant le rappel de langue. Il ne contient aucun exemple de réplique.
+
+La phrase de repli de `outputFormat` (« Si tu ne peux pas respecter le format, écris uniquement de la
+narration immersive (sans marqueurs)… ») est retirée : elle autorisait justement ce comportement.
+Une surcharge de la joueuse sur `outputFormat` n'est pas modifiée.
+
+Instantanés régénérés : `roleplayPrompt.snapshot.json` 9/14 scénarios modifiés, `promptBlocks.snapshot.json`
+8/35. Seules différences : la phrase de repli retirée (stable) et la ligne « FORMAT (rappel) » ajoutée (volatile).
+
