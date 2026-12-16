@@ -409,3 +409,20 @@ Une surcharge de la joueuse sur `outputFormat` n'est pas modifiée.
 Instantanés régénérés : `roleplayPrompt.snapshot.json` 9/14 scénarios modifiés, `promptBlocks.snapshot.json`
 8/35. Seules différences : la phrase de repli retirée (stable) et la ligne « FORMAT (rappel) » ajoutée (volatile).
 
+## Rattrapage des bulles à l'affichage (1.7.21)
+
+Quand une réponse n'a **aucun** marqueur `<<<char:…>>>` et qu'aucun repli « Nom : réplique » ne s'applique,
+l'affichage peut sortir les citations « … » (ou “ … ”) d'un paragraphe et les montrer en bulles
+(`services/roleplayQuoteRecovery.ts`). Les messages enregistrés ne sont jamais modifiés ; une réponse qui a déjà
+au moins une bulle n'est jamais retouchée.
+
+- **Par défaut : locuteur nommé seulement.** La citation devient une bulle si un PNJ connu est désigné comme
+  locuteur juste avant (« X dit : », « X : », « la voix de X ») ou juste après (« dit X », « X répond »).
+- **Option désactivée par défaut** (Paramètres ▸ Roleplay ▸ « Bulles des personnages : rattrapage si un seul PNJ est connu ») :
+  si un seul PNJ est présent dans la scène (repéré dans les derniers messages, comme la fiche condensée), les
+  citations sans nom lui sont attribuées.
+- **Garde-fous** : rien si le persona est nommé ou parle à la deuxième personne (« tu réponds »), si le paragraphe
+  évoque une pensée, un texte lu/écrit ou un mot cité, si plusieurs PNJ sont présents ou nommés, ou si « il » et
+  « elle » apparaissent tous deux hors citation. Le persona n'est jamais attribué à un PNJ.
+- **Limite** : une citation sans nom ni indice (cas de la capture de Marianne) n'est rattrapée que si l'option est activée.
+

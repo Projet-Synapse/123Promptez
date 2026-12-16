@@ -9,6 +9,7 @@ import { MarkdownView } from '@/components/feature/Markdown';
 import { ThinkingCard } from '@/components/feature/ThinkingCard';
 import { QuestionnaireCard, QuestionnaireAnswer } from '@/components/feature/QuestionnaireCard';
 import { parseSimulationRoleplayContent } from '@/services/simulationRoleplayFormat';
+import { recoverInlineQuotes } from '@/services/roleplayQuoteRecovery';
 import { stripHistoryMarkers } from '@/services/historyMarker';
 import { normalizeMemoryKey } from '@/types/simulationMemory';
 import { TIME_MARKER_PREFIX } from '@/types/simulationClock';
@@ -50,6 +51,12 @@ interface ChatBubbleProps {
   simThemeColors?: { userBubble?: string; assistantBubble?: string; accent?: string } | null;
   /** Persona joueur (photo dans les bulles user en Simulation) */
   personaLook?: SimCharacterLook | null;
+  /** Noms du persona joueur (jamais attribués à un PNJ) */
+  personaNames?: string[];
+  /** Option « un seul PNJ présent » pour le rattrapage des citations (désactivée par défaut) */
+  quoteSingleNpc?: boolean;
+  /** PNJ présents dans la scène pour ce message (option « un seul PNJ présent ») */
+  presentNpcNames?: string[];
 }
 
 function colorFromName(name: string): string {
@@ -95,7 +102,7 @@ export function ChatBubble({
   message, botName, botColor, onCopy, onRegenerate, onEdit,
   onRestartFromHere, onBranchFromHere, dilemmaAnswered, onDilemmaChoice, onDelete, showActions, emphasizeRegenerate: _emphasizeRegenerate,
   questionnaireAnswered, onAnswerQuestionnaire, onWikilinkPress,
-  roleplayMode, simCharacters, simThemeColors, personaLook,
+  roleplayMode, simCharacters, simThemeColors, personaLook, personaNames, quoteSingleNpc, presentNpcNames,
 }: ChatBubbleProps) {
   void _emphasizeRegenerate;
   const C = useThemeColors();
@@ -114,8 +121,16 @@ export function ChatBubble({
 
   const rpSegments = useMemo(() => {
     if (!roleplayMode || isUser) return null;
-    return parseSimulationRoleplayContent(stripHistoryMarkers(message.content), (simCharacters ?? []).map((c) => c.name).filter(Boolean));
-  }, [roleplayMode, isUser, message.content, simCharacters]);
+    const names = (simCharacters ?? []).map((c) => c.name).filter(Boolean);
+    const parsed = parseSimulationRoleplayContent(stripHistoryMarkers(message.content), names);
+    // Rattrapage à l'affichage seulement : le message enregistré n'est pas modifié.
+    return recoverInlineQuotes(parsed, {
+      npcNames: names,
+      personaNames: [...(personaNames ?? []), ...(personaLook?.name ? [personaLook.name] : [])],
+      singlePresentNpc: quoteSingleNpc === true,
+      presentNpcNames,
+    });
+  }, [roleplayMode, isUser, message.content, simCharacters, personaNames, personaLook, quoteSingleNpc, presentNpcNames]);
 
   if (message.content.startsWith(TIME_MARKER_PREFIX)) {
     const label = message.content.slice(TIME_MARKER_PREFIX.length).trim();

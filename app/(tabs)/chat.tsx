@@ -57,7 +57,7 @@ import { decideAutoMemoryPass } from '@/types/simulationMemory';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { createRuleRenderer } from '@/services/roleplayRules';
 import { buildModeInjection, buildTasksInjection, chatLangRuleId } from '@/services/chatPrompts';
-import { isTenseScene } from '@/services/roleplayNarration';
+import { isTenseScene, selectPresentCharacters } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
 import { parseEnding } from '@/types/simulationEnding';
@@ -2793,6 +2793,17 @@ export default function ChatScreen() {
                 emphasizeRegenerate={!!isSimulation}
                 roleplayMode={!!isSimulation}
                 simThemeColors={simThemeColors}
+                quoteSingleNpc={isSimulation ? getRoleplaySettings(profile).quoteSingleNpc : false}
+                presentNpcNames={
+                  isSimulation && getRoleplaySettings(profile).quoteSingleNpc
+                    ? selectPresentCharacters(
+                        (simData?.memory?.characters ?? []).filter((c: any) => !c.isPlayerPersona),
+                        [...chatMessages.slice(Math.max(0, mi - 6), mi + 1).map((m: any) => String(m.content ?? '')), String(msg.content ?? '')],
+                        8,
+                      ).map((c: any) => String(c.name ?? '')).filter(Boolean)
+                    : undefined
+                }
+                personaNames={isSimulation ? (simData?.personas ?? []).map((p: any) => String(p?.name ?? '')).filter(Boolean) : undefined}
                 personaLook={
                   isSimulation && activeSimPersona
                     ? {

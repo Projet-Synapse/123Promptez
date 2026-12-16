@@ -13,6 +13,10 @@ de la release GitHub (texte auto-généré).
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête
 - La phrase qui autorisait à « écrire uniquement de la narration sans marqueurs » est retirée de la consigne de format
+### Roleplay — bulles des personnages rattrapées à l'affichage
+- Quand une réponse n'a aucun marqueur de bulle, une citation « … » dont le personnage est nommé juste avant ou après (« X dit : … », « …, répond X ») s'affiche désormais dans la bulle de ce personnage ; tes messages enregistrés ne changent pas
+- Nouvelle option, désactivée par défaut, dans Paramètres ▸ Roleplay ▸ « Bulles des personnages : rattrapage si un seul PNJ est connu » : attribue aussi les citations sans nom quand un seul PNJ est présent dans la scène ; risque indiqué : une pensée, un texte lu ou une parole de ton persona pourrait être mis dans la bulle du PNJ
+- Le persona n'est jamais attribué à un PNJ ; pensées et textes lus restent en narration
 
 ## 1.7.20
 ### IA locale — délais adaptés aux modèles lents
