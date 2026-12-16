@@ -107,6 +107,8 @@ export function buildRoleplayTurn(
       sceneRecall,
       choices,
       guard,
+      // Rappel du format tout près de la fin : un modèle qui ne suit pas la consigne de tête écrit sinon tout en narration.
+      rules('formatReminder'),
       // Langue tout près de la fin : c'est la consigne que les modèles oublient le plus.
       buildLanguageReminder(opts.narrationLanguage, rules),
       tense,

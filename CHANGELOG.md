@@ -9,6 +9,11 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+### Roleplay — rappel du format en fin de prompt
+- Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête
+- La phrase qui autorisait à « écrire uniquement de la narration sans marqueurs » est retirée de la consigne de format
+
 ## 1.7.20
 ### IA locale — délais adaptés aux modèles lents
 - Fini le « délai dépassé » au bout de 5 minutes alors que le modèle répondait : une réponse qui avance n’est plus jamais coupée (le silence maximal repart à chaque morceau reçu)

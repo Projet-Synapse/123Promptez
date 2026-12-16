@@ -44,6 +44,7 @@ export type RoleplayRuleId =
   | "guardNotThis"
   | "guardSamples"
   | "guardLanguage"
+  | "formatReminder"
   | "rewrite"
   | "writingGuides"
   | "fieldsPriority"
@@ -160,7 +161,7 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     title: "Format <<<narr>>> / <<<char:Nom>>>",
     placement: "stable",
     description: "Structure imposée aux réponses : l’interface s’en sert pour afficher narration et bulles de personnages.",
-    defaultText: "### FORMAT DE SORTIE (OBLIGATOIRE pour l’interface)\nStructure CHAQUE réponse avec ces marqueurs (une ligne chacun) :\n<<<narr>>>\nNarration générale (descriptions, ambiance, actions du monde — PAS le persona joueur qui parle).\n<<<char:NomExactDuPersonnage>>>\nDialogue ou actions / pensées de CE personnage uniquement.\nTu peux enchaîner plusieurs <<<narr>>> et <<<char:…>>> dans le même message.\n- Quand plusieurs personnages parlent, ouvre un NOUVEAU <<<char:…>>> à CHAQUE changement de locuteur (une bulle par réplique), et remets <<<narr>>> pour la narration entre deux.\n- Un bloc <<<char:…>>> ne contient que ce personnage : pas la réplique d’un autre.\nRègles :\n- Utilise le nom exact du PNJ (comme dans le worldbuilding / mémoire).\n- Ne mets PAS le persona joueur dans un <<<char:…>>> (le joueur parle via ses propres messages).\n- Ne renvoie PAS de raisonnement, de plan, ni de « thinking » visible — uniquement la scène.\n- Si tu ne peux pas respecter le format, écris uniquement de la narration immersive (sans marqueurs) : l’app l’affichera correctement.",
+    defaultText: "### FORMAT DE SORTIE (OBLIGATOIRE pour l’interface)\nStructure CHAQUE réponse avec ces marqueurs (une ligne chacun) :\n<<<narr>>>\nNarration générale (descriptions, ambiance, actions du monde — PAS le persona joueur qui parle).\n<<<char:NomExactDuPersonnage>>>\nDialogue ou actions / pensées de CE personnage uniquement.\nTu peux enchaîner plusieurs <<<narr>>> et <<<char:…>>> dans le même message.\n- Quand plusieurs personnages parlent, ouvre un NOUVEAU <<<char:…>>> à CHAQUE changement de locuteur (une bulle par réplique), et remets <<<narr>>> pour la narration entre deux.\n- Un bloc <<<char:…>>> ne contient que ce personnage : pas la réplique d’un autre.\nRègles :\n- Utilise le nom exact du PNJ (comme dans le worldbuilding / mémoire).\n- Ne mets PAS le persona joueur dans un <<<char:…>>> (le joueur parle via ses propres messages).\n- Ne renvoie PAS de raisonnement, de plan, ni de « thinking » visible — uniquement la scène.",
     variables: [],
     requirements: [{ pattern: /<<<\s*narr\s*>>>/i, label: "<<<narr>>>" }, { pattern: /<<<\s*char\s*:/i, label: "<<<char:Nom>>>" }],
     technicalFallback: "FORMAT TECHNIQUE (ajouté par l’application) : écris la narration après une ligne <<<narr>>> et chaque réplique ou action d’un personnage après une ligne <<<char:NomExactDuPersonnage>>>.",
@@ -467,6 +468,16 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     defaultText: "Ce personnage n’est PAS : {pas_ca}. Même si tu connais une autre version de lui, ne l’écris jamais ainsi.",
     variables: [{ name: "pas_ca", description: "champ « n’est PAS » de la fiche", required: true }],
     requirements: [],
+  },
+  {
+    id: "formatReminder",
+    group: "format",
+    title: "Format (rappel de fin)",
+    placement: "volatile",
+    description: "Rappel court du format des marqueurs, placé en fin de prompt, juste avant le rappel de langue.",
+    defaultText: "FORMAT (rappel) : structure cette réponse avec les marqueurs, chacun seul sur sa ligne : <<<narr>>> pour la narration, puis <<<char:NomExactDuPersonnage>>> avant chaque réplique ou action d’un PNJ, avec un nouveau bloc à chaque changement de locuteur. N’écris pas les répliques des PNJ au milieu de la narration. N’utilise jamais <<<char:…>>> pour le persona joueur.",
+    variables: [],
+    requirements: [{ pattern: /<<<\s*char\s*:/i, label: "<<<char:Nom>>>" }],
   },
   {
     id: "guardLanguage",
