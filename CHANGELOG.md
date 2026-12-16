@@ -17,6 +17,10 @@ de la release GitHub (texte auto-généré).
 - Quand une réponse n'a aucun marqueur de bulle, une citation « … » dont le personnage est nommé juste avant ou après (« X dit : … », « …, répond X ») s'affiche désormais dans la bulle de ce personnage ; tes messages enregistrés ne changent pas
 - Nouvelle option, désactivée par défaut, dans Paramètres ▸ Roleplay ▸ « Bulles des personnages : rattrapage si un seul PNJ est connu » : attribue aussi les citations sans nom quand un seul PNJ est présent dans la scène ; risque indiqué : une pensée, un texte lu ou une parole de ton persona pourrait être mis dans la bulle du PNJ
 - Le persona n'est jamais attribué à un PNJ ; pensées et textes lus restent en narration
+### Roleplay — langue des personnages
+- La règle de langue ne retombe plus sur le français quand l'origine du personnage est inconnue : elle demande de la déduire de l'univers et du contexte de la scène, et de ne garder la langue de la narration qu'en dernier recours
+- Le rappel de langue en fin de prompt précise qu'il prime sur toute consigne de langue donnée avant, y compris un prompt système ajouté par le serveur (Open WebUI)
+- En roleplay, davantage de consignes « réponds en français » du prompt général sont neutralisées (autres formulations, toutes les langues), sans toucher à tes réglages
 
 ## 1.7.20
 ### IA locale — délais adaptés aux modèles lents

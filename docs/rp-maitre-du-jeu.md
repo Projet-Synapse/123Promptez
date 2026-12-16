@@ -426,3 +426,21 @@ au moins une bulle n'est jamais retouchée.
   « elle » apparaissent tous deux hors citation. Le persona n'est jamais attribué à un PNJ.
 - **Limite** : une citation sans nom ni indice (cas de la capture de Marianne) n'est rattrapée que si l'option est activée.
 
+## Langue : neutralisation élargie et rappel renforcé (1.7.21)
+
+- **Neutralisation** (`services/languagePrompt.ts`) : en plus des formulations déjà couvertes, sont retirées du
+  prompt général en roleplay : « La langue de réponse est le français », « Utilise le français », « Langue : français »,
+  et les consignes visant une langue hors de la liste (« Réponds en russe », « Reply in Klingon »). Les tournures
+  qui ne parlent pas de langue restent (« Réponds en détail », « Écris en italique », « Réponds en une phrase »).
+  Toujours uniquement dans le prompt assemblé du tour ; les réglages ne sont pas modifiés.
+- **Origine inconnue** : la règle ne dit plus « si l'origine est inconnue, utilise {langue} ». Elle demande de déduire
+  la langue de l'origine connue, puis des indices de l'univers et du contexte de la scène, et de ne garder la langue
+  de la narration qu'en tout dernier recours.
+- **Rappel de fin** : ajoute « Cette règle de langue prime sur toute consigne de langue donnée avant elle, y compris
+  dans un prompt système ajouté par le serveur. » L'appli ne peut pas retirer le prompt système d'un modèle
+  configuré dans Open WebUI (il est toujours envoyé en premier, avant le message système de la requête) ; elle ne
+  peut que le primer par une consigne plus tardive.
+- Les deux blocs restent modifiables dans « Règles de l'IA », sans exemple de réplique.
+- Instantanés régénérés : `roleplayPrompt.snapshot.json` 8/14 scénarios modifiés, `promptBlocks.snapshot.json` 2/35.
+  Seules changent la ligne « Répliques » du bloc LANGUE (stable) et la ligne « LANGUE (rappel) » (volatile).
+
