@@ -12,6 +12,8 @@ export interface RoleplaySettings {
   maxBotChars: number;
   /** Anti-répétition : une réécriture automatique au plus si la réponse répète ou contient un cliché */
   antiRepeat: boolean;
+  /** Rattrapage à l'affichage : attribuer les citations « … » d'une réponse sans marqueur quand un seul PNJ est connu (désactivé par défaut) */
+  quoteSingleNpc: boolean;
   /** Liste noire de clichés (une entrée par ligne dans Réglages ; `*` = quelques mots quelconques) */
   bannedPhrases: string[];
   /** Version de la liste par défaut déjà proposée (voir BANNED_DEFAULTS_VERSION) */
@@ -30,6 +32,7 @@ export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
   maxUserChars: 1000,
   maxBotChars: 2000,
   antiRepeat: true,
+  quoteSingleNpc: false,
   bannedPhrases: [...DEFAULT_BANNED_PHRASES],
   bannedDefaultsVersion: BANNED_DEFAULTS_VERSION,
   writingGuides: [],
@@ -63,6 +66,7 @@ export function normalizeRoleplaySettings(raw: unknown): RoleplaySettings {
       DEFAULT_ROLEPLAY_SETTINGS.maxBotChars,
     ),
     antiRepeat: typeof r.antiRepeat === 'boolean' ? r.antiRepeat : DEFAULT_ROLEPLAY_SETTINGS.antiRepeat,
+    quoteSingleNpc: r.quoteSingleNpc === true,
     // Une liste vidée volontairement reste vide ; absente (ancien profil) → liste par défaut.
     // Une liste vidée volontairement reste vide ; une liste remplie enregistrée
     // avec une ancienne version reçoit une fois les entrées par défaut ajoutées depuis.
