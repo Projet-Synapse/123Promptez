@@ -14,6 +14,13 @@ de la release GitHub (texte auto-généré).
 - Dans tes messages de roleplay, *texte* s’affiche en italique (pensées et actions), **texte** en gras, les répliques entre « » ou " " deviennent la bulle de ton persona (avec son nom), et le reste est de la narration. Le texte enregistré et envoyé à l’IA ne change pas
 - Nouveau bloc « Conventions d’écriture de la joueuse » dans Paramètres ▸ Roleplay ▸ « Règles de l’IA » : il explique à l’IA comment lire ces conventions
 
+### Roleplay — bulles des personnages gérées par l’interface
+- Toute réplique entre guillemets (« … », “ … ” ou " … ") devient une bulle, dans l’introduction, dans tes messages et dans ceux de l’IA, même sans marqueur <<<char:Nom>>>
+- Une ligne « Nom: “…” », « Nom : « … » » ou « Nom (didascalie): “…” » devient une bulle au nom du locuteur, même s’il n’a pas encore de fiche (ex. « Assaillant principal ») ; la didascalie s’affiche en petite note italique dans la bulle. Les lignes comme « Note: » ou « Lieu: » restent de la narration
+- Une citation non fermée en fin de ligne est acceptée ; un astérisque isolé en fin de paragraphe n’est plus affiché
+- Attribution : marqueur, puis locuteur nommé, puis un seul PNJ présent, sinon bulle sans nom (style neutre). Ton persona n’est jamais attribué à un PNJ
+- L’option « rattrapage si un seul PNJ est connu » disparaît des réglages : ce comportement est désormais appliqué par défaut, et une citation ambiguë devient une bulle sans nom au lieu de rester dans la narration
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête

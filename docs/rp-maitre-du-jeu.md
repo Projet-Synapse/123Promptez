@@ -455,3 +455,16 @@ sans exemple de réplique.
 
 Instantanés régénérés : seules lignes ajoutées, le titre « ### MESSAGES DE LA JOUEUSE » et son paragraphe (partie stable).
 
+
+
+## Bulles gérées par l’interface (non publié)
+
+Les bulles de personnages sont décidées à l’affichage par l’application (services/roleplayBubbles.ts), pour l’introduction, les messages de la joueuse et ceux de l’IA. Le texte enregistré et envoyé à l’IA ne change pas.
+
+- Toute réplique entre guillemets (« … », “ … ”, " … ", y compris non fermée en fin de ligne) devient une bulle.
+- Étiquette « Nom : “…” » ou « Nom (didascalie): “…” » : bulle au nom indiqué, même si le locuteur n’a pas de fiche. Garde-fous : ce qui suit les deux-points doit commencer par un guillemet (sauf locuteur connu), le nom fait au plus cinq mots, et les étiquettes de type « Note », « Lieu », ou une proposition (« Il lit la pancarte : ») sont exclues.
+- Priorité d’attribution : marqueur <<<char:Nom>>>, puis étiquette ou locuteur nommé à proximité, puis un seul PNJ présent, sinon bulle sans nom (style neutre). Le persona n’est jamais attribué à un PNJ ; dans un message de la joueuse, une citation sans locuteur est celle de son persona.
+- Dans un bloc <<<char:Nom>>>, le texte hors guillemets reste dans la bulle du personnage, comme avant.
+- Les exclusions restent : pensée explicite, texte lu, mot court cité.
+- L’ancien réglage « un seul PNJ » est retiré : ce cas est appliqué par défaut.
+- detectUnknownSpeakers liste les locuteurs étiquetés sans fiche (hors persona), pour la mise à jour de la mémoire.
