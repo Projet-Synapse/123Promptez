@@ -568,3 +568,12 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - Migration : aucune (champ nouveau, facultatif).
 
 **Snapshots** : 0/14 `roleplayPrompt` ; 2/35 `promptBlocks` (memoire.extraction, memoire.relance) : une ligne du schéma JSON des personnages gagne `"aliases"`.
+
+
+## Lot MJ-8 — Liens calculés entre fiches (affichage seulement)
+
+- `services/memoryRelations.ts` : `relatedMemoryItems(memory, item)` relie les fiches qui se nomment (nom ou alias, mot entier, 3 lettres minimum), dans les deux sens, en indiquant la provenance (interlocuteurs, participants, propriétaire, proposé par, emplacement, origine, origines, ou « cité » pour les textes libres). 12 liens max.
+- Page Mémoire : bloc « LIÉ À (CALCULÉ) » en bas de chaque fiche ouverte ; toucher un lien ouvre la fiche liée.
+- Rien n'est écrit dans la mémoire, rien n'est envoyé à l'IA, aucune fiche n'est modifiée.
+
+**Snapshots** : 0/14 et 0/35 (aucun texte envoyé à l'IA ne change).

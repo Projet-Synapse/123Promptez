@@ -1,7 +1,8 @@
 /**
  * Page Mémoire Simulation — Persona / Personnages / Liens (Objets, Relationnels, Évènements, Accords) / Lieux.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { relatedMemoryItems } from '@/services/memoryRelations';
 import { parseAttachmentLevel, attachmentLabel, normalizeLifeStatus } from '@/types/simulationMemory';
 import {
   View, Text, Pressable, ScrollView, TextInput, ActivityIndicator, Modal, Image,
@@ -37,6 +38,37 @@ import {
 } from '@/types/simulationMemory';
 
 const ACCENT = '#9B59B6';
+
+/** Mémoire complète + ouverture d'une fiche, pour les liens calculés (affichage seulement). */
+const RelationsContext = createContext<{ memory: SimulationMemory | null; openItem: (id: string) => void }>({ memory: null, openItem: () => {} });
+
+function RelatedItems({ it, C }: { it: SimulationMemoryItem; C: ReturnType<typeof useThemeColors> }) {
+  const { memory, openItem } = useContext(RelationsContext);
+  const rel = useMemo(() => relatedMemoryItems(memory, it), [memory, it]);
+  if (!rel.length) return null;
+  return (
+    <View>
+      <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>LIÉ À (CALCULÉ)</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {rel.map((r) => (
+          <Pressable
+            key={r.section + r.id}
+            onPress={() => openItem(r.id)}
+            accessibilityLabel={'Ouvrir ' + r.name}
+            style={({ pressed }) => [{
+              paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.pill, borderWidth: 1,
+              borderColor: ACCENT + '55', backgroundColor: ACCENT + '14',
+            }, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={{ fontSize: 11, color: C.textPrimary, fontWeight: '600' }}>
+              {r.name} <Text style={{ color: C.textMuted, fontWeight: '400' }}>· {r.via}</Text>
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 type EditPatch = {
   name?: string;
@@ -668,6 +700,8 @@ function ItemCard({
             </>
           ) : null}
 
+          <RelatedItems it={it} C={C} />
+
           <Pressable
             onPress={() => onRemove(section, it.id)}
             style={({ pressed }) => [{
@@ -911,7 +945,13 @@ export function SimulationMemoryScreen({
     return tab === 'all' ? all : [tab];
   }, [tab]);
 
+  const relationsValue = useMemo(() => ({
+    memory,
+    openItem: (id: string) => { setTab('all'); setExpandedId(id); },
+  }), [memory]);
+
   return (
+    <RelationsContext.Provider value={relationsValue}>
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom']}>
       <View style={{
         flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
@@ -1104,5 +1144,6 @@ export function SimulationMemoryScreen({
         </View>
       </Modal>
     </SafeAreaView>
+    </RelationsContext.Provider>
   );
 }
