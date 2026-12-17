@@ -3483,6 +3483,8 @@ export default function ChatScreen() {
                 visible={showSceneSheet}
                 onClose={() => setShowSceneSheet(false)}
                 features={emptySimulationFeatures(simData?.features)}
+                log={simData?.sceneLog}
+                onChangeAction={handleIndicatorChangeAction}
                 onPick={(def) => {
                   setShowSceneSheet(false);
                   setInput((prev) => (prev.trim() ? `${def.insert}\n${prev}` : def.insert));

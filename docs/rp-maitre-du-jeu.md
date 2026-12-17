@@ -577,3 +577,12 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - Rien n'est écrit dans la mémoire, rien n'est envoyé à l'IA, aucune fiche n'est modifiée.
 
 **Snapshots** : 0/14 et 0/35 (aucun texte envoyé à l'IA ne change).
+
+
+## Lot MJ-9 — Journal de la scène
+
+- `services/sceneJournal.ts` : `journalDays(log, filtre)` présente `sim.sceneLog` du plus récent au plus ancien, regroupé par jour de l'histoire (horloge du jeu au moment du changement), avec la source (Toi / IA / Application), l'état (appliqué / proposé / annulé) et l'action possible.
+- Bouton « Scène » : nouvel onglet « Journal (n) » à côté de « Commandes », filtres Tout / Appliqués / Proposés / Annulés. Bouton Annuler / Appliquer / Rétablir = même action que sur l'indicateur (`undoChange` prudent ou `confirmChange`) : seuls les éléments touchés par le changement sont remis, sans écraser ce qui a changé depuis.
+- Aucun texte envoyé à l'IA.
+
+**Snapshots** : 0/14 et 0/35.
