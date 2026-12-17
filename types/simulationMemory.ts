@@ -822,7 +822,11 @@ export const MESSAGE_KEYWORDS = /\b(sms|texto|message|t[ée]l[ée]phone|portable
  *  - immédiate : un numéro de téléphone est échangé (le téléphone doit suivre) ;
  *  - après ≥ 2 échanges : un objet ou un message semble avoir changé ;
  *  - après ≥ 3 échanges : nouveaux [[noms]], ou un contact peut écrire ;
- *  - sinon après 5 échanges, pour garder la mémoire à jour.
+ *  - sinon après 6 échanges (12 messages du récit), pour garder la mémoire à jour.
+ * Évènements de scène (lot MJ-5) : une mort ou un nouveau locuteur → passe dès le
+ * tour ; une commande appliquée (joueuse ou IA) → dès 2 messages du récit.
+ * freshStory = messages du récit depuis la dernière passe (sans indicateurs ni
+ * marqueurs de temps) ; à défaut, la différence de compteurs.
  */
 export function decideAutoMemoryPass(opts: {
   memory: Pick<SimulationMemory, 'initialized'> & { messageCountAtLastUpdate?: number };
@@ -832,10 +836,15 @@ export function decideAutoMemoryPass(opts: {
   features: { inventory?: boolean; messages?: boolean; skills?: boolean; needs?: boolean };
   pendingNumberCount?: number;
   random?: () => number;
+  freshStory?: number;
+  sceneEvent?: 'death' | 'newSpeaker' | 'command' | null;
 }): { run: boolean; reason: string } {
   if (!opts.memory.initialized) return { run: false, reason: 'mémoire non initialisée' };
   const last = Math.min(opts.memory.messageCountAtLastUpdate ?? 0, opts.messageCount);
-  const fresh = opts.messageCount - last;
+  const fresh = typeof opts.freshStory === 'number' ? opts.freshStory : opts.messageCount - last;
+  if (opts.sceneEvent === 'death' && fresh >= 1) return { run: true, reason: 'mort dans la scène' };
+  if (opts.sceneEvent === 'newSpeaker' && fresh >= 1) return { run: true, reason: 'nouveau personnage' };
+  if (opts.sceneEvent === 'command' && fresh >= 2) return { run: true, reason: 'commande de scène' };
   const turn = `${opts.lastUser ?? ''}\n${opts.lastAssistant ?? ''}`;
   const f = opts.features;
   if (f.messages && /\b\d{3}[-‐–]\d{3}\b/.test(turn)) return { run: true, reason: 'numéro échangé' };
@@ -846,7 +855,7 @@ export function decideAutoMemoryPass(opts: {
   if (fresh >= 6 && (messagesHaveWikilinks(opts.lastUser, opts.lastAssistant) || pendingChance)) {
     return { run: true, reason: pendingChance ? 'contact' : 'nouveaux noms' };
   }
-  if (fresh >= 10) return { run: true, reason: 'mise à jour régulière' };
+  if (fresh >= 12) return { run: true, reason: 'mise à jour régulière' };
   return { run: false, reason: 'regroupé avec un prochain tour' };
 }
 

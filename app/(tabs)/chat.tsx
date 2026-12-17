@@ -65,7 +65,7 @@ import { extractCommandTags, stripCommandTagsForDisplay } from '@/services/scene
 import { SceneCommandsSheet } from '@/components/feature/SceneCommandsSheet';
 import {
   isSystemIndicator, withoutSystemIndicators,
-  memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef,
+  memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef, countStoryMessages,
 } from '@/services/systemIndicators';
 import { isTenseScene, selectPresentCharacters } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
@@ -2069,6 +2069,8 @@ export default function ChatScreen() {
   const simData = activeConversation?.simulation;
   const simDataRef = useRef(simData);
   const commitSceneChangesRef = useRef<(changes: SceneChange[]) => void>(() => {});
+  const speakerTriggeredRef = useRef<Set<string>>(new Set());
+  const pendingSceneEventRef = useRef<'death' | 'newSpeaker' | 'command' | null>(null);
   const applySceneCommandsRef = useRef<(cmds: ParsedSceneCommand[], source: 'command' | 'tag', messageId?: string) => void>(() => {});
   simDataRef.current = simData;
   const [exploringNext, setExploringNext] = useState(false);
@@ -2101,6 +2103,7 @@ export default function ChatScreen() {
   /** Changements calculés par l'application (morts…) : appliqués sur l'état le plus récent, avec indicateur et bouton. */
   const commitSceneChanges = (changes: SceneChange[]) => {
     if (!activeConversation || !changes.length) return;
+    if (changes.some((c) => c.state === 'applied')) pendingSceneEventRef.current = 'death';
     updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) =>
       changes.reduce((acc, c) => recordChange(acc as any, c) as any, sim));
     pushSystemIndicator(changes.map((c) => lineWithChangeRef(c.label, c.id)));
@@ -2130,6 +2133,8 @@ export default function ChatScreen() {
       if (res.dayChanged) days.push(res.dayChanged.after);
     }
     if (changes.length) {
+      const died = changes.some((c) => c.state === 'applied' && (c.kind === 'mort' || c.kind === 'vivant'));
+      if (died || pendingSceneEventRef.current !== 'death') pendingSceneEventRef.current = died ? 'death' : 'command';
       updateSimulationWith(activeWorkspace.id, activeConversation.id, (cur) =>
         changes.reduce((acc, c) => recordChange(acc as any, c) as any, cur));
       if (sim.world?.clock) clockOverrideRef.current = sim.world.clock;
@@ -2393,9 +2398,33 @@ export default function ChatScreen() {
       : (activeConversation.messages?.length ?? 0);
     const fc = simData.featureContent;
     const feats = simData.features ?? emptySimulationFeatures();
+    // Messages du récit depuis la dernière passe : l'index de la passe compte la liste
+    // sans indicateurs ; +1 pour la réponse qui vient d'arriver (pas encore dans cette vue).
+    const storyList = (activeConversation.messages ?? []).filter((m: any) => !isSystemIndicator(m.content));
+    const freshStory = countStoryMessages(storyList, Math.min(mem.messageCountAtLastUpdate ?? 0, storyList.length)) + (opts?.lastAssistant ? 1 : 0);
+    // Évènement de scène du tour : mort, commande, ou locuteur sans fiche.
+    let sceneEvent = pendingSceneEventRef.current;
+    pendingSceneEventRef.current = null;
+    if (!sceneEvent && opts?.lastAssistant && mem.initialized) {
+      const npcNames = [
+        ...(simData.characters ?? []).map((c: any) => String(c?.name ?? '')),
+        ...(mem.characters ?? []).map((c: any) => String(c?.name ?? '')),
+      ].filter(Boolean);
+      const personaNames = (simData.personas ?? []).map((p: any) => String(p?.name ?? '')).filter(Boolean);
+      // Une seule passe par nouveau nom (pas de relance à chaque tour si la passe échoue).
+      const fresh = collectSpeakerCandidates([opts.lastAssistant], { npcNames, personaNames })
+        .map((c) => activeConversation.id + '|' + c.name.toLowerCase())
+        .filter((k) => !speakerTriggeredRef.current.has(k));
+      if (fresh.length) {
+        fresh.forEach((k) => speakerTriggeredRef.current.add(k));
+        sceneEvent = 'newSpeaker';
+      }
+    }
     const decision = decideAutoMemoryPass({
       memory: mem,
       messageCount: count,
+      freshStory,
+      sceneEvent,
       lastUser: opts?.lastUser,
       lastAssistant: opts?.lastAssistant,
       features: feats,
