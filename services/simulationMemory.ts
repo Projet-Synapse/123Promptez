@@ -7,6 +7,8 @@ import { localCompletion, LOCAL_FALLBACK_MODEL, type LocalAIConfig } from '@/ser
 import { withCloudFallback } from '@/services/localFallback';
 import { runBackground, serverKey } from '@/services/localQueue';
 import { parseLlmJson, textFromSse } from '@/services/llmJson';
+import { TIME_MARKER_PREFIX } from '@/types/simulationClock';
+import { isSystemIndicator } from '@/services/systemIndicators';
 import { NeedKey, NEED_KEYS, applyNeedDeltas, emptyNeeds, SimulationNeeds } from '@/types/simulationNeeds';
 /**
  * Génération / MAJ de la mémoire Simulation.
@@ -301,11 +303,14 @@ export async function completeOnce(opts: {
  * les faits nouveaux), puis remet dans l'ordre chronologique.
  * `sinceIndex` : ne prend que les messages à partir de cet indice (passe
  * incrémentale : ce qui est arrivé depuis la passe précédente).
+ * Les marqueurs de temps ⟦TEMPS⟧ et les indicateurs système ⟦SYSTÈME⟧ (lignes
+ * de l'interface, pas du récit) ne sont jamais envoyés.
  */
-function buildHistorySnippet(messages: ChatMsg[], maxChars = 7000, sinceIndex = 0): string {
+export function buildHistorySnippet(messages: ChatMsg[], maxChars = 7000, sinceIndex = 0): string {
   const usable = messages
     .slice(Math.max(0, sinceIndex))
     .filter((m) => m.role === 'user' || m.role === 'assistant')
+    .filter((m) => !isInterfaceLine(m.content))
     .filter((m) => !m.content.startsWith('[RÉSULTATS D\'OUTILS') && !m.content.startsWith('[RÉPONSES AU QUESTIONNAIRE]'));
   const picked: string[] = [];
   let size = 0;
@@ -321,6 +326,24 @@ function buildHistorySnippet(messages: ChatMsg[], maxChars = 7000, sinceIndex = 
     size += line.length;
   }
   return picked.reverse().join('').trim() || '(aucun message encore)';
+}
+
+/** Ligne de l'interface (marqueur de temps, indicateur système) : pas du récit. */
+function isInterfaceLine(content: unknown): boolean {
+  const c = String(content ?? '');
+  return c.startsWith(TIME_MARKER_PREFIX) || isSystemIndicator(c);
+}
+
+/**
+ * Début de la passe incrémentale : les messages arrivés depuis la passe
+ * précédente, plus `overlap` messages de recouvrement pour le contexte.
+ * Si l'historique a été raccourci entre-temps (édition, régénération) ou si
+ * aucune passe n'a encore eu lieu, on repart des derniers messages.
+ */
+export function memoryHistoryStart(lastCount: number, total: number, overlap = 2, fallback = 8): number {
+  return lastCount > 0 && lastCount <= total
+    ? Math.max(0, lastCount - overlap)
+    : Math.max(0, total - fallback);
 }
 
 function buildWorldSnippet(sim: SimulationData): string {
@@ -421,9 +444,7 @@ export async function generateOrRefreshMemory(opts: {
   // recouvrement pour le contexte). Si l'historique a été raccourci entre-temps
   // (édition, régénération), on repart des derniers messages.
   const lastCount = current.messageCountAtLastUpdate ?? 0;
-  const historySince = lastCount > 0 && lastCount <= messages.length
-    ? Math.max(0, lastCount - 2)
-    : Math.max(0, messages.length - 8);
+  const historySince = memoryHistoryStart(lastCount, messages.length);
 
   try {
     const userPrompt = [
@@ -519,7 +540,8 @@ export async function generateOrRefreshMemory(opts: {
         : '## BESOINS\nModule inactif — renvoie "needDeltas": {}.',
       '',
       '## HISTORIQUE',
-      buildHistorySnippet(messages),
+      // Première génération : toute la partie (dans le budget) ; mise à jour : seulement le nouveau.
+      buildHistorySnippet(messages, 7000, mode === 'initial' ? 0 : historySince),
     ].filter((s) => s !== undefined).join('\n');
 
     const call = (system: string) => completeOnce({

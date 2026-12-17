@@ -487,3 +487,14 @@ Diff des instantanés : règle de langue et rappel complétés par « sa « Nati
 Champ `status` des fiches personnages (`'vivant' | 'mort'`). Une valeur absente ou inconnue vaut « vivant » (`normalizeLifeStatus`), ce qui couvre les fiches existantes et synchronisées. Fusion automatique (`mergeLifeStatus`) : passage à « mort » autorisé ; retour à « vivant » seulement si la mise à jour fournit `resurrection: true` ; une fiche `userEdited` garde son statut. La mémoire envoyée à l’IA indique `statut:` pour chaque personnage ; la fiche condensée ajoute « Statut : mort » seulement pour un personnage mort. Règle `deadCharacters` (« Personnages morts »), stable et modifiable.
 
 Diff des instantanés régénérés : ajout du bloc « ### PERSONNAGES MORTS » et de son texte ; « · statut: vivant » ajouté aux personnages de la mémoire ; schéma mémoire des personnages complété par `"status":"vivant|mort?","resurrection":false` ; consigne mémoire complétée par la règle de passage à mort et de résurrection.
+
+
+## Lot MJ-1 : passe mémoire incrémentale (non publié)
+
+La mise à jour automatique de la mémoire envoie désormais seulement ce qui est arrivé depuis la passe précédente (`memoryHistoryStart` : messages depuis `messageCountAtLastUpdate`, plus 2 de recouvrement ; sans passe précédente ou si l'historique a été raccourci, les 8 derniers). La première génération lit toujours toute la partie dans le budget de 7 000 caractères. Le calcul existait (`historySince`) mais n'était pas utilisé : chaque passe relisait les 7 000 derniers caractères de la partie.
+
+`buildHistorySnippet` ignore aussi les marqueurs de temps ⟦TEMPS⟧ et les indicateurs système ⟦SYSTÈME⟧ (lignes de l'interface, pas du récit), y compris pour le résumé « la suite ».
+
+Effet : moins de texte à relire par passe (latence plus faible sur l'IA locale), et l'IA de la mémoire ne réextrait plus d'anciens faits déjà fusionnés. Aucun appel IA en plus. Le budget reste 7 000 caractères : si plus de 7 000 caractères sont arrivés depuis la passe précédente, ce sont les plus récents qui passent, comme avant.
+
+Instantanés : inchangés (0/14, 0/35) — aucun texte de prompt modifié.
