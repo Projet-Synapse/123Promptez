@@ -70,6 +70,8 @@ de la release GitHub (texte auto-généré).
 
 - **Roleplay — journal de la scène** : dans le bouton « Scène », l'onglet « Journal » liste tous les changements (les tiens, ceux de l'IA et ceux de l'application), jour par jour de l'histoire, avec un bouton pour annuler, appliquer ou rétablir chacun.
 
+- **Roleplay — cohérence** : si un personnage mort ou sorti de la scène prend la parole dans la réponse de l'IA, un indicateur le signale avec un bouton « Régénérer » ; la bulle reste affichée, c'est toi qui décides.
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête

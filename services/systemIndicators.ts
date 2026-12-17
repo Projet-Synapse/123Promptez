@@ -122,9 +122,20 @@ export function lineWithChangeRef(line: string, changeId: string): string {
   return `${line.trim()} ⟦#${changeId}⟧`;
 }
 
-export function parseIndicatorLine(line: string): { text: string; changeId?: string } {
-  const m = String(line ?? '').match(REF_RE);
-  if (!m) return { text: String(line ?? '') };
-  return { text: String(line).replace(REF_RE, ''), changeId: m[1] };
+// Lot MJ-10 : « ⟦↻id⟧ » = bouton Régénérer pour la réponse id (seulement si c'est la dernière).
+const REGEN_RE = /\s*⟦↻([A-Za-z0-9_.:-]+)⟧\s*$/;
+
+export function lineWithRegenRef(line: string, messageId: string): string {
+  return `${line.trim()} ⟦↻${messageId}⟧`;
+}
+
+export function parseIndicatorLine(line: string): { text: string; changeId?: string; regenFor?: string } {
+  let text = String(line ?? '');
+  const r = text.match(REGEN_RE);
+  const regenFor = r ? r[1] : undefined;
+  if (r) text = text.replace(REGEN_RE, '');
+  const m = text.match(REF_RE);
+  if (!m) return regenFor ? { text, regenFor } : { text };
+  return { text: text.replace(REF_RE, ''), changeId: m[1], ...(regenFor ? { regenFor } : {}) };
 }
 

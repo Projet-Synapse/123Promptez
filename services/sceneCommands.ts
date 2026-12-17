@@ -92,7 +92,12 @@ export function splitCommandMessage(text: string): { commands: ParsedSceneComman
 }
 
 /** Scène suivie par l'application : lieu et présents. */
-export interface LiveScene { place?: string; present: string[] }
+export interface LiveScene {
+  place?: string;
+  present: string[];
+  /** Sortis de la scène (/sort), jusqu'à ce qu'ils reviennent (/entre) — cohérence des réponses */
+  left?: string[];
+}
 
 export const LIVE_SCENE_MAX_PRESENT = 12;
 
@@ -102,8 +107,11 @@ export function normalizeLiveScene(raw: any): LiveScene | undefined {
   const present = Array.isArray(raw.present)
     ? [...new Set(raw.present.map((p: any) => String(p ?? '').trim()).filter(Boolean))].slice(0, LIVE_SCENE_MAX_PRESENT) as string[]
     : [];
-  if (!place && !present.length) return undefined;
-  return { place, present };
+  const left = Array.isArray(raw.left)
+    ? [...new Set(raw.left.map((p: any) => String(p ?? '').trim()).filter(Boolean))].slice(-24) as string[]
+    : [];
+  if (!place && !present.length && !left.length) return undefined;
+  return left.length ? { place, present, left } : { place, present };
 }
 
 export interface CommandContext {
@@ -197,7 +205,9 @@ export function executeSceneCommand(sim: any, cmd: ParsedSceneCommand, ctx: Comm
       if (!names.length) return { ok: false, error: usage };
       const set = scene.present.filter((p) => !names.some((n) => normalizeMemoryKey(n) === normalizeMemoryKey(p)));
       const present = cmd.name === 'entre' ? [...set, ...names].slice(-LIVE_SCENE_MAX_PRESENT) : set;
-      next = { ...sim, liveScene: { ...scene, present } };
+      const keep = (scene.left ?? []).filter((p) => !names.some((n) => normalizeMemoryKey(n) === normalizeMemoryKey(p)));
+      const left = cmd.name === 'sort' ? [...keep, ...names].slice(-24) : keep;
+      next = { ...sim, liveScene: { ...scene, present, ...(left.length ? { left } : { left: undefined }) } };
       paths = ['liveScene'];
       label = cmd.name === 'entre' ? `Entre dans la scène : ${names.join(', ')}` : `Quitte la scène : ${names.join(', ')}`;
       kind = 'presence';
