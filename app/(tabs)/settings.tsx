@@ -1257,34 +1257,6 @@ export default function SettingsScreen() {
 
               <View style={{ backgroundColor: C.bgCardAlt, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.sm }}>
                 <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>
-                  Bulles des personnages : rattrapage si un seul PNJ est connu
-                </Text>
-                <Text style={{ fontSize: FontSize.xs, color: C.textMuted, lineHeight: 18 }}>
-                  Quand une réponse n’a aucun marqueur de bulle, l’appli transforme déjà en bulle une citation « … »
-                  dont le personnage est nommé juste avant ou après. Avec cette option, si un seul PNJ est connu dans la partie,
-                  les citations sans nom sont aussi attribuées à ce PNJ. Affichage seulement : tes messages enregistrés ne changent pas.
-                  Risque : une pensée, un texte lu ou une parole de ton persona pourrait être mis dans la bulle du PNJ.
-                </Text>
-                <Pressable
-                  onPress={() => updateProfile({ roleplay: { ...roleplay, quoteSingleNpc: !roleplay.quoteSingleNpc } })}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: roleplay.quoteSingleNpc }}
-                  style={({ pressed }) => [{
-                    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6,
-                    paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill, borderWidth: 1,
-                    borderColor: roleplay.quoteSingleNpc ? C.accent : C.border,
-                    backgroundColor: roleplay.quoteSingleNpc ? C.accentGlow : C.bg,
-                  }, pressed && { opacity: 0.8 }]}
-                >
-                  <MaterialIcons name={roleplay.quoteSingleNpc ? 'check-circle' : 'radio-button-unchecked'} size={16} color={roleplay.quoteSingleNpc ? C.accent : C.textMuted} />
-                  <Text style={{ fontSize: FontSize.xs, color: C.textPrimary, fontWeight: '600' }}>
-                    {roleplay.quoteSingleNpc ? 'Activée' : 'Désactivée'}
-                  </Text>
-                </Pressable>
-              </View>
-
-              <View style={{ backgroundColor: C.bgCardAlt, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.sm }}>
-                <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>
                   Liste noire de clichés
                 </Text>
                 <Text style={{ fontSize: FontSize.xs, color: C.textMuted, lineHeight: 18 }}>

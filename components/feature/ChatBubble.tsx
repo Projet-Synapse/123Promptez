@@ -8,10 +8,8 @@ import { ChatMessage } from '@/contexts/BotContext';
 import { MarkdownView } from '@/components/feature/Markdown';
 import { ThinkingCard } from '@/components/feature/ThinkingCard';
 import { QuestionnaireCard, QuestionnaireAnswer } from '@/components/feature/QuestionnaireCard';
-import { parseSimulationRoleplayContent } from '@/services/simulationRoleplayFormat';
-import { recoverInlineQuotes } from '@/services/roleplayQuoteRecovery';
+import { layoutRoleplayBubbles } from '@/services/roleplayBubbles';
 import { stripHistoryMarkers } from '@/services/historyMarker';
-import { parsePlayerRpMessage } from '@/services/playerRpFormat';
 import { normalizeMemoryKey } from '@/types/simulationMemory';
 import { TIME_MARKER_PREFIX } from '@/types/simulationClock';
 
@@ -54,9 +52,7 @@ interface ChatBubbleProps {
   personaLook?: SimCharacterLook | null;
   /** Noms du persona joueur (jamais attribués à un PNJ) */
   personaNames?: string[];
-  /** Option « un seul PNJ présent » pour le rattrapage des citations (désactivée par défaut) */
-  quoteSingleNpc?: boolean;
-  /** PNJ présents dans la scène pour ce message (option « un seul PNJ présent ») */
+  /** PNJ présents dans la scène pour ce message (attribution « un seul PNJ présent ») */
   presentNpcNames?: string[];
 }
 
@@ -76,6 +72,18 @@ function resolveLook(name: string, chars?: SimCharacterLook[]): SimCharacterLook
     avatarColor: hit?.avatarColor || colorFromName(name),
   };
 }
+
+function StageNote({ stage, align }: { stage?: string; align?: 'left' | 'right' }) {
+  const C = useThemeColors();
+  if (!stage) return null;
+  return (
+    <Text style={{ fontSize: FontSize.xs, fontStyle: 'italic', color: C.textMuted, marginBottom: 4, textAlign: align ?? 'left' }}>
+      ({stage})
+    </Text>
+  );
+}
+
+const UNNAMED_COLOR = '#8A8F98';
 
 function CharAvatar({ look, size = 28 }: { look: SimCharacterLook; size?: number }) {
   const bg = look.avatarColor || RP_ACCENT;
@@ -103,7 +111,7 @@ export function ChatBubble({
   message, botName, botColor, onCopy, onRegenerate, onEdit,
   onRestartFromHere, onBranchFromHere, dilemmaAnswered, onDilemmaChoice, onDelete, showActions, emphasizeRegenerate: _emphasizeRegenerate,
   questionnaireAnswered, onAnswerQuestionnaire, onWikilinkPress,
-  roleplayMode, simCharacters, simThemeColors, personaLook, personaNames, quoteSingleNpc, presentNpcNames,
+  roleplayMode, simCharacters, simThemeColors, personaLook, personaNames, presentNpcNames,
 }: ChatBubbleProps) {
   void _emphasizeRegenerate;
   const C = useThemeColors();
@@ -120,18 +128,30 @@ export function ChatBubble({
     !!onCopy || (!isUser && !!onRegenerate) || !!onEdit || !!onRestartFromHere || !!onDelete
   );
 
+  const rpNames = useMemo(() => (simCharacters ?? []).map((c) => c.name).filter(Boolean), [simCharacters]);
+  const rpPersonaNames = useMemo(
+    () => [...(personaNames ?? []), ...(personaLook?.name ? [personaLook.name] : [])],
+    [personaNames, personaLook],
+  );
+  // Bulles gérées par l'interface : toute réplique entre guillemets devient une bulle.
+  // Affichage seulement : le message enregistré n'est pas modifié.
   const rpSegments = useMemo(() => {
     if (!roleplayMode || isUser) return null;
-    const names = (simCharacters ?? []).map((c) => c.name).filter(Boolean);
-    const parsed = parseSimulationRoleplayContent(stripHistoryMarkers(message.content), names);
-    // Rattrapage à l'affichage seulement : le message enregistré n'est pas modifié.
-    return recoverInlineQuotes(parsed, {
-      npcNames: names,
-      personaNames: [...(personaNames ?? []), ...(personaLook?.name ? [personaLook.name] : [])],
-      singlePresentNpc: quoteSingleNpc === true,
+    return layoutRoleplayBubbles(stripHistoryMarkers(message.content), {
+      npcNames: rpNames,
+      personaNames: rpPersonaNames,
       presentNpcNames,
     });
-  }, [roleplayMode, isUser, message.content, simCharacters, personaNames, personaLook, quoteSingleNpc, presentNpcNames]);
+  }, [roleplayMode, isUser, message.content, rpNames, rpPersonaNames, presentNpcNames]);
+  const playerSegments = useMemo(() => {
+    if (!roleplayMode || !isUser || isSyntheticCard) return null;
+    return layoutRoleplayBubbles(message.content, {
+      npcNames: rpNames,
+      personaNames: rpPersonaNames,
+      presentNpcNames,
+      player: true,
+    });
+  }, [roleplayMode, isUser, isSyntheticCard, message.content, rpNames, rpPersonaNames, presentNpcNames]);
 
   if (message.content.startsWith(TIME_MARKER_PREFIX)) {
     const label = message.content.slice(TIME_MARKER_PREFIX.length).trim();
@@ -298,8 +318,30 @@ export function ChatBubble({
           <View style={{ gap: Spacing.sm }}>
             {/* Pas de ThinkingCard en Simulation */}
             {rpSegments.map((seg, idx) => {
+              if (seg.kind === 'persona') {
+                const personaName = personaLook?.name?.trim() || 'Persona';
+                return (
+                  <View key={`apersona-${idx}`} style={{ flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start' }}>
+                    {personaLook ? <CharAvatar look={{ ...personaLook, name: personaName }} /> : null}
+                    <View style={{
+                      flex: 1, backgroundColor: charBubbleBg, borderRadius: Radius.lg, borderBottomLeftRadius: 4,
+                      borderWidth: 1, borderColor: (personaLook?.avatarColor || '#9B59B6') + '66',
+                      paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm + 2,
+                    }}>
+                      <Text style={{ fontSize: FontSize.xs, fontWeight: '800', color: personaLook?.avatarColor || '#9B59B6', letterSpacing: 0.4, marginBottom: 4, textTransform: 'uppercase' }}>
+                        {personaName}
+                      </Text>
+                      <StageNote stage={seg.stage} />
+                      <MarkdownView content={seg.content} variant="narration" onWikilinkPress={onWikilinkPress} />
+                    </View>
+                  </View>
+                );
+              }
               if (seg.kind === 'char') {
-                const look = resolveLook(seg.name || 'Personnage', simCharacters);
+                const unnamed = !seg.name;
+                const look = unnamed
+                  ? { name: '?', avatarColor: UNNAMED_COLOR }
+                  : resolveLook(seg.name!, simCharacters);
                 return (
                   <View
                     key={`char-${idx}-${look.name}`}
@@ -307,7 +349,11 @@ export function ChatBubble({
                       flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start',
                     }}
                   >
-                    <CharAvatar look={look} />
+                    {unnamed ? (
+                      <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: UNNAMED_COLOR }}>
+                        <MaterialIcons name="chat-bubble-outline" size={14} color="#fff" />
+                      </View>
+                    ) : <CharAvatar look={look} />}
                     <View style={{
                       flex: 1,
                       backgroundColor: charBubbleBg,
@@ -315,15 +361,19 @@ export function ChatBubble({
                       borderBottomLeftRadius: 4,
                       borderWidth: 1,
                       borderColor: (look.avatarColor || themeAccent) + '44',
+                      borderStyle: unnamed ? 'dashed' : 'solid',
                       paddingHorizontal: Spacing.md,
                       paddingVertical: Spacing.sm + 2,
                     }}>
-                      <Text style={{
-                        fontSize: FontSize.xs, fontWeight: '800', color: look.avatarColor || RP_ACCENT,
-                        letterSpacing: 0.4, marginBottom: 4, textTransform: 'uppercase',
-                      }}>
-                        {look.name}
-                      </Text>
+                      {unnamed ? null : (
+                        <Text style={{
+                          fontSize: FontSize.xs, fontWeight: '800', color: look.avatarColor || RP_ACCENT,
+                          letterSpacing: 0.4, marginBottom: 4, textTransform: 'uppercase',
+                        }}>
+                          {look.name}
+                        </Text>
+                      )}
+                      <StageNote stage={seg.stage} />
                       <MarkdownView content={seg.content} variant="narration" onWikilinkPress={onWikilinkPress} />
                     </View>
                   </View>
@@ -383,8 +433,7 @@ export function ChatBubble({
   // ── Simulation RP : messages de la joueuse structurés comme le RP ─────────
   // *…* italique, **…** gras (markdown), « … » / "…" = bulle du persona, le reste = narration.
   // Affichage seulement : le texte enregistré et envoyé à l'IA ne change pas.
-  if (roleplayMode && isUser && !isSyntheticCard) {
-    const playerSegs = parsePlayerRpMessage(message.content);
+  if (roleplayMode && isUser && !isSyntheticCard && playerSegments) {
     const personaName = personaLook?.name?.trim() || 'Persona';
     const personaColor = personaLook?.avatarColor || '#9B59B6';
     return (
@@ -395,32 +444,65 @@ export function ChatBubble({
           {...(Platform.OS === 'web' ? { onContextMenu: (e: any) => { e?.preventDefault?.(); openMenu(); } } as any : null)}
         >
           <View style={{ gap: Spacing.sm }}>
-            {playerSegs.map((seg, idx) => seg.kind === 'persona' ? (
-              <View key={`persona-${idx}`} style={{ flexDirection: 'row-reverse', gap: Spacing.sm, alignItems: 'flex-start' }}>
-                {personaLook ? <CharAvatar look={{ ...personaLook, name: personaName }} /> : null}
-                <View style={{
-                  flex: 1,
-                  backgroundColor: userBubbleBg,
-                  borderRadius: Radius.lg,
-                  borderBottomRightRadius: 4,
-                  borderWidth: 1,
-                  borderColor: personaColor + '66',
-                  paddingHorizontal: Spacing.md,
-                  paddingVertical: Spacing.sm + 2,
-                }}>
-                  <Text style={{ fontSize: FontSize.xs, fontWeight: '800', color: '#FFFFFF', opacity: 0.85, letterSpacing: 0.4, marginBottom: 4, textTransform: 'uppercase', textAlign: 'right' }}>
-                    {personaName}
-                  </Text>
-                  <MarkdownView content={seg.content} variant="user" onWikilinkPress={onWikilinkPress} />
+            {playerSegments.map((seg, idx) => {
+              if (seg.kind === 'persona') {
+                return (
+                  <View key={`persona-${idx}`} style={{ flexDirection: 'row-reverse', gap: Spacing.sm, alignItems: 'flex-start' }}>
+                    {personaLook ? <CharAvatar look={{ ...personaLook, name: personaName }} /> : null}
+                    <View style={{
+                      flex: 1,
+                      backgroundColor: userBubbleBg,
+                      borderRadius: Radius.lg,
+                      borderBottomRightRadius: 4,
+                      borderWidth: 1,
+                      borderColor: personaColor + '66',
+                      paddingHorizontal: Spacing.md,
+                      paddingVertical: Spacing.sm + 2,
+                    }}>
+                      <Text style={{ fontSize: FontSize.xs, fontWeight: '800', color: '#FFFFFF', opacity: 0.85, letterSpacing: 0.4, marginBottom: 4, textTransform: 'uppercase', textAlign: 'right' }}>
+                        {personaName}
+                      </Text>
+                      <StageNote stage={seg.stage} align="right" />
+                      <MarkdownView content={seg.content} variant="user" onWikilinkPress={onWikilinkPress} />
+                    </View>
+                  </View>
+                );
+              }
+              if (seg.kind === 'char') {
+                const unnamed = !seg.name;
+                const look = unnamed ? { name: '?', avatarColor: UNNAMED_COLOR } : resolveLook(seg.name!, simCharacters);
+                return (
+                  <View key={`pchar-${idx}`} style={{ flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start' }}>
+                    {unnamed ? (
+                      <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: UNNAMED_COLOR }}>
+                        <MaterialIcons name="chat-bubble-outline" size={14} color="#fff" />
+                      </View>
+                    ) : <CharAvatar look={look} />}
+                    <View style={{
+                      flex: 1, backgroundColor: charBubbleBg, borderRadius: Radius.lg, borderBottomLeftRadius: 4,
+                      borderWidth: 1, borderColor: (look.avatarColor || themeAccent) + '44',
+                      borderStyle: unnamed ? 'dashed' : 'solid',
+                      paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm + 2,
+                    }}>
+                      {unnamed ? null : (
+                        <Text style={{ fontSize: FontSize.xs, fontWeight: '800', color: look.avatarColor || RP_ACCENT, letterSpacing: 0.4, marginBottom: 4, textTransform: 'uppercase' }}>
+                          {look.name}
+                        </Text>
+                      )}
+                      <StageNote stage={seg.stage} />
+                      <MarkdownView content={seg.content} variant="narration" onWikilinkPress={onWikilinkPress} />
+                    </View>
+                  </View>
+                );
+              }
+              return (
+                <View key={`pnarr-${idx}`} style={{ paddingHorizontal: Spacing.xs, alignItems: 'flex-end' }}>
+                  <View style={{ maxWidth: '92%' }}>
+                    <MarkdownView content={seg.content} variant="narration" onWikilinkPress={onWikilinkPress} />
+                  </View>
                 </View>
-              </View>
-            ) : (
-              <View key={`pnarr-${idx}`} style={{ paddingHorizontal: Spacing.xs, alignItems: 'flex-end' }}>
-                <View style={{ maxWidth: '92%' }}>
-                  <MarkdownView content={seg.content} variant="narration" onWikilinkPress={onWikilinkPress} />
-                </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
         </Pressable>
         {actionsRow}

@@ -2706,9 +2706,21 @@ export default function ChatScreen() {
                     {activeConversation.simulation.world.title?.trim() || 'Simulation'}
                   </Text>
                   {activeConversation.simulation.world.introduction?.trim() ? (
-                    <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, textAlign: 'center', lineHeight: 20, maxWidth: 340 }}>
-                      {activeConversation.simulation.world.introduction.trim()}
-                    </Text>
+                    <View style={{ alignSelf: 'stretch', paddingHorizontal: Spacing.md }}>
+                      <ChatBubble
+                        message={{ id: 'sim-introduction', role: 'assistant', content: activeConversation.simulation.world.introduction.trim() } as any}
+                        botName={bot.name}
+                        botColor={bot.avatarColor}
+                        roleplayMode
+                        showActions={false}
+                        simThemeColors={simThemeColors}
+                        personaNames={(activeConversation.simulation.personas ?? []).map((p: any) => String(p?.name ?? '')).filter(Boolean)}
+                        simCharacters={[
+                          ...(activeConversation.simulation.characters ?? []).map((c: any) => ({ name: c.name, avatarUri: c.avatarUri, avatarColor: c.avatarColor })),
+                          ...(activeConversation.simulation.memory?.characters ?? []).filter((c: any) => !c.isPlayerPersona).map((c: any) => ({ name: c.name, avatarUri: c.avatarUri, avatarColor: c.avatarColor })),
+                        ]}
+                      />
+                    </View>
                   ) : null}
                   <Pressable
                     onPress={() => setSimEditMode('personas')}
@@ -2793,9 +2805,8 @@ export default function ChatScreen() {
                 emphasizeRegenerate={!!isSimulation}
                 roleplayMode={!!isSimulation}
                 simThemeColors={simThemeColors}
-                quoteSingleNpc={isSimulation ? getRoleplaySettings(profile).quoteSingleNpc : false}
                 presentNpcNames={
-                  isSimulation && getRoleplaySettings(profile).quoteSingleNpc
+                  isSimulation
                     ? selectPresentCharacters(
                         (simData?.memory?.characters ?? []).filter((c: any) => !c.isPlayerPersona),
                         [...chatMessages.slice(Math.max(0, mi - 6), mi + 1).map((m: any) => String(m.content ?? '')), String(msg.content ?? '')],
