@@ -77,3 +77,22 @@ export function memoryPassIndicatorLines(s: MemoryPassSummary): string[] {
   for (const n of s.needsCritical ?? []) lines.push(`Besoin critique : ${n}`);
   return lines;
 }
+
+/** Changements de statut vivant/mort entre deux états de la mémoire. */
+export function statusChangeIndicatorLines(
+  before: { name: string; key?: string; status?: string }[],
+  after: { name: string; key?: string; status?: string }[],
+  byUser = false,
+): string[] {
+  const norm = (s?: string) => (String(s ?? '').trim().toLowerCase() === 'mort' ? 'mort' : 'vivant');
+  const prev = new Map(before.map((c) => [c.key ?? c.name, norm(c.status)]));
+  const lines: string[] = [];
+  for (const c of after) {
+    const k = c.key ?? c.name;
+    if (!prev.has(k)) continue;
+    const a = prev.get(k)!;
+    const b = norm(c.status);
+    if (a !== b) lines.push(`${c.name} : ${b}${byUser ? ' (par toi)' : ''}`);
+  }
+  return lines;
+}

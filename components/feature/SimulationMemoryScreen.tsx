@@ -2,7 +2,7 @@
  * Page Mémoire Simulation — Persona / Personnages / Liens (Objets, Relationnels, Évènements, Accords) / Lieux.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { parseAttachmentLevel, attachmentLabel } from '@/types/simulationMemory';
+import { parseAttachmentLevel, attachmentLabel, normalizeLifeStatus } from '@/types/simulationMemory';
 import {
   View, Text, Pressable, ScrollView, TextInput, ActivityIndicator, Modal, Image,
 } from 'react-native';
@@ -53,6 +53,7 @@ type EditPatch = {
   sampleLines?: string;
   spokenLanguage?: string;
   nationality?: string;
+  status?: 'vivant' | 'mort';
   location?: string;
   participants?: string;
   time?: string;
@@ -518,6 +519,29 @@ function ItemCard({
               <View>
                 <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>TYPE</Text>
                 <KindChips kind={SECTION_KINDS.characters!} value={SECTION_KINDS.characters!.get(it)} onChange={(k) => onEditItem(section, it.id, SECTION_KINDS.characters!.patch(k))} C={C} />
+              </View>
+              <View>
+                <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>STATUT</Text>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {(['vivant', 'mort'] as const).map((st) => {
+                    const on = normalizeLifeStatus(it.status) === st;
+                    return (
+                      <Pressable
+                        key={st}
+                        onPress={() => onEditItem(section, it.id, { status: st })}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: on }}
+                        style={{
+                          paddingHorizontal: 12, paddingVertical: 5, borderRadius: Radius.pill, borderWidth: 1,
+                          backgroundColor: on ? ACCENT + '28' : C.bgCardAlt,
+                          borderColor: on ? ACCENT + '77' : C.border,
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: on ? ACCENT : C.textSecondary }}>{st === 'mort' ? 'Mort' : 'Vivant'}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
               {MEMORY_CHARACTER_FICHE_FIELDS.map((f) => (
                 <Field

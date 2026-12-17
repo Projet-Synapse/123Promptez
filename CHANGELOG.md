@@ -39,6 +39,13 @@ de la release GitHub (texte auto-généré).
 - La mise à jour automatique de la mémoire ne note plus d’emplacement pour un personnage ; elle peut renseigner la nationalité et les origines
 - Les fiches synchronisées (anciennes ou nouvelles) restent compatibles : la migration se fait au chargement et peut être relancée sans doublon
 
+### Roleplay — statut « vivant / mort » des personnages
+- Les fiches personnages de la mémoire ont un champ « Statut » avec un sélecteur Vivant / Mort (vivant par défaut). Les fiches existantes et synchronisées sans statut sont considérées comme vivantes, sans rien perdre
+- Le statut figure dans la mémoire envoyée à l’IA ; la fiche condensée signale « Statut : mort » pour un personnage mort présent dans la scène
+- Nouveau bloc « Personnages morts » dans « Règles de l’IA » (modifiable) : un personnage mort ne parle ni n’agit dans le présent, sauf justification explicite par le récit (souvenir, flashback, vision, résurrection voulue par l’histoire)
+- La mise à jour automatique peut passer un personnage à « mort » quand sa mort est établie dans le récit ; elle ne le repasse jamais à « vivant » toute seule, sauf résurrection explicite. Une fiche que tu as modifiée à la main n’est jamais écrasée
+- L’indicateur système signale les changements de statut, par la mise à jour automatique (« B : mort ») ou par toi (« B : vivant (par toi) »)
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête

@@ -1,3 +1,4 @@
+import { normalizeLifeStatus } from '@/types/simulationMemory';
 // roleplayNarration — lot 1 du mode « maître du jeu » (docs/rp-maitre-du-jeu.md).
 //
 // 1. Règles fixes du narrateur + techniques d'écriture, sans exemple (bloc stable).
@@ -44,7 +45,7 @@ export const NARRATION_REMINDER = defaultRules('narrationReminder').split('\n').
  * contient aucune réplique d’exemple.
  */
 export function buildNarrationRules(rules: RuleRender = defaultRules): string {
-  return `${[rules('narrationCore'), rules('ending'), rules('dialogueFormat'), rules('playerConventions'), rules('tone'), rules('continuity')].join('\n')}\n\n${rules('techniques')}`;
+  return `${[rules('narrationCore'), rules('ending'), rules('dialogueFormat'), rules('playerConventions'), rules('tone'), rules('continuity'), rules('deadCharacters')].join('\n')}\n\n${rules('techniques')}`;
 }
 
 /** Textes par défaut (sans surcharge) — voir services/roleplayRules.ts. */
@@ -77,7 +78,7 @@ export function buildLanguageReminder(code?: string | null, rules: RuleRender = 
 
 type GuardSource = Pick<
   SimulationMemoryItem,
-  'id' | 'name' | 'key' | 'age' | 'personality' | 'coreTraits' | 'notThis' | 'sampleLines' | 'spokenLanguage' | 'nationality' | 'isPlayerPersona' | 'characterCategory' | 'pinned'
+  'id' | 'name' | 'key' | 'age' | 'personality' | 'coreTraits' | 'notThis' | 'sampleLines' | 'spokenLanguage' | 'nationality' | 'status' | 'isPlayerPersona' | 'characterCategory' | 'pinned'
 >;
 
 /** Coupe proprement : fin de phrase si possible, sinon fin de mot + « … ». */
@@ -166,6 +167,7 @@ export function buildCharacterGuardBlock(characters: GuardSource[], recentTexts:
     lines.push(`- ${c.name.trim()}${traits ? ` — ${traits}` : ''}`);
     if (spoken) lines.push(`  ${rules('guardLanguage', { langue_parlee: spoken })}`);
     if (nationality) lines.push(`  Nationalité et origines : ${nationality}`);
+    if (normalizeLifeStatus(c.status) === 'mort') lines.push('  Statut : mort');
     if (not) lines.push(`  ${rules('guardNotThis', { pas_ca: not })}`);
     if (samples.length) lines.push(`  ${rules('guardSamples', { repliques: samples.map((s) => `« ${s} »`).join(' ; ') })}`);
   }

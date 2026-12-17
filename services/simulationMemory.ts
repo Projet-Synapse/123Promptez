@@ -24,6 +24,8 @@ import {
   normalizeMemoryKey,
   normalizeCharacterCategory,
   migrateCharacterLocation,
+  normalizeLifeStatus,
+  type CharacterLifeStatus,
   normalizeLinkSubsection,
   normalizeKind,
   MEMORY_FACTION_KINDS,
@@ -84,6 +86,8 @@ function itemsFromLlmArray(
       // Personnages : plus d'emplacement écrit par la MAJ auto (remplacé par nationalité et origines)
       location: section === 'characters' || section === 'persona' ? undefined : (r.location ?? r.emplacement ?? r.place),
       nationality: r.nationality ?? r.nationalite ?? r.origines,
+      status: (r.status ?? r.statut) !== undefined && (r.status ?? r.statut) !== null && (r.status ?? r.statut) !== '' ? normalizeLifeStatus(r.status ?? r.statut) : undefined,
+      resurrection: r.resurrection === true || r.resurrection === 'true' || String(r.resurrection ?? '').toLowerCase() === 'oui' ? true : undefined,
       participants: r.participants,
       time: r.time ?? r.temps ?? r.when,
       owner: r.owner ?? r.proprietaire,
@@ -462,6 +466,7 @@ export async function generateOrRefreshMemory(opts: {
             personality: c.personality,
             extraInfo: c.extraInfo,
             nationality: c.nationality,
+            status: normalizeLifeStatus(c.status),
             userEdited: c.userEdited,
           })),
           links: current.links.map((c) => ({
@@ -839,6 +844,7 @@ export function applyManualMemoryEdit(
     sampleLines?: string;
     spokenLanguage?: string;
     nationality?: string;
+    status?: CharacterLifeStatus;
     location?: string;
     participants?: string;
     time?: string;
@@ -890,6 +896,7 @@ export function applyManualMemoryEdit(
       sampleLines: pick('sampleLines', it.sampleLines),
       spokenLanguage: pick('spokenLanguage', it.spokenLanguage),
       nationality: pick('nationality', it.nationality),
+      status: patch.status !== undefined ? normalizeLifeStatus(patch.status) : it.status,
       location: pick('location', it.location),
       participants: pick('participants', it.participants),
       time: pick('time', it.time),
