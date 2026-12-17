@@ -58,6 +58,10 @@ import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { createRuleRenderer } from '@/services/roleplayRules';
 import { buildModeInjection, buildTasksInjection, chatLangRuleId } from '@/services/chatPrompts';
 import { collectSpeakerCandidates } from '@/services/unknownSpeakerMemory';
+import {
+  isSystemIndicator, makeSystemIndicator, appendSystemIndicator, withoutSystemIndicators,
+  memoryPassIndicatorLines, manualEditIndicator,
+} from '@/services/systemIndicators';
 import { isTenseScene, selectPresentCharacters } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
@@ -1407,6 +1411,8 @@ export default function ChatScreen() {
   };
 
   const runGeneration = async (msg: string, history: { role: string; content: string }[], toolRound = 0, autoInjections: string[] = []) => {
+    // Les indicateurs système et les marqueurs de temps ne sont jamais envoyés à l'IA.
+    history = withoutSystemIndicators(history).filter((h) => !String(h.content ?? '').startsWith(TIME_MARKER_PREFIX));
     if (!activeConversation) return;
     generationTargetRef.current = { wsId: activeWorkspace.id, convId: activeConversation.id };
     setIsLoading(true); setStreamingText('');
@@ -2039,11 +2045,26 @@ export default function ChatScreen() {
     });
   };
 
+  /** Ajoute un indicateur système en bas de la conversation (regroupé avec le précédent s'il est encore le dernier message). */
+  const pushSystemIndicator = (lines: string[]) => {
+    if (!activeConversation || !lines.length) return;
+    const wsId = activeWorkspace.id;
+    const convId = activeConversation.id;
+    const msgs = activeConversation.messages ?? [];
+    const last = msgs[msgs.length - 1];
+    if (last && isSystemIndicator(last.content)) {
+      updateMessageContent(wsId, convId, last.id, appendSystemIndicator(last.content, lines));
+      return;
+    }
+    addMessageToConversation(wsId, convId, { role: 'assistant', content: makeSystemIndicator(lines) });
+  };
+
   const handleExploreNext = async () => {
     if (!activeConversation || !simData?.ending || exploringNext) return;
     setExploringNext(true);
     try {
       const history = (activeConversation.messages ?? [])
+        .filter((m: any) => !isSystemIndicator(m.content))
         .filter((m: any) => !String(m.content ?? '').startsWith(TIME_MARKER_PREFIX))
         .map((m: any) => ({ role: m.role as 'user' | 'assistant' | 'system', content: String(m.content ?? '') }));
       const summary = await generateContinuationSummary({ sim: simData, messages: history, bot, result: simData.ending.result, rules: createRuleRenderer(getRoleplaySettings(profile).ruleOverrides) });
@@ -2086,7 +2107,7 @@ export default function ChatScreen() {
     setMemoryGenerating(true);
     setMemoryRefreshError(null);
     try {
-      const history = (activeConversation.messages ?? []).map((m: any) => ({
+      const history = (activeConversation.messages ?? []).filter((m: any) => !isSystemIndicator(m.content)).map((m: any) => ({
         role: m.role as 'user' | 'assistant' | 'system',
         content: String(m.content ?? ''),
       }));
@@ -2173,6 +2194,19 @@ export default function ChatScreen() {
       }
       if (result.messagesAdded.length > 0) {
         showToast('Vous avez reçu un nouveau message', { tone: 'info' });
+      }
+      if (isSimulation) {
+        pushSystemIndicator(memoryPassIndicatorLines({
+          mode,
+          newSpeakerCharacters: result.newSpeakerCharacters,
+          inventoryAdded: result.inventoryAdded,
+          inventoryRemoved: result.inventoryRemoved,
+          skillsCreated: result.skillsCreated,
+          levelUps: result.levelUps,
+          lifeStagesAdded: result.lifeStagesAdded,
+          messagesAdded: result.messagesAdded,
+          needsCritical: result.needsNext ? newlyCriticalNeeds(emptyNeeds(fc.needs), result.needsNext).map((k) => NEED_META[k].label) : [],
+        }));
       }
     } catch (e: any) {
       if (e instanceof LocalQueueCancelled) {
@@ -2516,9 +2550,20 @@ export default function ChatScreen() {
             .slice(0, 800) || undefined}
           onClose={() => { setShowSimMemory(false); setMemoryFocusItemId(null); }}
           onRefresh={() => void runMemoryGeneration(simData.memory?.initialized ? 'refresh' : 'initial')}
-          onAdd={(section, name, opts) => persistSimMemory(addManualMemoryItem(simData.memory ?? emptySimulationMemory(), section, name, opts))}
-          onRemove={(section, id) => persistSimMemory(removeMemoryItem(simData.memory ?? emptySimulationMemory(), section, id))}
-          onEditItem={(section, id, patch) => persistSimMemory(applyManualMemoryEdit(simData.memory ?? emptySimulationMemory(), section, id, patch))}
+          onAdd={(section, name, opts) => {
+            persistSimMemory(addManualMemoryItem(simData.memory ?? emptySimulationMemory(), section, name, opts));
+            if (isSimulation) pushSystemIndicator([manualEditIndicator(section, name, 'add')]);
+          }}
+          onRemove={(section, id) => {
+            const nm = String(((simData.memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id)?.name ?? '');
+            persistSimMemory(removeMemoryItem(simData.memory ?? emptySimulationMemory(), section, id));
+            if (isSimulation && nm) pushSystemIndicator([manualEditIndicator(section, nm, 'remove')]);
+          }}
+          onEditItem={(section, id, patch) => {
+            const nm = String(((simData.memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id)?.name ?? '');
+            persistSimMemory(applyManualMemoryEdit(simData.memory ?? emptySimulationMemory(), section, id, patch));
+            if (isSimulation && nm) pushSystemIndicator([manualEditIndicator(section, String(patch?.name ?? nm), 'edit')]);
+          }}
           onMarkSeen={(section, id) => persistSimMemory(markMemoryItemSeen(simData.memory ?? emptySimulationMemory(), section, id))}
           onTogglePin={(section, id) => {
             const next = toggleMemoryPin(simData.memory ?? emptySimulationMemory(), section, id);

@@ -12,6 +12,7 @@ import { layoutRoleplayBubbles } from '@/services/roleplayBubbles';
 import { stripHistoryMarkers } from '@/services/historyMarker';
 import { normalizeMemoryKey } from '@/types/simulationMemory';
 import { TIME_MARKER_PREFIX } from '@/types/simulationClock';
+import { isSystemIndicator, readSystemIndicator } from '@/services/systemIndicators';
 
 const RP_ACCENT = '#9B59B6';
 
@@ -152,6 +153,24 @@ export function ChatBubble({
       player: true,
     });
   }, [roleplayMode, isUser, isSyntheticCard, message.content, rpNames, rpPersonaNames, presentNpcNames]);
+
+  if (isSystemIndicator(message.content)) {
+    const lines = readSystemIndicator(message.content);
+    return (
+      <View style={{ alignItems: 'center', marginVertical: Spacing.xs, gap: 2 }}>
+        {lines.map((line, i) => (
+          <View key={`sys-${i}`} style={{
+            flexDirection: 'row', alignItems: 'center', gap: 5,
+            paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill,
+            backgroundColor: 'rgba(12,12,18,0.35)', borderWidth: 1, borderColor: themeAccent + '33',
+          }}>
+            <MaterialIcons name="info-outline" size={11} color="rgba(255,255,255,0.7)" />
+            <Text style={{ fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.75)' }}>{line}</Text>
+          </View>
+        ))}
+      </View>
+    );
+  }
 
   if (message.content.startsWith(TIME_MARKER_PREFIX)) {
     const label = message.content.slice(TIME_MARKER_PREFIX.length).trim();
