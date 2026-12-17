@@ -133,8 +133,22 @@ export function selectPresentCharacters<T extends GuardSource>(
   characters: T[],
   recentTexts: string[],
   max: number = GUARD_LIMITS.maxCharacters,
+  presentNames: string[] = [],
 ): T[] {
   const npcs = characters.filter((c) => !c.isPlayerPersona && c.name?.trim());
+  // Présents suivis par l'application (commandes /entre, /sort) : en tête, dans leur ordre.
+  const present: T[] = [];
+  for (const n of presentNames) {
+    const k = normalizeMemoryKey(n);
+    const c = npcs.find((x) => !present.includes(x) && (normalizeMemoryKey(x.name) === k || isMentioned(x, k)));
+    if (c) present.push(c);
+  }
+  if (present.length) {
+    const texts = recentTexts.slice(-GUARD_LIMITS.recentMessages).map((t) => normalizeMemoryKey(t));
+    const mentioned = selectPresentCharacters(npcs.filter((c) => !present.includes(c)), recentTexts, max)
+      .filter((c) => texts.some((t) => isMentioned(c, t)));
+    return [...present, ...mentioned].slice(0, max);
+  }
   const texts = recentTexts.slice(-GUARD_LIMITS.recentMessages).map((t) => normalizeMemoryKey(t));
   const scored: { c: T; recency: number }[] = [];
   for (const c of npcs) {
@@ -155,9 +169,9 @@ export function selectPresentCharacters<T extends GuardSource>(
  * Bloc volatile : rappel de narration + fiche condensée des PNJ présents.
  * Toujours non vide : le rappel de narration est répété à chaque tour.
  */
-export function buildCharacterGuardBlock(characters: GuardSource[], recentTexts: string[], rules: RuleRender = defaultRules): string {
+export function buildCharacterGuardBlock(characters: GuardSource[], recentTexts: string[], rules: RuleRender = defaultRules, presentNames: string[] = []): string {
   const lines: string[] = [];
-  for (const c of selectPresentCharacters(characters, recentTexts)) {
+  for (const c of selectPresentCharacters(characters, recentTexts, GUARD_LIMITS.maxCharacters, presentNames)) {
     const traits = condensedTraits(c);
     const not = clip(c.notThis ?? '', GUARD_LIMITS.notThis).replace(/[.\s]+$/, '');
     const samples = parseSampleLines(c.sampleLines);
