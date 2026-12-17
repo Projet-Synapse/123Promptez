@@ -1,3 +1,5 @@
+import { addUnknownSpeakersToMemory, collectSpeakerCandidates } from '@/services/unknownSpeakerMemory';
+
 import { defaultRules, type RuleRender } from '@/services/roleplayRules';
 import { buildMemoryExtractSystem, buildMemoryRetrySystem } from '@/services/memoryPrompts';
 import { Platform } from 'react-native';
@@ -348,6 +350,8 @@ export type MemoryPassResult = {
   knownNumbersNext?: SimulationKnownNumber[];
   pendingNext?: string[];
   messagesAdded: SimulationFeatureMessageItem[];
+  /** Fiches créées pour des locuteurs sans fiche détectés dans les textes */
+  newSpeakerCharacters: string[];
   /** true si le JSON LLM a été parsé */
   parsed: boolean;
   /** Inventaire fusionné (si features.inventory) — sinon undefined */
@@ -373,6 +377,11 @@ export async function generateOrRefreshMemory(opts: {
   featureContent?: SimulationFeatureContent | null;
   /** Blocs « Règles de l'IA » (surcharges de la joueuse) */
   rules?: RuleRender;
+  /**
+   * Locuteurs sans fiche détectés dans les textes (introduction, messages de la joueuse et de l'IA).
+   * Absent = détection faite ici sur tous les messages.
+   */
+  speakerCandidates?: ReturnType<typeof collectSpeakerCandidates>;
 }): Promise<MemoryPassResult> {
   const { sim, messages, bot, mode, signal } = opts;
   const rules = opts.rules ?? defaultRules;
@@ -761,8 +770,27 @@ export async function generateOrRefreshMemory(opts: {
     messagesNext = messagesAdded.length ? [...messagesAdded, ...existing] : existing;
   }
 
+  // Locuteurs sans fiche → fiches minimales (jamais le persona, jamais d'écrasement)
+  const personaNames = [
+    ...(sim.personas ?? []).map((p) => String(p?.name ?? '')),
+    ...next.persona.map((p) => p.name),
+    ...next.characters.filter((c) => c.isPlayerPersona).map((c) => c.name),
+  ].map((n) => n.trim()).filter(Boolean);
+  const candidates = opts.speakerCandidates ?? collectSpeakerCandidates(
+    [...(sim.world?.introduction ? [sim.world.introduction] : []), ...messages.map((m) => String(m.content ?? ''))],
+    {
+      npcNames: [
+        ...(sim.characters ?? []).map((c) => String(c?.name ?? '')),
+        ...next.characters.filter((c) => !c.isPlayerPersona).map((c) => c.name),
+      ].filter(Boolean),
+      personaNames,
+    },
+  );
+  const speakers = addUnknownSpeakersToMemory(next, candidates, personaNames);
+
   return {
-    memory: next,
+    memory: speakers.memory,
+    newSpeakerCharacters: speakers.created,
     inventoryAdded,
     inventoryRemoved,
     skillsNext,

@@ -468,3 +468,8 @@ Les bulles de personnages sont décidées à l’affichage par l’application (
 - Les exclusions restent : pensée explicite, texte lu, mot court cité.
 - L’ancien réglage « un seul PNJ » est retiré : ce cas est appliqué par défaut.
 - detectUnknownSpeakers liste les locuteurs étiquetés sans fiche (hors persona), pour la mise à jour de la mémoire.
+
+
+## Locuteurs sans fiche ajoutés à la mémoire (non publié)
+
+À chaque mise à jour de la mémoire, les locuteurs étiquetés « Nom : “…” » repérés par le parseur des bulles sont transmis comme candidats (introduction, message de bienvenue, messages de la joueuse et de l’IA). services/unknownSpeakerMemory.ts crée une fiche minimale (catégorie anecdotique, nom, didascalie et réplique) si aucune fiche ne correspond (clé normalisée, ou nom contenu mot à mot dans un autre). Le persona n’est jamais créé, et aucune fiche existante n’est modifiée. Le résultat expose newSpeakerCharacters, utilisé par l’indicateur « Nouveau personnage : … ».

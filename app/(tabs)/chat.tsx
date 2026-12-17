@@ -57,6 +57,7 @@ import { decideAutoMemoryPass } from '@/types/simulationMemory';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { createRuleRenderer } from '@/services/roleplayRules';
 import { buildModeInjection, buildTasksInjection, chatLangRuleId } from '@/services/chatPrompts';
+import { collectSpeakerCandidates } from '@/services/unknownSpeakerMemory';
 import { isTenseScene, selectPresentCharacters } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
@@ -2090,9 +2091,20 @@ export default function ChatScreen() {
         content: String(m.content ?? ''),
       }));
       const feats = simData.features ?? emptySimulationFeatures();
+      // Locuteurs sans fiche (« Assaillant principal: “…” ») : candidats explicites pour la mémoire
+      const speakerPersonaNames = (simData.personas ?? []).map((p: any) => String(p?.name ?? '')).filter(Boolean);
+      const speakerNpcNames = [
+        ...(simData.characters ?? []).map((c: any) => String(c?.name ?? '')),
+        ...(simData.memory?.characters ?? []).filter((c: any) => !c.isPlayerPersona).map((c: any) => String(c.name ?? '')),
+      ].filter(Boolean);
+      const speakerCandidates = collectSpeakerCandidates(
+        [String(simData.world?.introduction ?? ''), String(simData.world?.welcomeMessage ?? ''), ...history.map((m) => m.content)],
+        { npcNames: speakerNpcNames, personaNames: speakerPersonaNames },
+      );
       const result = await generateOrRefreshMemory({
         sim: simData,
         messages: history,
+        speakerCandidates,
         bot,
         mode,
         features: { inventory: !!feats.inventory, messages: !!feats.messages, skills: !!feats.skills, needs: !!feats.needs },

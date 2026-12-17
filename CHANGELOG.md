@@ -21,6 +21,11 @@ de la release GitHub (texte auto-généré).
 - Attribution : marqueur, puis locuteur nommé, puis un seul PNJ présent, sinon bulle sans nom (style neutre). Ton persona n’est jamais attribué à un PNJ
 - L’option « rattrapage si un seul PNJ est connu » disparaît des réglages : ce comportement est désormais appliqué par défaut, et une citation ambiguë devient une bulle sans nom au lieu de rester dans la narration
 
+### Roleplay — personnages sans fiche ajoutés à la mémoire
+- Quand un locuteur sans fiche apparaît dans un texte (« Assaillant principal: “…” », dans l’introduction, tes messages ou ceux de l’IA), la mise à jour suivante de la mémoire lui crée une fiche minimale : son nom, et ce que le texte dit de lui (didascalie, réplique)
+- Pas de doublon : un nom déjà présent, ou qui correspond à une fiche existante, n’est pas recréé. Une fiche existante n’est jamais modifiée, surtout si tu l’as modifiée à la main. Aucune fiche n’est créée pour ton persona
+- Une fois la fiche créée, les bulles de ce personnage reprennent son nom et sa couleur
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête
