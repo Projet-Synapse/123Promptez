@@ -77,7 +77,7 @@ export function buildLanguageReminder(code?: string | null, rules: RuleRender = 
 
 type GuardSource = Pick<
   SimulationMemoryItem,
-  'id' | 'name' | 'key' | 'age' | 'personality' | 'coreTraits' | 'notThis' | 'sampleLines' | 'spokenLanguage' | 'isPlayerPersona' | 'characterCategory' | 'pinned'
+  'id' | 'name' | 'key' | 'age' | 'personality' | 'coreTraits' | 'notThis' | 'sampleLines' | 'spokenLanguage' | 'nationality' | 'isPlayerPersona' | 'characterCategory' | 'pinned'
 >;
 
 /** Coupe proprement : fin de phrase si possible, sinon fin de mot + « … ». */
@@ -147,7 +147,7 @@ export function selectPresentCharacters<T extends GuardSource>(
       .slice(0, max)
       .map((s) => s.c);
   }
-  return npcs.filter((c) => c.notThis?.trim() || c.coreTraits?.trim() || c.sampleLines?.trim() || c.spokenLanguage?.trim()).slice(0, Math.min(2, max));
+  return npcs.filter((c) => c.notThis?.trim() || c.coreTraits?.trim() || c.sampleLines?.trim() || c.spokenLanguage?.trim() || c.nationality?.trim()).slice(0, Math.min(2, max));
 }
 
 /**
@@ -161,9 +161,11 @@ export function buildCharacterGuardBlock(characters: GuardSource[], recentTexts:
     const not = clip(c.notThis ?? '', GUARD_LIMITS.notThis).replace(/[.\s]+$/, '');
     const samples = parseSampleLines(c.sampleLines);
     const spoken = clip(c.spokenLanguage ?? '', GUARD_LIMITS.spokenLanguage).replace(/[.\s]+$/, '');
-    if (!traits && !not && samples.length === 0 && !spoken) continue;
+    const nationality = clip(c.nationality ?? '', 80).replace(/[.\s]+$/, '');
+    if (!traits && !not && samples.length === 0 && !spoken && !nationality) continue;
     lines.push(`- ${c.name.trim()}${traits ? ` — ${traits}` : ''}`);
     if (spoken) lines.push(`  ${rules('guardLanguage', { langue_parlee: spoken })}`);
+    if (nationality) lines.push(`  Nationalité et origines : ${nationality}`);
     if (not) lines.push(`  ${rules('guardNotThis', { pas_ca: not })}`);
     if (samples.length) lines.push(`  ${rules('guardSamples', { repliques: samples.map((s) => `« ${s} »`).join(' ; ') })}`);
   }

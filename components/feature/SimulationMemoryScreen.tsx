@@ -52,6 +52,7 @@ type EditPatch = {
   notThis?: string;
   sampleLines?: string;
   spokenLanguage?: string;
+  nationality?: string;
   location?: string;
   participants?: string;
   time?: string;
@@ -273,7 +274,7 @@ function previewLine(section: MemorySectionId, it: SimulationMemoryItem): string
     return it.summary || '';
   }
   if (section === 'characters') {
-    const bits = [it.age ? `${it.age} ans` : '', it.location, it.personality || it.summary]
+    const bits = [it.age ? `${it.age} ans` : '', it.nationality, it.personality || it.summary]
       .filter(Boolean);
     return bits.join(' · ');
   }
