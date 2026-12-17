@@ -64,6 +64,8 @@ de la release GitHub (texte auto-généré).
 
 - **Roleplay — mémoire selon la scène** : les personnages présents dans la scène passent en premier dans ce que l'IA relit à chaque tour, le résumé du lieu actuel lui est rappelé, les fiches épinglées et principales passent d'abord, et quand la mémoire est très longue les fiches en trop sont nommées au lieu d'être coupées sans rien dire (blocs modifiables dans « Règles de l'IA »).
 
+- **Roleplay — alias** : nouveau champ « Autres noms (alias) » sur les fiches personnages ; l'application reconnaît ces noms partout (bulles et avatars, présence dans la scène, liens [[…]], morts, commandes) et la mise à jour automatique peut en ajouter sans jamais toucher une fiche modifiée à la main.
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête

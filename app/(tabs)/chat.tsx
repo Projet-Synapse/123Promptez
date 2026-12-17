@@ -53,7 +53,7 @@ import { SimulationFeatureScreen } from '@/components/feature/SimulationFeatureS
 import { PhoneFrame, PhoneLockScreen, PhoneHomeScreen, PhoneSimpleApp, PhoneMessagesApp } from '@/components/feature/SimulationPhone';
 import { SimulationNeedsScreen } from '@/components/feature/SimulationNeedsScreen';
 import { listKnowledgeFolderOptions } from '@/types/simulationKnowledge';
-import { decideAutoMemoryPass } from '@/types/simulationMemory';
+import { aliasList, decideAutoMemoryPass, namesWithAliases } from '@/types/simulationMemory';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { createRuleRenderer } from '@/services/roleplayRules';
 import { buildModeInjection, buildTasksInjection, chatLangRuleId } from '@/services/chatPrompts';
@@ -2217,7 +2217,7 @@ export default function ChatScreen() {
       const speakerPersonaNames = (simData.personas ?? []).map((p: any) => String(p?.name ?? '')).filter(Boolean);
       const speakerNpcNames = [
         ...(simData.characters ?? []).map((c: any) => String(c?.name ?? '')),
-        ...(simData.memory?.characters ?? []).filter((c: any) => !c.isPlayerPersona).map((c: any) => String(c.name ?? '')),
+        ...namesWithAliases((simData.memory?.characters ?? []).filter((c: any) => !c.isPlayerPersona)),
       ].filter(Boolean);
       const speakerCandidates = collectSpeakerCandidates(
         [String(simData.world?.introduction ?? ''), String(simData.world?.welcomeMessage ?? ''), ...history.map((m) => m.content)],
@@ -2408,7 +2408,7 @@ export default function ChatScreen() {
     if (!sceneEvent && opts?.lastAssistant && mem.initialized) {
       const npcNames = [
         ...(simData.characters ?? []).map((c: any) => String(c?.name ?? '')),
-        ...(mem.characters ?? []).map((c: any) => String(c?.name ?? '')),
+        ...namesWithAliases(mem.characters ?? []),
       ].filter(Boolean);
       const personaNames = (simData.personas ?? []).map((p: any) => String(p?.name ?? '')).filter(Boolean);
       // Une seule passe par nouveau nom (pas de relance à chaque tour si la passe échoue).
@@ -2914,7 +2914,7 @@ export default function ChatScreen() {
                         personaNames={(activeConversation.simulation.personas ?? []).map((p: any) => String(p?.name ?? '')).filter(Boolean)}
                         simCharacters={[
                           ...(activeConversation.simulation.characters ?? []).map((c: any) => ({ name: c.name, avatarUri: c.avatarUri, avatarColor: c.avatarColor })),
-                          ...(activeConversation.simulation.memory?.characters ?? []).filter((c: any) => !c.isPlayerPersona).map((c: any) => ({ name: c.name, avatarUri: c.avatarUri, avatarColor: c.avatarColor })),
+                          ...(activeConversation.simulation.memory?.characters ?? []).filter((c: any) => !c.isPlayerPersona).flatMap((c: any) => [c.name, ...aliasList(c)].map((name: string) => ({ name, avatarUri: c.avatarUri, avatarColor: c.avatarColor }))),
                         ]}
                       />
                     </View>
@@ -3031,11 +3031,11 @@ export default function ChatScreen() {
                         })),
                         ...(simData?.memory?.characters ?? [])
                           .filter((c: any) => !c.isPlayerPersona)
-                          .map((c: any) => ({
-                            name: c.name,
+                          .flatMap((c: any) => [c.name, ...aliasList(c)].map((name: string) => ({
+                            name,
                             avatarUri: c.avatarUri,
                             avatarColor: c.avatarColor,
-                          })),
+                          }))),
                       ]
                     : undefined
                 }

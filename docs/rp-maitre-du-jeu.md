@@ -558,3 +558,13 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - Lieu actuel : si une fiche Map correspond au lieu suivi, son résumé (300 caractères max) est ajouté à l'état du monde par le nouveau bloc modifiable `scenePlaceInfo` (partie volatile).
 
 **Snapshots** : 0/14 et 0/35 modifiés (les fixtures sont déjà dans l'ordre, sans débordement ni scène suivie ; les nouveaux cas sont couverts par tests/memoryScene.test.ts).
+
+
+## Lot MJ-7 — Alias des personnages
+
+- Nouveau champ `aliases` (texte, noms séparés par des virgules) sur les fiches personnages, en tête de la fiche « Autres noms (alias) ». `normalizeAliases` dédoublonne (accents et casse ignorés) et accepte un texte ou un tableau (réponse de l'IA).
+- Reconnaissance par alias : locuteurs (plus de fiche « inconnue » créée pour un alias, avatar repris dans les bulles), présence dans la fiche condensée, `[[wikilinks]]` (le nom exact l'emporte), détection des morts et commandes de scène (déjà branchées sur `aliases`).
+- Mémoire : schéma de la passe IA enrichi de `aliases` ; mise à jour auto = union des alias ; fiche modifiée à la main = alias conservés (enrichis seulement s'ils sont vides). Prompt : « aussi appelé: … » dans la ligne du personnage.
+- Migration : aucune (champ nouveau, facultatif).
+
+**Snapshots** : 0/14 `roleplayPrompt` ; 2/35 `promptBlocks` (memoire.extraction, memoire.relance) : une ligne du schéma JSON des personnages gagne `"aliases"`.
