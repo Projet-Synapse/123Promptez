@@ -62,14 +62,9 @@ export function narrationLanguageName(code?: string | null): string {
   return LANGUAGE_NAMES[String(code ?? '').toLowerCase()] ?? LANGUAGE_NAMES.fr;
 }
 
-/** Règle de langue du bloc stable (remplace la consigne « réponds toujours en … » en roleplay). */
-export function buildLanguageRule(code?: string | null, rules: RuleRender = defaultRules): string {
-  return rules('language', { langue: narrationLanguageName(code) });
-}
-
-/** Rappel court de la règle de langue (bloc volatile). */
-export function buildLanguageReminder(code?: string | null, rules: RuleRender = defaultRules): string {
-  return rules('languageReminder', { langue: narrationLanguageName(code) });
+/** Unique ligne factuelle de langue (bloc volatile, fin de prompt). */
+export function buildLanguageLine(code?: string | null, rules: RuleRender = defaultRules): string {
+  return rules('narrationLanguageLine', { langue: narrationLanguageName(code) });
 }
 
 // ── 2. Garde-fou « version propre à cette fiche » ─────────────────────────

@@ -629,3 +629,18 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - Vérification : `services/narrationLanguageCheck.ts` lit les paragraphes de narration de la réponse (bulles de narration seulement ; répliques entre guillemets, blocs de code et liens retirés). Un paragraphe d'au moins 12 mots est signalé seulement si une autre langue (fr, en, es, de, it, pt) a au moins 4 mots-outils exclusifs, au moins 3 fois plus que la langue choisie, et au moins 15 % des mots. Pas de vérification si la langue choisie est le chinois, le japonais ou l'arabe. Indicateur « Langue de la narration : un passage semble écrit en … » avec « Régénérer » (dernière réponse seulement), aucune relance automatique.
 
 **Snapshots** : 0/14 et 0/35 (les scénarios sont en français, comme avant).
+
+
+## PR B — Suppression des prompts sur la langue parlée
+
+Demande de Marianne : « Tu peux enlever les prompts sur la langue parlée, du coup. On n'en aura plus besoin. »
+
+- Blocs supprimés de « Règles de l'IA » : `language` (règle complète, avec la déduction de la langue d'après l'origine, l'univers et le contexte), `languageReminder` (rappel de fin prioritaire) et `languageSystemNote` (note ajoutée sous le prompt général en roleplay).
+- À la place, **une seule ligne factuelle**, bloc modifiable `narrationLanguageLine` (groupe Langue, volatile, fin de prompt) : « Langue : la narration et les descriptions sont en {langue} ; chaque personnage parle dans sa « Langue parlée ». » `{langue}` = champ « Langue de la narration » du roleplay (PR A). Aucune déduction, aucune mention d'origine.
+- Les champs « Langue parlée » et « Nationalité et origines » restent dans la fiche et la fiche condensée (« Langue parlée : … », « Nationalité et origines : … »).
+- Surcharges enregistrées des blocs supprimés : ignorées proprement (`normalizeRuleOverrides` ne garde que les blocs connus), sans erreur ni effet sur le prompt.
+- `services/languagePrompt.ts` **conservé** : il ne s'agit pas d'un prompt envoyé à l'IA, mais du retrait, en roleplay seulement, des phrases du prompt général qui imposent une langue de réponse (« Réponds toujours en français »). Sans ce retrait, une telle phrase contredirait une « Langue de la narration » autre que le français et la langue parlée des personnages. Hors roleplay, rien ne change (langue de l'interface et prompts du chat intacts). Seule la note `languageSystemNote` qui suivait ce retrait est supprimée.
+
+**Snapshots** :
+- `roleplayPrompt.snapshot.json` : 8/14 scénarios modifiés (debut, avance, choixSansQuestion, vide — parties stable et volatile). Retirés : le bloc « ### LANGUE » et ses 3 puces en tête de la partie stable, et le « LANGUE (rappel) » de fin. Ajoutée : la ligne « Langue : la narration et les descriptions sont en français ; chaque personnage parle dans sa « Langue parlée ». » (ou « en anglais » selon le scénario). 9 lignes uniques retirées, 3 ajoutées.
+- `promptBlocks.snapshot.json` : 2/35 modifiés (tour.stable, tour.volatile), même changement.

@@ -14,7 +14,7 @@ import { createRuleRenderer, defaultRules, type RuleRender } from '@/services/ro
 import { buildWritingGuidesBlock, type WritingGuide } from '@/services/writingGuides';
 import { buildDilemmaChoicesBlock, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
 import { buildLengthReminder } from '@/services/roleplayLength';
-import { buildCharacterGuardBlock, buildLanguageReminder, buildLanguageRule, buildSceneRecallBlock, isTenseScene } from '@/services/roleplayNarration';
+import { buildCharacterGuardBlock, buildLanguageLine, buildSceneRecallBlock, isTenseScene } from '@/services/roleplayNarration';
 import { normalizeMemoryKey } from '@/types/simulationMemory';
 
 export interface RoleplayTurn {
@@ -109,7 +109,7 @@ export function buildRoleplayTurn(
   const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent, rules, scene.present ?? []);
   const tense = isTenseScene(recent) ? rules('tenseScene') : '';
   return {
-    stable: `${buildLanguageRule(opts.narrationLanguage, rules)}${stable}${kb ? `\n\n${kb}` : ''}${guides ? `\n\n${guides}` : ''}`,
+    stable: `${stable}${kb ? `\n\n${kb}` : ''}${guides ? `\n\n${guides}` : ''}`,
     volatile: [
       buildWorldStateBlock(sim, scene, rules),
       ...(opts.turnInjections ?? []).map((s) => s.trim()),
@@ -120,8 +120,8 @@ export function buildRoleplayTurn(
       guard,
       // Rappel du format tout près de la fin : un modèle qui ne suit pas la consigne de tête écrit sinon tout en narration.
       rules('formatReminder'),
-      // Langue tout près de la fin : c'est la consigne que les modèles oublient le plus.
-      buildLanguageReminder(opts.narrationLanguage, rules),
+      // Une seule ligne factuelle de langue, en fin de prompt.
+      buildLanguageLine(opts.narrationLanguage, rules),
       tense,
     ].filter(Boolean).join('\n\n'),
   };

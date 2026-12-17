@@ -4,13 +4,13 @@ import { ROLEPLAY_RULES, getRuleDef } from '@/services/roleplayRules';
 import { emptySimulationData } from '@/types/simulation';
 
 describe('rappel du format en fin de prompt', () => {
-  it('le bloc existe, est modifiable et placé juste avant le rappel de langue', () => {
+  it('le bloc existe, est modifiable et placé juste avant la ligne de langue', () => {
     const def = getRuleDef('formatReminder');
     expect(def.placement).toBe('volatile');
     const { volatile } = buildRoleplayTurn(emptySimulationData(), { narrationLanguage: 'fr' });
     const f = volatile.indexOf('FORMAT (rappel)');
     expect(f).toBeGreaterThan(volatile.indexOf('RAPPEL DE NARRATION'));
-    expect(volatile.indexOf('LANGUE (rappel)')).toBeGreaterThan(f);
+    expect(volatile.indexOf('Langue : la narration')).toBeGreaterThan(f);
   });
   it('sans exemple de réplique', () => {
     expect(getRuleDef('formatReminder').defaultText).not.toMatch(/«[^»]*»/);

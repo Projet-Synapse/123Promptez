@@ -26,9 +26,9 @@ describe('priorité des champs de la joueuse', () => {
   it('le rappel de fin redit la priorité, et la langue arrive tout près de la fin', () => {
     const { volatile } = buildRoleplayTurn(fullSim(), { narrationLanguage: 'fr', recentTexts: ['a'] });
     expect(volatile).toContain('aucun pouvoir hors fiche');
-    const lang = volatile.lastIndexOf('LANGUE (rappel)');
+    const lang = volatile.lastIndexOf('Langue : la narration');
     expect(lang).toBeGreaterThan(volatile.indexOf('RAPPEL DE NARRATION'));
-    expect(volatile.slice(lang)).toContain('chaque personnage parle la langue de sa fiche');
+    expect(volatile.slice(lang)).toContain('chaque personnage parle dans sa « Langue parlée »');
   });
 });
 
