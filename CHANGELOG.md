@@ -60,6 +60,8 @@ de la release GitHub (texte auto-généré).
 
 - **Roleplay — initiative de l'IA** : l'IA peut maintenant signaler elle-même un changement (entrée, sortie, lieu, objet, message, compétence, besoin, objectif, mort…) par une commande invisible ; l'application l'applique avec un indicateur « Initiative de l'IA » et un bouton Annuler. Commandes inconnues ou de modules désactivés ignorées ; jamais de résurrection sans le mot dédié ; une fiche que tu as modifiée à la main n'est que proposée. Consigne modifiable dans « Règles de l'IA » (Scène).
 
+- **Roleplay — mémoire automatique plus fiable** : une mort, un nouveau personnage qui parle ou une commande de scène déclenchent la mise à jour de la mémoire au bon moment ; les indicateurs et marqueurs de temps ne comptent plus comme des messages ; mise à jour régulière tous les 12 messages du récit.
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête

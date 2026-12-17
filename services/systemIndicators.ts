@@ -12,6 +12,20 @@ export function isSystemIndicator(content: unknown): boolean {
   return String(content ?? '').startsWith(SYSTEM_INDICATOR_PREFIX);
 }
 
+/**
+ * Messages « du récit » (joueuse et IA) à partir de l'index from : les indicateurs
+ * ⟦SYSTÈME⟧ et marqueurs ⟦TEMPS⟧ ne comptent pas (ils ne font pas avancer l'histoire).
+ */
+export function countStoryMessages(messages: { content?: unknown }[], from = 0): number {
+  let n = 0;
+  for (let i = Math.max(0, from); i < messages.length; i++) {
+    const c = String(messages[i]?.content ?? '');
+    if (c.startsWith(SYSTEM_INDICATOR_PREFIX) || c.startsWith('⟦TEMPS⟧')) continue;
+    n++;
+  }
+  return n;
+}
+
 export function makeSystemIndicator(lines: string[]): string {
   const clean = lines.map((l) => l.trim()).filter(Boolean);
   return SYSTEM_INDICATOR_PREFIX + clean.join('\n');

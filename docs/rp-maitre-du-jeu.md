@@ -535,3 +535,16 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - Non fait (prudence) : déduction automatique du lieu ou des présents depuis les locuteurs ou des lignes « Lieu : » — trop de faux positifs possibles ; l'IA et la joueuse passent par les commandes.
 
 **Snapshots** : 5/14 scénarios `roleplayPrompt` (parties stables + non découpé) et 7/35 `promptBlocks` (sim.* et tour.stable) modifiés : ajout du seul bloc `sceneCommandTags` (16 lignes uniques ajoutées, 0 retirée).
+
+
+## Lot MJ-5 — Déclencheurs fiables de la mémoire automatique
+
+- `countStoryMessages` (services/systemIndicators.ts) : seuls les messages du récit comptent ; les indicateurs ⟦SYSTÈME⟧ et marqueurs ⟦TEMPS⟧ ne font plus avancer le compteur. Corrige un décalage : l'index de la dernière passe comptait la liste sans indicateurs, alors que le compteur du tour les comptait (passes trop fréquentes dès qu'il y avait des indicateurs).
+- `decideAutoMemoryPass` : nouveaux paramètres `freshStory` et `sceneEvent`.
+  - mort appliquée (détection ou commande) → passe dès le tour ;
+  - nouveau locuteur sans fiche → passe dès le tour, **une seule fois par nom** (pas de relance à chaque tour si une passe échoue) ;
+  - commande appliquée (joueuse ou IA) → passe dès 2 messages du récit ;
+  - passe régulière : 12 messages du récit (au lieu de 10 au compteur brut).
+- Les autres déclencheurs (numéro, objet/message, [[noms]], contact) sont inchangés, mais comptés en messages du récit. Sans `freshStory`, l'ancien calcul est conservé.
+
+**Snapshots** : 0/14 et 0/35 modifiés (aucun texte envoyé à l'IA ne change).
