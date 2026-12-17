@@ -26,6 +26,12 @@ de la release GitHub (texte auto-généré).
 - Pas de doublon : un nom déjà présent, ou qui correspond à une fiche existante, n’est pas recréé. Une fiche existante n’est jamais modifiée, surtout si tu l’as modifiée à la main. Aucune fiche n’est créée pour ton persona
 - Une fois la fiche créée, les bulles de ce personnage reprennent son nom et sa couleur
 
+### Roleplay — indicateurs système dans la conversation
+- De petites lignes discrètes apparaissent en bas de la conversation à chaque mise à jour de la mémoire, et pour chaque nouveauté : nouveau personnage, inventaire, compétences, étapes de vie, messages reçus, besoins critiques
+- Quand tu modifies la mémoire en cours de partie : « Mémoire mise à jour (par toi) : fiche Homelander »
+- Plusieurs mises à jour arrivées ensemble sont regroupées dans un même indicateur
+- Les indicateurs restent dans la conversation, à l’endroit où la mise à jour a eu lieu, et ne sont jamais envoyés à l’IA (les marqueurs de temps non plus)
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête

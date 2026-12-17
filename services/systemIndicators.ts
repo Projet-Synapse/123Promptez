@@ -1,0 +1,79 @@
+// Indicateurs système de la conversation (roleplay) : petites lignes d'information,
+// jamais des messages de l'IA, jamais envoyées à l'IA.
+//
+// Stockés comme messages de la conversation avec le préfixe SYSTEM_INDICATOR_PREFIX,
+// sur le modèle des marqueurs de temps ⟦TEMPS⟧. Persistants : ils restent dans la
+// conversation, à l'endroit où la mise à jour a eu lieu.
+// Module pur.
+
+export const SYSTEM_INDICATOR_PREFIX = '⟦SYSTÈME⟧';
+
+export function isSystemIndicator(content: unknown): boolean {
+  return String(content ?? '').startsWith(SYSTEM_INDICATOR_PREFIX);
+}
+
+export function makeSystemIndicator(lines: string[]): string {
+  const clean = lines.map((l) => l.trim()).filter(Boolean);
+  return SYSTEM_INDICATOR_PREFIX + clean.join('\n');
+}
+
+export function readSystemIndicator(content: string): string[] {
+  return String(content ?? '').slice(SYSTEM_INDICATOR_PREFIX.length).split('\n').map((l) => l.trim()).filter(Boolean);
+}
+
+/** Ajoute des lignes à un indicateur existant, sans doublon. */
+export function appendSystemIndicator(content: string, lines: string[]): string {
+  const all = readSystemIndicator(content);
+  for (const l of lines.map((x) => x.trim()).filter(Boolean)) if (!all.includes(l)) all.push(l);
+  return SYSTEM_INDICATOR_PREFIX + all.join('\n');
+}
+
+/** Retire les indicateurs d'un historique destiné à l'IA. */
+export function withoutSystemIndicators<T extends { content?: unknown }>(history: T[]): T[] {
+  return history.filter((m) => !isSystemIndicator(m.content));
+}
+
+const SECTION_LABELS: Record<string, string> = {
+  persona: 'persona',
+  characters: 'fiche',
+  links: 'lien',
+  places: 'lieu',
+  factions: 'faction',
+};
+
+export function manualEditIndicator(section: string, name: string, kind: 'edit' | 'add' | 'remove' = 'edit'): string {
+  const label = SECTION_LABELS[section] ?? 'élément';
+  const verb = kind === 'add' ? 'ajoutée' : kind === 'remove' ? 'supprimée' : '';
+  const what = label === 'fiche' || label === 'persona' ? `${label} ${name}` : `${label} ${name}`;
+  return `Mémoire mise à jour (par toi) : ${what}${verb ? ' (' + verb + ')' : ''}`.trim();
+}
+
+export interface MemoryPassSummary {
+  mode: 'initial' | 'refresh';
+  newSpeakerCharacters?: string[];
+  inventoryAdded?: { name: string }[];
+  inventoryRemoved?: { name: string }[];
+  skillsCreated?: { name: string }[];
+  levelUps?: { name: string; level: number }[];
+  lifeStagesAdded?: unknown[];
+  messagesAdded?: unknown[];
+  needsCritical?: string[];
+  memoryChanged?: boolean;
+}
+
+export function memoryPassIndicatorLines(s: MemoryPassSummary): string[] {
+  const lines: string[] = [];
+  const speakers = s.newSpeakerCharacters ?? [];
+  if (s.memoryChanged !== false) {
+    lines.push(s.mode === 'initial' ? 'Mémoire initialisée' : 'Mémoire mise à jour');
+  }
+  for (const n of speakers) lines.push(`Nouveau personnage : ${n}`);
+  for (const i of s.inventoryAdded ?? []) lines.push(`Nouvel objet dans l’inventaire : ${i.name}`);
+  for (const i of s.inventoryRemoved ?? []) lines.push(`Objet retiré de l’inventaire : ${i.name}`);
+  for (const k of s.skillsCreated ?? []) lines.push(`Nouvelle compétence : ${k.name}`);
+  for (const u of s.levelUps ?? []) lines.push(`Niveau ${u.level} atteint : ${u.name}`);
+  if ((s.lifeStagesAdded ?? []).length) lines.push('Nouvelle étape de vie');
+  if ((s.messagesAdded ?? []).length) lines.push('Nouveau message reçu');
+  for (const n of s.needsCritical ?? []) lines.push(`Besoin critique : ${n}`);
+  return lines;
+}
