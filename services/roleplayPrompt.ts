@@ -15,6 +15,7 @@ import { buildWritingGuidesBlock, type WritingGuide } from '@/services/writingGu
 import { buildDilemmaChoicesBlock, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
 import { buildLengthReminder } from '@/services/roleplayLength';
 import { buildCharacterGuardBlock, buildLanguageReminder, buildLanguageRule, buildSceneRecallBlock, isTenseScene } from '@/services/roleplayNarration';
+import { normalizeMemoryKey } from '@/types/simulationMemory';
 
 export interface RoleplayTurn {
   stable: string;
@@ -36,7 +37,15 @@ export function buildWorldStateBlock(sim: SimulationData, scene: SceneState, rul
   if (scene.newInventory.length) {
     lines.push(`Objets récemment acquis : ${scene.newInventory.join(', ')}.`);
   }
-  if (scene.place) lines.push(rules('scenePlaceLine', { lieu: scene.place }));
+  if (scene.place) {
+    lines.push(rules('scenePlaceLine', { lieu: scene.place }));
+    const pk = normalizeMemoryKey(scene.place);
+    const fiche = sim.memory?.initialized
+      ? (sim.memory.places ?? []).find((p) => p.key === pk || normalizeMemoryKey(p.name) === pk)
+      : undefined;
+    const infos = (fiche?.summary ?? '').trim().replace(/\s+/g, ' ');
+    if (infos) lines.push(rules('scenePlaceInfo', { lieu: fiche!.name, infos: infos.length > 300 ? infos.slice(0, 299) + '…' : infos }));
+  }
   if (scene.present?.length) lines.push(rules('scenePresentLine', { presents: scene.present.join(', ') }));
   if (scene.objective) {
     lines.push(`Objectif en cours : ${scene.objective}`);
@@ -97,7 +106,7 @@ export function buildRoleplayTurn(
     messageCount: recent.length,
   }, rules);
   const choices = buildDilemmaChoicesBlock(opts.dilemmaChoices ?? sim.dilemmaChoices ?? [], opts.currentChoice, rules);
-  const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent, rules);
+  const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent, rules, scene.present ?? []);
   const tense = isTenseScene(recent) ? rules('tenseScene') : '';
   return {
     stable: `${buildLanguageRule(opts.narrationLanguage, rules)}${stable}${kb ? `\n\n${kb}` : ''}${guides ? `\n\n${guides}` : ''}`,

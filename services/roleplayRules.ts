@@ -33,6 +33,8 @@ export type RoleplayRuleId =
   | "scenePlaceLine"
   | "scenePresentLine"
   | "sceneCommandTags"
+  | "memoryOverflow"
+  | "scenePlaceInfo"
   | "dilemmaRule"
   | "dilemmaChoices"
   | "dilemmaCurrent"
@@ -673,6 +675,26 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     description: "Texte de {raison} quand la réponse cumulait répétitions et clichés.",
     defaultText: "Ta réponse précédente reprenait ses propres formulations et des images trop attendues.",
     variables: [],
+    requirements: [],
+  },
+  {
+    id: "memoryOverflow",
+    group: "modules",
+    title: "Mémoire — entrées non détaillées",
+    placement: "stable",
+    description: "Quand une section de la mémoire dépasse la limite détaillée : les autres entrées sont nommées au lieu d’être coupées sans rien dire.",
+    defaultText: "Aussi dans « {section} », sans détail ici : {noms}.",
+    variables: [{ name: "section", description: "nom de la section", required: true }, { name: "noms", description: "noms des entrées non détaillées", required: true }],
+    requirements: [],
+  },
+  {
+    id: "scenePlaceInfo",
+    group: "scene",
+    title: "État du monde — fiche du lieu actuel",
+    placement: "volatile",
+    description: "Sous le lieu actuel, quand une fiche de la mémoire (Map) lui correspond : son résumé.",
+    defaultText: "Ce que l’on sait de ce lieu : {infos}",
+    variables: [{ name: "infos", description: "résumé de la fiche du lieu", required: true }, { name: "lieu", description: "nom du lieu", required: false }],
     requirements: [],
   },
   {

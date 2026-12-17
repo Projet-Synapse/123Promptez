@@ -945,11 +945,31 @@ export function memoryHasUnseen(memory: SimulationMemory | undefined | null): bo
   );
 }
 
+/** Noms cités au maximum quand une section déborde. */
+export const MEMORY_OVERFLOW_MAX_NAMES = 60;
+const CATEGORY_ORDER: Record<string, number> = { principal: 0, secondaires: 1, enjeux: 2, anecdotiques: 3 };
+
+/**
+ * Ordre stable de la mémoire dans le prompt : épinglées d'abord, puis par catégorie
+ * de personnage (principal → anecdotiques), sinon l'ordre de la mémoire. Ne dépend
+ * pas de la scène : la partie stable du prompt reste identique d'un tour à l'autre.
+ */
+export function orderMemoryForPrompt<T extends { pinned?: boolean; characterCategory?: string }>(items: T[]): T[] {
+  return items
+    .map((it, i) => ({ it, i }))
+    .sort((a, b) =>
+      Number(b.it.pinned === true) - Number(a.it.pinned === true)
+      || (CATEGORY_ORDER[a.it.characterCategory ?? ''] ?? 4) - (CATEGORY_ORDER[b.it.characterCategory ?? ''] ?? 4)
+      || a.i - b.i)
+    .map((x) => x.it);
+}
+
 export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 24, rules: RuleRender = defaultRules): string {
   if (!memory.initialized) return '';
   const blocks: string[] = [];
-  const pushSection = (title: string, items: SimulationMemoryItem[]) => {
-    if (!items.length) return;
+  const pushSection = (title: string, rawItems: SimulationMemoryItem[]) => {
+    if (!rawItems.length) return;
+    const items = orderMemoryForPrompt(rawItems);
     const lines = items.slice(0, maxPerSection).map((it) => {
       const bits: string[] = [];
       const sub = it.linkSubsection ?? 'rapports';
@@ -998,6 +1018,11 @@ export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 
       const label = it.name;
       return `- ${label}${kind}: ${bits.filter(Boolean).join(' · ') || '—'}`;
     });
+    const rest = items.slice(maxPerSection).map((it) => it.name).filter(Boolean);
+    if (rest.length) {
+      const shown = rest.slice(0, MEMORY_OVERFLOW_MAX_NAMES).join(', ') + (rest.length > MEMORY_OVERFLOW_MAX_NAMES ? ', …' : '');
+      lines.push(rules('memoryOverflow', { section: title, noms: shown }));
+    }
     blocks.push(`#### ${title}\n${lines.join('\n')}`);
   };
   pushSection('Persona', memory.persona);

@@ -62,6 +62,8 @@ de la release GitHub (texte auto-généré).
 
 - **Roleplay — mémoire automatique plus fiable** : une mort, un nouveau personnage qui parle ou une commande de scène déclenchent la mise à jour de la mémoire au bon moment ; les indicateurs et marqueurs de temps ne comptent plus comme des messages ; mise à jour régulière tous les 12 messages du récit.
 
+- **Roleplay — mémoire selon la scène** : les personnages présents dans la scène passent en premier dans ce que l'IA relit à chaque tour, le résumé du lieu actuel lui est rappelé, les fiches épinglées et principales passent d'abord, et quand la mémoire est très longue les fiches en trop sont nommées au lieu d'être coupées sans rien dire (blocs modifiables dans « Règles de l'IA »).
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête

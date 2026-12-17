@@ -548,3 +548,13 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - Les autres déclencheurs (numéro, objet/message, [[noms]], contact) sont inchangés, mais comptés en messages du récit. Sans `freshStory`, l'ancien calcul est conservé.
 
 **Snapshots** : 0/14 et 0/35 modifiés (aucun texte envoyé à l'IA ne change).
+
+
+## Lot MJ-6 — Mémoire choisie selon la scène
+
+- Ordre stable de la mémoire dans le prompt (`orderMemoryForPrompt`) : fiches épinglées d'abord, puis personnages par catégorie (principal → secondaires → enjeux → anecdotiques), sinon l'ordre de la mémoire. L'ordre ne dépend pas de la scène : la partie stable reste identique d'un tour à l'autre (cache des moteurs préservé).
+- Débordement (plus de 24 entrées dans une section) : au lieu d'une coupe silencieuse, les entrées en trop sont **nommées** via le nouveau bloc modifiable `memoryOverflow` (« Aussi dans « {section} », sans détail ici : {noms}. », 60 noms max).
+- Fiche condensée des PNJ (partie volatile) : les présents suivis (`liveScene.present`, commandes `/entre` `/sort` de la joueuse ou de l'IA) passent en tête, même s'ils ne sont pas cités récemment ; puis les PNJ cités. Sans scène suivie, comportement inchangé.
+- Lieu actuel : si une fiche Map correspond au lieu suivi, son résumé (300 caractères max) est ajouté à l'état du monde par le nouveau bloc modifiable `scenePlaceInfo` (partie volatile).
+
+**Snapshots** : 0/14 et 0/35 modifiés (les fixtures sont déjà dans l'ordre, sans débordement ni scène suivie ; les nouveaux cas sont couverts par tests/memoryScene.test.ts).
