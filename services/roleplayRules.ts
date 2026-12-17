@@ -30,6 +30,8 @@ export type RoleplayRuleId =
   | "historyWindow"
   | "clock"
   | "worldState"
+  | "scenePlaceLine"
+  | "scenePresentLine"
   | "dilemmaRule"
   | "dilemmaChoices"
   | "dilemmaCurrent"
@@ -357,6 +359,26 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     description: "En fin de prompt : date et heure, besoins, objets, objectif (calculés par l’application).",
     defaultText: "### ÉTAT ACTUEL DU MONDE (fourni par l’application — à respecter)\n{etat}",
     variables: [{ name: "etat", description: "lignes d’état calculées par l’application", required: true }],
+    requirements: [],
+  },
+  {
+    id: "scenePlaceLine",
+    group: "scene",
+    title: "État du monde — lieu de la scène",
+    placement: "volatile",
+    description: "Ligne de l’état du monde quand le lieu de la scène est connu (commande /lieu, ou balise de l’IA).",
+    defaultText: "Lieu actuel de la scène : {lieu}.",
+    variables: [{ name: "lieu", description: "lieu suivi par l’application", required: true }],
+    requirements: [],
+  },
+  {
+    id: "scenePresentLine",
+    group: "scene",
+    title: "État du monde — personnages présents",
+    placement: "volatile",
+    description: "Ligne de l’état du monde quand les présents sont connus (commandes /entre et /sort, ou balises de l’IA).",
+    defaultText: "Personnages présents dans la scène : {presents}.",
+    variables: [{ name: "presents", description: "noms des personnages présents, suivis par l’application", required: true }],
     requirements: [],
   },
   {

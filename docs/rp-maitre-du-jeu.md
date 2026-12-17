@@ -512,3 +512,14 @@ Nouveau socle `services/sceneChanges.ts` : un changement appliqué par l'applica
 - Fiabilité : `updateSimulationWith` (mise à jour sur l'état le plus récent) et `pushSystemIndicatorLines` (regroupement des indicateurs sur la liste à jour) dans WorkspaceContext ; `addMessageToConversation` renvoie l'id du message.
 
 Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte envoyé à l'IA n'a changé ; le bloc « Personnages morts » (#215) reste la consigne.
+
+
+## Lot MJ-3 — Commandes de scène (joueuse) et bouton « Scène »
+
+- `services/sceneCommands.ts` : registre unique des commandes (`/temps`, `/lieu`, `/entre`, `/sort`, `/mort`, `/vivant … résurrection`, `/objet`, `/message`, `/contact`, `/numero`, `/competence`, `/niveau`, `/etape`, `/besoin`, `/objectif`). Chaque commande est rattachée à son module ; module désactivé → refus propre (« Commande refusée — … »).
+- Saisie : lignes de commande **en tête** du message (après les raccourcis `/mode` du workspace, qui gardent la priorité). Exécutées par l'application sans appel à l'IA ; le texte restant part normalement. Bouton « Scène » à côté de « + » : liste groupée, commandes de modules désactivés grisées.
+- Chaque commande = un changement du journal `sceneLog` (source `command`), indicateur ⟦SYSTÈME⟧ avec bouton Annuler. Les commandes de la joueuse ne sont **pas** annulées par Régénérer/Supprimer (seuls les changements automatiques le sont). La joueuse peut modifier une fiche qu'elle a éditée à la main ; une source non joueuse (balises IA, lot 4) se contente de proposer.
+- Scène suivie `liveScene {place, present[]}` (normalisée, 12 présents max) ; deux nouveaux blocs modifiables dans « Règles de l'IA », groupe Scène : `scenePlaceLine` (« Lieu actuel de la scène : {lieu}. ») et `scenePresentLine` (« Personnages présents dans la scène : {presents}. »), partie volatile, avant l'objectif. Absents si rien n'est suivi.
+- Pas d'appel téléphonique : le module téléphone n'a pas de fonction d'appel, aucune commande n'est inventée.
+
+**Snapshots** : 0/14 scénarios `roleplayPrompt` et 0/35 `promptBlocks` modifiés (aucune fixture n'a de scène suivie ; les nouveaux blocs n'apparaissent qu'avec `liveScene`, couvert par tests/sceneCommands.test.ts).

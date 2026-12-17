@@ -60,6 +60,8 @@ import { buildModeInjection, buildTasksInjection, chatLangRuleId } from '@/servi
 import { collectSpeakerCandidates } from '@/services/unknownSpeakerMemory';
 import { recordChange, undoChange, confirmChange, stateOfChange, undoChangesForMessages, reconcileChanges, type SceneChange } from '@/services/sceneChanges';
 import { applyDeathDetection } from '@/services/sceneAutomation';
+import { executeSceneCommand, splitCommandMessage, type ParsedSceneCommand } from '@/services/sceneCommands';
+import { SceneCommandsSheet } from '@/components/feature/SceneCommandsSheet';
 import {
   isSystemIndicator, withoutSystemIndicators,
   memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef,
@@ -1179,6 +1181,7 @@ export default function ChatScreen() {
   const [editingAssistant, setEditingAssistant] = useState<{ id: string; content: string } | null>(null);
 
   const [showPlusPopover, setShowPlusPopover] = useState(false);
+  const [showSceneSheet, setShowSceneSheet] = useState(false);
   /** Sous-vue du panneau + Simulation : menu principal ou modèles. */
   const [showSimSaves, setShowSimSaves] = useState(false);
   const [simPlusView, setSimPlusView] = useState<'menu' | 'models' | 'features' | 'theme'>('menu');
@@ -1917,6 +1920,24 @@ export default function ChatScreen() {
       }
     }
 
+    // ── Commandes de scène (/lieu, /mort, /objet…) : roleplay seulement, APRÈS les
+    // raccourcis de mode (un mode du workspace garde la priorité sur son raccourci).
+    // Exécutées par l'application, sans appel à l'IA ; le reste du message part normalement. ──
+    if (activeConversation.kind === 'simulation' && msg.startsWith('/') && !editingMsg) {
+      const { commands, rest } = splitCommandMessage(msg);
+      if (commands.length) {
+        applySceneCommandsRef.current(commands, 'command');
+        msg = rest;
+        if (!msg && !pendingAttachment) {
+          if (fromInput) {
+            setInput('');
+            persistDraft(activeWorkspace.id, activeConversation.id, '');
+          }
+          return;
+        }
+      }
+    }
+
     // ── Édition d'un message antérieur : la troncature n'a lieu QU'ICI ──
     if (editingMsg) {
       truncateMessagesAfter(activeWorkspace.id, activeConversation.id, editingMsg.id);
@@ -2035,6 +2056,7 @@ export default function ChatScreen() {
   const simData = activeConversation?.simulation;
   const simDataRef = useRef(simData);
   const commitSceneChangesRef = useRef<(changes: SceneChange[]) => void>(() => {});
+  const applySceneCommandsRef = useRef<(cmds: ParsedSceneCommand[], source: 'command' | 'tag', messageId?: string) => void>(() => {});
   simDataRef.current = simData;
   const [exploringNext, setExploringNext] = useState(false);
   // Horloge in-game : la ref suit toujours la dernière valeur persistée
@@ -2070,6 +2092,41 @@ export default function ChatScreen() {
       changes.reduce((acc, c) => recordChange(acc as any, c) as any, sim));
     pushSystemIndicator(changes.map((c) => lineWithChangeRef(c.label, c.id)));
   };
+
+  /**
+   * Commandes de scène (joueuse : source « command ») : exécutées dans l'ordre sur
+   * l'état le plus récent, inscrites au journal, indicateur avec bouton Annuler.
+   * Une commande refusée (module désactivé, argument invalide) est signalée.
+   */
+  const applySceneCommands = (cmds: ParsedSceneCommand[], source: 'command' | 'tag', messageId?: string) => {
+    if (!activeConversation || !simDataRef.current || !cmds.length) return;
+    let sim: any = { ...simDataRef.current, world: { ...simDataRef.current.world, clock: clockOverrideRef.current ?? simDataRef.current.world.clock } };
+    const changes: SceneChange[] = [];
+    const lines: string[] = [];
+    const days: string[] = [];
+    const features = emptySimulationFeatures(sim.features);
+    for (const c of cmds) {
+      const res = executeSceneCommand(sim, c, { source, messageId, features });
+      if (!res.ok) {
+        if (source === 'command') lines.push(`Commande refusée — ${res.error}`);
+        continue;
+      }
+      sim = recordChange(sim, res.change);
+      changes.push(res.change);
+      lines.push(lineWithChangeRef(res.change.label, res.change.id));
+      if (res.dayChanged) days.push(res.dayChanged.after);
+    }
+    if (changes.length) {
+      updateSimulationWith(activeWorkspace.id, activeConversation.id, (cur) =>
+        changes.reduce((acc, c) => recordChange(acc as any, c) as any, cur));
+      if (sim.world?.clock) clockOverrideRef.current = sim.world.clock;
+      for (const d of days) {
+        addMessageToConversation(activeWorkspace.id, activeConversation.id, { role: 'assistant', content: `${TIME_MARKER_PREFIX}${formatClockFr(d)}` });
+      }
+    }
+    pushSystemIndicator(lines);
+  };
+  applySceneCommandsRef.current = applySceneCommands;
 
   /** Bouton d'un indicateur : Annuler (appliqué), Appliquer (proposé), Rétablir (annulé). */
   const handleIndicatorChangeAction = (changeId: string) => {
@@ -3365,6 +3422,32 @@ export default function ChatScreen() {
                 }
               />
             </Pressable>
+
+            {isSimulation ? (
+              <Pressable
+                onPress={() => setShowSceneSheet(true)}
+                accessibilityLabel="Scène : commandes"
+                style={({ pressed }) => [{
+                  width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+                  backgroundColor: C.bgCard, borderWidth: 1, borderColor: '#9B59B655',
+                }, pressed && { opacity: 0.7 }]}
+              >
+                <MaterialIcons name="theaters" size={19} color="#9B59B6" />
+                <Text style={{ fontSize: 8, fontWeight: '800', color: '#9B59B6', marginTop: -1 }}>Scène</Text>
+              </Pressable>
+            ) : null}
+            {isSimulation ? (
+              <SceneCommandsSheet
+                visible={showSceneSheet}
+                onClose={() => setShowSceneSheet(false)}
+                features={emptySimulationFeatures(simData?.features)}
+                onPick={(def) => {
+                  setShowSceneSheet(false);
+                  setInput((prev) => (prev.trim() ? `${def.insert}\n${prev}` : def.insert));
+                  setTimeout(() => inputRef.current?.focus(), 60);
+                }}
+              />
+            ) : null}
 
             <View style={{ flex: 1, gap: 2 }}>
               <TextInput
