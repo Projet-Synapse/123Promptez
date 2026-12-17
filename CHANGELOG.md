@@ -9,7 +9,15 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
-## À venir (non publié)
+## 2.0.0
+### En bref — version 2.0.0 : le roleplay devient un vrai maître du jeu
+- L’application tient l’état de la scène : lieu, personnages présents, morts, objets, téléphone, compétences, besoins, objectifs
+- Tu le pilotes avec des commandes de scène (en début de message ou via le bouton « Scène »), et l’IA peut prendre l’initiative avec les mêmes commandes, invisibles
+- Chaque changement est annulable (indicateur + bouton Annuler) et listé dans le journal de la scène
+- La mémoire se met à jour au bon moment, met en avant les personnages présents et le lieu actuel, reconnaît les alias et montre les liens entre fiches
+- Le point rouge dit exactement ce que l’IA a changé ; la fiche personnage est simplifiée (répliques modèles en bulles, aides claires)
+- Un personnage mort ou sorti qui parle est signalé, avec un bouton Régénérer
+
 ### Roleplay — tes messages affichés comme le RP
 - Dans tes messages de roleplay, *texte* s’affiche en italique (pensées et actions), **texte** en gras, les répliques entre « » ou " " deviennent la bulle de ton persona (avec son nom), et le reste est de la narration. Le texte enregistré et envoyé à l’IA ne change pas
 - Nouveau bloc « Conventions d’écriture de la joueuse » dans Paramètres ▸ Roleplay ▸ « Règles de l’IA » : il explique à l’IA comment lire ces conventions
@@ -56,25 +64,35 @@ de la release GitHub (texte auto-généré).
 - Une fiche que tu as modifiée à la main n’est jamais changée : l’indicateur propose seulement « Appliquer »
 - Régénérer ou supprimer la réponse annule ce qu’elle avait changé
 
-- **Roleplay — commandes de scène** : tape `/lieu`, `/entre`, `/sort`, `/mort`, `/temps`, `/objet`, `/message`, `/contact`, `/competence`, `/besoin`, `/objectif`… en début de message, ou passe par le nouveau bouton « Scène ». Appliqué tout de suite, avec un indicateur et un bouton Annuler ; une commande d'un module désactivé est refusée proprement. Le lieu et les personnages présents sont transmis à l'IA (blocs modifiables).
+### Roleplay — commandes de scène
+- tape `/lieu`, `/entre`, `/sort`, `/mort`, `/temps`, `/objet`, `/message`, `/contact`, `/competence`, `/besoin`, `/objectif`… en début de message, ou passe par le nouveau bouton « Scène ». Appliqué tout de suite, avec un indicateur et un bouton Annuler ; une commande d'un module désactivé est refusée proprement. Le lieu et les personnages présents sont transmis à l'IA (blocs modifiables).
 
-- **Roleplay — initiative de l'IA** : l'IA peut maintenant signaler elle-même un changement (entrée, sortie, lieu, objet, message, compétence, besoin, objectif, mort…) par une commande invisible ; l'application l'applique avec un indicateur « Initiative de l'IA » et un bouton Annuler. Commandes inconnues ou de modules désactivés ignorées ; jamais de résurrection sans le mot dédié ; une fiche que tu as modifiée à la main n'est que proposée. Consigne modifiable dans « Règles de l'IA » (Scène).
+### Roleplay — initiative de l'IA
+- l'IA peut maintenant signaler elle-même un changement (entrée, sortie, lieu, objet, message, compétence, besoin, objectif, mort…) par une commande invisible ; l'application l'applique avec un indicateur « Initiative de l'IA » et un bouton Annuler. Commandes inconnues ou de modules désactivés ignorées ; jamais de résurrection sans le mot dédié ; une fiche que tu as modifiée à la main n'est que proposée. Consigne modifiable dans « Règles de l'IA » (Scène).
 
-- **Roleplay — mémoire automatique plus fiable** : une mort, un nouveau personnage qui parle ou une commande de scène déclenchent la mise à jour de la mémoire au bon moment ; les indicateurs et marqueurs de temps ne comptent plus comme des messages ; mise à jour régulière tous les 12 messages du récit.
+### Roleplay — mémoire automatique plus fiable
+- une mort, un nouveau personnage qui parle ou une commande de scène déclenchent la mise à jour de la mémoire au bon moment ; les indicateurs et marqueurs de temps ne comptent plus comme des messages ; mise à jour régulière tous les 12 messages du récit.
 
-- **Roleplay — mémoire selon la scène** : les personnages présents dans la scène passent en premier dans ce que l'IA relit à chaque tour, le résumé du lieu actuel lui est rappelé, les fiches épinglées et principales passent d'abord, et quand la mémoire est très longue les fiches en trop sont nommées au lieu d'être coupées sans rien dire (blocs modifiables dans « Règles de l'IA »).
+### Roleplay — mémoire selon la scène
+- les personnages présents dans la scène passent en premier dans ce que l'IA relit à chaque tour, le résumé du lieu actuel lui est rappelé, les fiches épinglées et principales passent d'abord, et quand la mémoire est très longue les fiches en trop sont nommées au lieu d'être coupées sans rien dire (blocs modifiables dans « Règles de l'IA »).
 
-- **Roleplay — alias** : nouveau champ « Autres noms (alias) » sur les fiches personnages ; l'application reconnaît ces noms partout (bulles et avatars, présence dans la scène, liens [[…]], morts, commandes) et la mise à jour automatique peut en ajouter sans jamais toucher une fiche modifiée à la main.
+### Roleplay — alias
+- nouveau champ « Autres noms (alias) » sur les fiches personnages ; l'application reconnaît ces noms partout (bulles et avatars, présence dans la scène, liens [[…]], morts, commandes) et la mise à jour automatique peut en ajouter sans jamais toucher une fiche modifiée à la main.
 
-- **Roleplay — liens entre fiches** : en bas de chaque fiche de la mémoire, « Lié à » montre les autres fiches qui la citent (évènements, objets, relations, lieux…) ; un toucher ouvre la fiche liée. Simple affichage : rien n'est modifié.
+### Roleplay — liens entre fiches
+- en bas de chaque fiche de la mémoire, « Lié à » montre les autres fiches qui la citent (évènements, objets, relations, lieux…) ; un toucher ouvre la fiche liée. Simple affichage : rien n'est modifié.
 
-- **Roleplay — journal de la scène** : dans le bouton « Scène », l'onglet « Journal » liste tous les changements (les tiens, ceux de l'IA et ceux de l'application), jour par jour de l'histoire, avec un bouton pour annuler, appliquer ou rétablir chacun.
+### Roleplay — journal de la scène
+- dans le bouton « Scène », l'onglet « Journal » liste tous les changements (les tiens, ceux de l'IA et ceux de l'application), jour par jour de l'histoire, avec un bouton pour annuler, appliquer ou rétablir chacun.
 
-- **Roleplay — cohérence** : si un personnage mort ou sorti de la scène prend la parole dans la réponse de l'IA, un indicateur le signale avec un bouton « Régénérer » ; la bulle reste affichée, c'est toi qui décides.
+### Roleplay — cohérence
+- si un personnage mort ou sorti de la scène prend la parole dans la réponse de l'IA, un indicateur le signale avec un bouton « Régénérer » ; la bulle reste affichée, c'est toi qui décides.
 
-- **Mémoire — détail du point rouge** : le 🔴 d'une fiche dit maintenant exactement ce que l'IA a changé (« Modifié par l'IA : Âge, Statut » ou « Nouvelle fiche ajoutée par l'IA »), et chaque champ concerné est marqué dans la fiche ; pour tous les types de fiches, y compris les changements faits par les commandes de l'IA. Il s'efface comme avant, à l'ouverture. Une mise à jour qui ne change rien ne rallume plus le point rouge.
+### Mémoire — détail du point rouge
+- le 🔴 d'une fiche dit maintenant exactement ce que l'IA a changé (« Modifié par l'IA : Âge, Statut » ou « Nouvelle fiche ajoutée par l'IA »), et chaque champ concerné est marqué dans la fiche ; pour tous les types de fiches, y compris les changements faits par les commandes de l'IA. Il s'efface comme avant, à l'ouverture. Une mise à jour qui ne change rien ne rallume plus le point rouge.
 
-- **Mémoire — fiche personnage** : les champs « Traits clés » et « Ce que ce personnage n'est pas » sont retirés ; ce que tu y avais écrit est recopié à la fin d'« Informations complémentaires » (avec un préfixe « (ancien champ) »), sans rien perdre. Les « Répliques modèles » deviennent de petites bulles : « + » pour en ajouter, chacune se modifie ou se supprime seule. Les textes d'aide gris de tous les champs de la mémoire expliquent maintenant à quoi sert le champ et ce que l'IA en fait, sans exemple tiré d'un RP.
+### Mémoire — fiche personnage
+- les champs « Traits clés » et « Ce que ce personnage n'est pas » sont retirés ; ce que tu y avais écrit est recopié à la fin d'« Informations complémentaires » (avec un préfixe « (ancien champ) »), sans rien perdre. Les « Répliques modèles » deviennent de petites bulles : « + » pour en ajouter, chacune se modifie ou se supprime seule. Les textes d'aide gris de tous les champs de la mémoire expliquent maintenant à quoi sert le champ et ce que l'IA en fait, sans exemple tiré d'un RP.
 
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
