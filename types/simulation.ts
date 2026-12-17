@@ -1,4 +1,5 @@
 import { normalizeSceneLog, type SceneChange } from '@/services/sceneChanges';
+import { normalizeLiveScene, type LiveScene } from '@/services/sceneCommands';
 import { type SimulationEnding, normalizeEnding, objectivesPromptBlock } from '@/types/simulationEnding';
 import { type SimulationNeeds } from '@/types/simulationNeeds';
 import { normalizeDilemmaChoices, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
@@ -278,6 +279,8 @@ export interface SimulationData {
   dilemmaChoices?: SimulationDilemmaChoice[];
   /** Journal des changements appliqués par l'application (annulables) — services/sceneChanges.ts */
   sceneLog?: SceneChange[];
+  /** Scène suivie par l'application : lieu et personnages présents (commandes, balises) */
+  liveScene?: LiveScene;
 }
 
 function newId(prefix: string): string {
@@ -412,6 +415,7 @@ export function normalizeSimulationData(raw: any, opts?: { hadMessages?: boolean
     ending: normalizeEnding(sim.ending),
     dilemmaChoices: normalizeDilemmaChoices(sim.dilemmaChoices),
     ...(normalizeSceneLog(sim.sceneLog) ? { sceneLog: normalizeSceneLog(sim.sceneLog) } : {}),
+    ...(normalizeLiveScene(sim.liveScene) ? { liveScene: normalizeLiveScene(sim.liveScene) } : {}),
   };
 }
 
@@ -433,6 +437,10 @@ export interface SceneState {
   objective?: string;
   latestStage?: string;
   personaName?: string;
+  /** Lieu de la scène suivi par l'application */
+  place?: string;
+  /** Personnages présents suivis par l'application */
+  present?: string[];
 }
 
 /** Injection prompt pour le moteur de chat existant (une voix pour l'instant).
@@ -518,6 +526,8 @@ export function buildSimulationPromptInjection(
     objective: sim.world.objectives?.trim().split('\n')[0] || undefined,
     latestStage: sim.featureContent?.lifeStages?.slice(-1)[0]?.title || undefined,
     personaName: persona?.name || undefined,
+    place: sim.liveScene?.place || undefined,
+    present: sim.liveScene?.present?.length ? sim.liveScene.present : undefined,
   };
   return { stable: `\n\n${lines.join('\n')}`, scene };
 }

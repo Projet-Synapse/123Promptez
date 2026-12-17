@@ -36,6 +36,8 @@ export function buildWorldStateBlock(sim: SimulationData, scene: SceneState, rul
   if (scene.newInventory.length) {
     lines.push(`Objets récemment acquis : ${scene.newInventory.join(', ')}.`);
   }
+  if (scene.place) lines.push(rules('scenePlaceLine', { lieu: scene.place }));
+  if (scene.present?.length) lines.push(rules('scenePresentLine', { presents: scene.present.join(', ') }));
   if (scene.objective) {
     lines.push(`Objectif en cours : ${scene.objective}`);
   }

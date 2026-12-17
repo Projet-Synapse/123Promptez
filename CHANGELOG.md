@@ -56,6 +56,8 @@ de la release GitHub (texte auto-généré).
 - Une fiche que tu as modifiée à la main n’est jamais changée : l’indicateur propose seulement « Appliquer »
 - Régénérer ou supprimer la réponse annule ce qu’elle avait changé
 
+- **Roleplay — commandes de scène** : tape `/lieu`, `/entre`, `/sort`, `/mort`, `/temps`, `/objet`, `/message`, `/contact`, `/competence`, `/besoin`, `/objectif`… en début de message, ou passe par le nouveau bouton « Scène ». Appliqué tout de suite, avec un indicateur et un bouton Annuler ; une commande d'un module désactivé est refusée proprement. Le lieu et les personnages présents sont transmis à l'IA (blocs modifiables).
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête
