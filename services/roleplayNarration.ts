@@ -16,10 +16,8 @@ import { aliasList, normalizeMemoryKey, type SimulationMemoryItem } from '@/type
 export const GUARD_LIMITS = {
   /** PNJ rappelés par tour */
   maxCharacters: 3,
-  /** Traits clés, en caractères */
-  coreTraits: 360,
-  /** « N'est PAS », en caractères */
-  notThis: 260,
+  /** Extrait de la personnalité rappelé à chaque tour, en caractères */
+  personality: 360,
   /** Répliques modèles retenues et longueur de chacune */
   sampleLines: 2,
   /** Langue parlée (fiche), en caractères */
@@ -78,7 +76,7 @@ export function buildLanguageReminder(code?: string | null, rules: RuleRender = 
 
 type GuardSource = Pick<
   SimulationMemoryItem,
-  'id' | 'name' | 'key' | 'aliases' | 'age' | 'personality' | 'coreTraits' | 'notThis' | 'sampleLines' | 'spokenLanguage' | 'nationality' | 'status' | 'isPlayerPersona' | 'characterCategory' | 'pinned'
+  'id' | 'name' | 'key' | 'aliases' | 'age' | 'personality' | 'sampleLines' | 'spokenLanguage' | 'nationality' | 'status' | 'isPlayerPersona' | 'characterCategory' | 'pinned'
 >;
 
 /** Coupe proprement : fin de phrase si possible, sinon fin de mot + « … ». */
@@ -92,20 +90,18 @@ export function clip(text: string, max: number): string {
   return `${(word > max * 0.5 ? cut.slice(0, word) : cut).replace(/[,;:\s]+$/, '')}…`;
 }
 
-/** Résumé condensé d'une fiche : traits clés saisis, sinon extrait de la personnalité. */
+/** Résumé condensé d'une fiche : âge et extrait de la personnalité. */
 export function condensedTraits(c: GuardSource): string {
-  const manual = clip(c.coreTraits ?? '', GUARD_LIMITS.coreTraits);
-  const base = manual || clip(c.personality ?? '', GUARD_LIMITS.coreTraits);
+  const base = clip(c.personality ?? '', GUARD_LIMITS.personality);
   const ageNum = String(c.age ?? '').match(/\d+/)?.[0];
   const age = ageNum ? `${ageNum} ans` : '';
   if (age && base && !new RegExp(`\\b${ageNum}\\s*ans\\b`, 'i').test(base)) return `${age}. ${base}`;
   return base || age;
 }
 
-/** Répliques modèles : 1 par ligne dans la fiche, 2 retenues, sans guillemets. */
-export function parseSampleLines(raw?: string): string[] {
-  return String(raw ?? '')
-    .split('\n')
+/** Répliques modèles : une par bulle (ou par ligne, ancien format), 2 retenues, sans guillemets. */
+export function parseSampleLines(raw?: string | string[]): string[] {
+  return (Array.isArray(raw) ? raw.map(String) : String(raw ?? '').split('\n'))
     .map((l) => l.trim().replace(/^[-•*]\s*/, '').replace(/^[«"“]\s*/, '').replace(/\s*[»"”]$/, '').trim())
     .filter(Boolean)
     .slice(0, GUARD_LIMITS.sampleLines)
@@ -163,7 +159,7 @@ export function selectPresentCharacters<T extends GuardSource>(
       .slice(0, max)
       .map((s) => s.c);
   }
-  return npcs.filter((c) => c.notThis?.trim() || c.coreTraits?.trim() || c.sampleLines?.trim() || c.spokenLanguage?.trim() || c.nationality?.trim()).slice(0, Math.min(2, max));
+  return npcs.filter((c) => parseSampleLines(c.sampleLines).length || c.spokenLanguage?.trim() || c.nationality?.trim()).slice(0, Math.min(2, max));
 }
 
 /**
@@ -174,16 +170,14 @@ export function buildCharacterGuardBlock(characters: GuardSource[], recentTexts:
   const lines: string[] = [];
   for (const c of selectPresentCharacters(characters, recentTexts, GUARD_LIMITS.maxCharacters, presentNames)) {
     const traits = condensedTraits(c);
-    const not = clip(c.notThis ?? '', GUARD_LIMITS.notThis).replace(/[.\s]+$/, '');
     const samples = parseSampleLines(c.sampleLines);
     const spoken = clip(c.spokenLanguage ?? '', GUARD_LIMITS.spokenLanguage).replace(/[.\s]+$/, '');
     const nationality = clip(c.nationality ?? '', 80).replace(/[.\s]+$/, '');
-    if (!traits && !not && samples.length === 0 && !spoken && !nationality) continue;
+    if (!traits && samples.length === 0 && !spoken && !nationality) continue;
     lines.push(`- ${c.name.trim()}${traits ? ` — ${traits}` : ''}`);
     if (spoken) lines.push(`  ${rules('guardLanguage', { langue_parlee: spoken })}`);
     if (nationality) lines.push(`  Nationalité et origines : ${nationality}`);
     if (normalizeLifeStatus(c.status) === 'mort') lines.push('  Statut : mort');
-    if (not) lines.push(`  ${rules('guardNotThis', { pas_ca: not })}`);
     if (samples.length) lines.push(`  ${rules('guardSamples', { repliques: samples.map((s) => `« ${s} »`).join(' ; ') })}`);
   }
   const out = [rules('narrationReminder')];

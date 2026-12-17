@@ -609,3 +609,13 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - Migration sans perte : un ancien 🔴 sans détail reste affiché tel quel ; les clés inconnues sont ignorées ; un détail sans 🔴 est écarté.
 
 **Snapshots** : 0/14 et 0/35 (rien n'est envoyé à l'IA).
+
+
+## Lot MJ-12 — Fiche personnage : champs retirés, répliques en bulles, aides génériques
+
+- **Champs retirés** : « Traits clés » (`coreTraits`) et « Ce que ce personnage n'est pas » (`notThis`) disparaissent de l'interface, du schéma de la mémoire, de la fiche condensée et du prompt (bloc `guardNotThis` supprimé des « Règles de l'IA » ; une surcharge existante de ce bloc est ignorée). La fiche condensée utilise désormais l'âge et un extrait de la personnalité (`GUARD_LIMITS.personality`, 360 caractères).
+- **Migration sans perte** (`migrateLegacyCharacterFields`, à chaque normalisation) : un contenu déjà saisi est ajouté à la fin d'« Informations complémentaires », sur sa propre ligne, avec le préfixe « Traits clés (ancien champ) : » ou « Ce que ce personnage n'est pas (ancien champ) : ». Relancée, elle ne crée aucun doublon (ligne déjà présente = ignorée). Seule exception assumée à « ne jamais modifier une fiche modifiée à la main » : c'est la migration demandée.
+- **Répliques modèles** : stockage en tableau (`sampleLines: string[]`) ; ancien texte → une ligne = une bulle (`normalizeSampleLines`). Interface : liste de petites bulles, bouton « + » pour en ajouter, chacune modifiable ou supprimable ; une bulle vide n'est pas enregistrée. Envoi à l'IA inchangé (2 premières, sans guillemets ni puces) ; la MAJ auto ne les touche jamais.
+- **Textes d'aide** de tous les champs de la mémoire (personnages, persona, évènements, objets, relations, accords, lieux, factions, nom, notes, statut, attachement, nouvelle fiche) : fonction du champ et ce que l'IA en fait, sans exemple de nom, de scène ni de réplique (`MEMORY_FIELD_HELP` + `placeholder` des listes de champs). Un test l'impose (pas de « ex. », de guillemets ni de nom propre, 160 caractères max).
+
+**Snapshots** : 6/14 scénarios `roleplayPrompt` (debut.stable/volatile, avance.stable/volatile, choixSansQuestion.stable, nonDecoupe) ; 0/35 `promptBlocks`. La fixture Homelander avait `coreTraits` et `notThis` : la ligne « Ce personnage n'est PAS… » disparaît, la fiche condensée reprend la personnalité au lieu des traits clés, et la ligne mémoire gagne « infos: Traits clés (ancien champ) : … / Ce que ce personnage n'est pas (ancien champ) : … » (migration visible). Ton de voix (répliques) : identique.

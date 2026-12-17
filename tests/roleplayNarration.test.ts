@@ -18,8 +18,7 @@ const homelander = emptyMemoryItem({
   name: 'Homelander',
   age: '18',
   personality: 'Jeune héros naïf et impulsif, en quête d’un lien. Il se croit du côté du bien. Manipulable par Vought. Très insécure.',
-  notThis: 'Pas le Homelander adulte de la série : ni sadique ni calculateur, il se croit le héros.',
-  sampleLines: '« Je ne voulais pas que ça arrive… »\n- Il y a quelqu’un ? Dites quelque chose, s’il vous plaît.\nTroisième ligne ignorée',
+  sampleLines: ['« Je ne voulais pas que ça arrive… »', '- Il y a quelqu’un ? Dites quelque chose, s’il vous plaît.', 'Troisième ligne ignorée'],
   characterCategory: 'principal',
 });
 const stillwell = emptyMemoryItem({ name: 'Madelyn Stillwell', personality: 'Figure maternelle de substitution, manipulatrice.' });
@@ -69,18 +68,18 @@ describe('fiche condensée', () => {
     expect(out.length).toBeLessThanOrEqual(21);
   });
 
-  it('utilise les traits clés saisis, avec l’âge', () => {
-    const c = emptyMemoryItem({ name: 'X', age: '18', personality: 'long texte inutile', coreTraits: 'naïf, impulsif, cherche un lien' });
+  it('utilise la personnalité, avec l’âge', () => {
+    const c = emptyMemoryItem({ name: 'X', age: '18', personality: 'naïf, impulsif, cherche un lien' });
     expect(condensedTraits(c)).toBe('18 ans. naïf, impulsif, cherche un lien');
   });
 
   it('retombe sur un extrait de la personnalité, borné', () => {
     const c = emptyMemoryItem({ name: 'X', personality: 'a '.repeat(500) });
-    expect(condensedTraits(c).length).toBeLessThanOrEqual(GUARD_LIMITS.coreTraits + 1);
+    expect(condensedTraits(c).length).toBeLessThanOrEqual(GUARD_LIMITS.personality + 1);
   });
 
   it('n’ajoute pas l’âge s’il est déjà dans le texte', () => {
-    const c = emptyMemoryItem({ name: 'X', age: '18', coreTraits: '18 ans, naïf' });
+    const c = emptyMemoryItem({ name: 'X', age: '18', personality: '18 ans, naïf' });
     expect(condensedTraits(c)).toBe('18 ans, naïf');
   });
 
@@ -90,6 +89,7 @@ describe('fiche condensée', () => {
       'Il y a quelqu’un ? Dites quelque chose, s’il vous plaît.',
     ]);
     expect(parseSampleLines(undefined)).toEqual([]);
+    expect(parseSampleLines('a\nb\nc')).toEqual(['a', 'b']);
   });
 });
 
@@ -127,11 +127,11 @@ describe('PNJ présents', () => {
 });
 
 describe('bloc de garde-fou injecté à chaque tour', () => {
-  it('contient traits, « n’est PAS » et répliques modèles du PNJ présent', () => {
+  it('contient l’âge, la personnalité et les répliques modèles du PNJ présent', () => {
     const block = buildCharacterGuardBlock([homelander, stillwell], ['Homelander cherche dans la pièce.']);
     expect(block).toContain('Homelander — 18 ans.');
-    expect(block).toContain('Ce personnage n’est PAS : Pas le Homelander adulte de la série : ni sadique ni calculateur, il se croit le héros.');
     expect(block).toContain('« Je ne voulais pas que ça arrive… »');
+    expect(block).not.toContain('n’est PAS');
     expect(block).not.toContain('Stillwell');
     expect(block).toContain(NARRATION_REMINDER);
   });
@@ -143,7 +143,7 @@ describe('bloc de garde-fou injecté à chaque tour', () => {
   });
 
   it('reste court : 3 PNJ au maximum, fiche bornée (petit modèle, contexte de 8 192 jetons)', () => {
-    const big = (n: string) => emptyMemoryItem({ name: n, personality: 'mot '.repeat(400), notThis: 'non '.repeat(300), sampleLines: 'ligne '.repeat(200) });
+    const big = (n: string) => emptyMemoryItem({ name: n, personality: 'mot '.repeat(400), sampleLines: ['ligne '.repeat(200), 'autre '.repeat(200)] });
     const chars = ['Alice', 'Bruno', 'Chloe', 'Denis'].map(big);
     const block = buildCharacterGuardBlock(chars, ['Alice Bruno Chloe Denis']);
     expect(block.length).toBeLessThan(3600); // ~900 jetons au pire

@@ -3,7 +3,7 @@
  */
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { relatedMemoryItems } from '@/services/memoryRelations';
-import { parseAttachmentLevel, attachmentLabel, normalizeLifeStatus, MEMORY_TRACKED_FIELDS } from '@/types/simulationMemory';
+import { parseAttachmentLevel, attachmentLabel, normalizeLifeStatus, MEMORY_TRACKED_FIELDS, MEMORY_FIELD_HELP } from '@/types/simulationMemory';
 import {
   View, Text, Pressable, ScrollView, TextInput, ActivityIndicator, Modal, Image,
 } from 'react-native';
@@ -80,9 +80,7 @@ type EditPatch = {
   physique?: string;
   personality?: string;
   extraInfo?: string;
-  coreTraits?: string;
-  notThis?: string;
-  sampleLines?: string;
+  sampleLines?: string[];
   spokenLanguage?: string;
   nationality?: string;
   status?: 'vivant' | 'mort';
@@ -168,6 +166,66 @@ function Field({
   );
 }
 
+/**
+ * Répliques modèles : de petites bulles, une par réplique. « + » ajoute une bulle,
+ * chacune se modifie ou se supprime seule. Une bulle vide n'est pas enregistrée.
+ */
+function SampleLinesEditor({ label, value, onChange, C }: {
+  label: string;
+  value: string[];
+  onChange: (lines: string[]) => void;
+  C: ReturnType<typeof useThemeColors>;
+}) {
+  const [draft, setDraft] = useState<string[]>(value);
+  const clean = (l: string[]) => l.map((x) => x.trim()).filter(Boolean);
+  useEffect(() => {
+    if (JSON.stringify(clean(draft)) !== JSON.stringify(clean(value))) setDraft(value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  const commit = (next: string[]) => {
+    setDraft(next);
+    onChange(clean(next));
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={{ flex: 1, fontSize: 10, color: C.textMuted, fontWeight: '700' }}>{label}</Text>
+        <Pressable
+          onPress={() => setDraft([...draft, ''])}
+          accessibilityLabel="Ajouter une réplique"
+          hitSlop={8}
+          style={({ pressed }) => [{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: ACCENT + '22', borderWidth: 1, borderColor: ACCENT + '66' }, pressed && { opacity: 0.7 }]}
+        >
+          <MaterialIcons name="add" size={16} color={ACCENT} />
+        </Pressable>
+      </View>
+      <Text style={{ fontSize: 10, color: C.textMuted }}>{MEMORY_FIELD_HELP.sampleLines}</Text>
+      {draft.map((line, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+          <View style={{ flex: 1, borderRadius: 14, borderTopLeftRadius: 4, backgroundColor: ACCENT + '18', borderWidth: 1, borderColor: ACCENT + '44', paddingHorizontal: 10, paddingVertical: 6 }}>
+            <TextInput
+              value={line}
+              onChangeText={(v) => commit(draft.map((x, j) => (j === i ? v : x)))}
+              placeholder={MEMORY_FIELD_HELP.sampleLine}
+              placeholderTextColor={C.textMuted}
+              multiline
+              style={{ fontSize: FontSize.sm, color: C.textPrimary, padding: 0 }}
+            />
+          </View>
+          <Pressable
+            onPress={() => commit(draft.filter((_, j) => j !== i))}
+            accessibilityLabel="Supprimer cette réplique"
+            hitSlop={8}
+            style={{ paddingTop: 6 }}
+          >
+            <MaterialIcons name="close" size={16} color={C.error} />
+          </Pressable>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function attachmentColor(n: number): string {
   if (n < 0) return n <= -6 ? '#C62828' : '#E57373';
   if (n > 0) return n >= 6 ? '#2E7D32' : '#81C784';
@@ -190,6 +248,7 @@ function AttachmentSlider({
       <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>
         {label.toUpperCase()}
       </Text>
+      <Text style={{ fontSize: 10, color: C.textMuted, marginBottom: 4 }}>{MEMORY_FIELD_HELP.attachment}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Pressable onPress={() => set(value - 1)} hitSlop={8} accessibilityLabel="Diminuer">
           <MaterialIcons name="remove-circle-outline" size={22} color="#E57373" />
@@ -529,6 +588,7 @@ function ItemCard({
                 label={aiLabel(f.key, f.label)}
                 value={String(it[f.key] ?? '')}
                 multiline={f.multiline}
+                placeholder={f.placeholder}
                 onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
                 C={C}
               />
@@ -565,6 +625,7 @@ function ItemCard({
               <Field
                 label={aiLabel('name', 'Nom')}
                 value={it.name}
+                placeholder={MEMORY_FIELD_HELP.name}
                 onChange={(v) => onEditItem(section, it.id, { name: v })}
                 C={C}
               />
@@ -574,6 +635,7 @@ function ItemCard({
               </View>
               <View>
                 <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>{aiLabel('status', 'STATUT')}</Text>
+                <Text style={{ fontSize: 10, color: C.textMuted, marginBottom: 4 }}>{MEMORY_FIELD_HELP.status}</Text>
                 <View style={{ flexDirection: 'row', gap: 6 }}>
                   {(['vivant', 'mort'] as const).map((st) => {
                     const on = normalizeLifeStatus(it.status) === st;
@@ -602,7 +664,7 @@ function ItemCard({
                   value={String(it[f.key] ?? '')}
                   multiline={f.multiline}
                   numeric={f.key === 'age'}
-                  placeholder={f.key === 'age' ? 'ex. 24' : f.placeholder}
+                  placeholder={f.placeholder}
                   onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
                   C={C}
                 />
@@ -612,7 +674,13 @@ function ItemCard({
                 value={it.summary}
                 multiline
                 onChange={(v) => onEditItem(section, it.id, { summary: v })}
-                placeholder="Notes libres…"
+                placeholder={MEMORY_FIELD_HELP.characterNotes}
+                C={C}
+              />
+              <SampleLinesEditor
+                label={aiLabel('sampleLines', 'RÉPLIQUES MODÈLES')}
+                value={it.sampleLines ?? []}
+                onChange={(lines) => onEditItem(section, it.id, { sampleLines: lines })}
                 C={C}
               />
             </>
@@ -635,6 +703,7 @@ function ItemCard({
                     label={aiLabel(f.key, f.label)}
                     value={String(it[f.key] ?? '')}
                     multiline={f.multiline}
+                    placeholder={f.placeholder}
                     onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
                     C={C}
                   />
@@ -647,6 +716,7 @@ function ItemCard({
                     label={aiLabel(f.key, f.label)}
                     value={String(it[f.key] ?? '')}
                     multiline={f.multiline}
+                    placeholder={f.placeholder}
                     onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
                     C={C}
                   />
@@ -667,6 +737,7 @@ function ItemCard({
                     label={aiLabel(f.key, f.label)}
                     value={String(it[f.key] ?? '')}
                     multiline={f.multiline}
+                    placeholder={f.placeholder}
                     onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
                     C={C}
                   />
@@ -677,6 +748,7 @@ function ItemCard({
                   <Field
                     label={aiLabel('name', 'Nom')}
                     value={it.name}
+                    placeholder={MEMORY_FIELD_HELP.name}
                     onChange={(v) => onEditItem(section, it.id, { name: v })}
                     C={C}
                   />
@@ -686,6 +758,7 @@ function ItemCard({
                       label={aiLabel(f.key, f.label)}
                       value={String(it[f.key] ?? '')}
                       multiline={f.multiline}
+                      placeholder={f.placeholder}
                       onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
                       C={C}
                     />
@@ -700,6 +773,7 @@ function ItemCard({
               <Field
                 label={aiLabel('name', 'Nom')}
                 value={it.name}
+                placeholder={MEMORY_FIELD_HELP.name}
                 onChange={(v) => onEditItem(section, it.id, { name: v })}
                 C={C}
               />
@@ -714,7 +788,7 @@ function ItemCard({
                 value={it.summary}
                 multiline
                 onChange={(v) => onEditItem(section, it.id, { summary: v })}
-                placeholder="Faits à retenir…"
+                placeholder={section === 'places' ? MEMORY_FIELD_HELP.placeSummary : MEMORY_FIELD_HELP.factionSummary}
                 C={C}
               />
             </>
@@ -907,7 +981,7 @@ function SectionBlock({
           <TextInput
             value={draftName}
             onChangeText={setDraftName}
-            placeholder="Nom…"
+            placeholder={MEMORY_FIELD_HELP.newItemName}
             placeholderTextColor={C.textMuted}
             autoFocus
             onSubmitEditing={commitAdd}
