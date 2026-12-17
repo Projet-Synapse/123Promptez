@@ -942,6 +942,8 @@ export function applyManualMemoryEdit(
       userEdited: true,
       updatedAt: new Date().toISOString(),
       isNew: false,
+      aiChangedFields: undefined,
+      aiNew: undefined,
     });
   });
   if (section === 'characters') list = ensureSinglePrincipal(list);

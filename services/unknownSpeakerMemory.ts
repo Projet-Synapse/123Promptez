@@ -64,6 +64,7 @@ export function addUnknownSpeakersToMemory(
       extraInfo: details.join('\n') || undefined,
       characterCategory: 'anecdotiques',
       isNew: true,
+      aiNew: true,
     });
     chars.push(item);
     created.push(item.name);

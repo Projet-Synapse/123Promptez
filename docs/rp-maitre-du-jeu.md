@@ -596,3 +596,16 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - Indicateur « Incohérence possible : … » avec un bouton **Régénérer** (référence `⟦↻id⟧`, jamais affichée ni envoyée à l'IA). Le bouton n'apparaît que si la réponse visée est encore la dernière (sinon la régénération effacerait la suite). **La bulle reste affichée telle quelle**, rien n'est masqué ni corrigé automatiquement, et aucune relance automatique n'est faite.
 
 **Snapshots** : 0/14 et 0/35.
+
+
+## Lot MJ-11 — Détail du 🔴 : champs changés par l'IA
+
+- Nouveaux champs facultatifs des fiches mémoire : `aiChangedFields` (clés des champs changés par l'IA) et `aiNew` (fiche créée par l'IA). Pour **tous les types** (persona, personnages, liens — objets, relations, évènements, accords —, lieux, factions) : la fusion de la passe mémoire (`withAiTracking`), les locuteurs inconnus, la détection de mort et les balises de l'IA (`markAiFields`) les renseignent.
+- Comparaison champ par champ (`changedMemoryFields`, 27 champs suivis, statut absent = vivant). **Effet de bord voulu** : une passe qui renvoie une fiche identique ne rallume plus le 🔴 (avant, toute fiche renvoyée était marquée).
+- Fiche modifiée à la main : la passe ne fait toujours que remplir les champs vides ; ces remplissages sont désormais signalés (🔴 + champ).
+- Effacement **identique à avant** : à l'ouverture de la fiche (`markMemoryItemSeen`) ou à une modification à la main, le 🔴 et son détail s'effacent ensemble. Le détail reste affiché tant que la fiche est à l'écran.
+- Commandes de la joueuse (`/mort`…) : pas de 🔴 (ce n'est pas l'IA).
+- Page Mémoire : sous le nom, « Nouvelle fiche ajoutée par l'IA » ou « Modifié par l'IA : Âge, Statut… » ; dans la fiche ouverte, 🔴 à côté de chaque champ concerné.
+- Migration sans perte : un ancien 🔴 sans détail reste affiché tel quel ; les clés inconnues sont ignorées ; un détail sans 🔴 est écarté.
+
+**Snapshots** : 0/14 et 0/35 (rien n'est envoyé à l'IA).

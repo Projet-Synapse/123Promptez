@@ -9,7 +9,7 @@
 // Module pur.
 
 import { diffSim, makeChange, type SceneChange, type SceneChangeSource, type SlicePath } from '@/services/sceneChanges';
-import { normalizeLifeStatus, normalizeMemoryKey } from '@/types/simulationMemory';
+import { markAiFields, normalizeLifeStatus, normalizeMemoryKey } from '@/types/simulationMemory';
 import {
   applySkillGains, emptyContactItem, emptyFeatureContent, emptyFeatureMessageItem, emptySkillItem, mergeInventoryItems,
   mergeKnownNumbers, mergeLifeStages, normalizePhone, removeInventoryItems, SKILL_MAX_LEVEL,
@@ -225,7 +225,7 @@ export function executeSceneCommand(sim: any, cmd: ParsedSceneCommand, ctx: Comm
       if (!c) return { ok: false, error: `/${cmd.name} : personnage introuvable dans la mémoire (« ${nameArg} »)` };
       const target = cmd.name === 'mort' ? 'mort' : 'vivant';
       if (normalizeLifeStatus(c.status) === target) return { ok: false, error: `${c.name} est déjà ${target}` };
-      next = withChars(sim, (x) => (x.id === c.id ? { ...x, status: target } : x));
+      next = withChars(sim, (x) => (x.id === c.id ? (ctx.source === 'command' ? { ...x, status: target } : markAiFields({ ...x, status: target }, ['status'])) : x));
       paths = ['memory.characters'];
       // Fiche modifiée à la main : l'IA ne la change jamais (proposition seulement).
       if (ctx.source !== 'command' && c.userEdited === true) state = 'suggested';

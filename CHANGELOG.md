@@ -72,6 +72,8 @@ de la release GitHub (texte auto-généré).
 
 - **Roleplay — cohérence** : si un personnage mort ou sorti de la scène prend la parole dans la réponse de l'IA, un indicateur le signale avec un bouton « Régénérer » ; la bulle reste affichée, c'est toi qui décides.
 
+- **Mémoire — détail du point rouge** : le 🔴 d'une fiche dit maintenant exactement ce que l'IA a changé (« Modifié par l'IA : Âge, Statut » ou « Nouvelle fiche ajoutée par l'IA »), et chaque champ concerné est marqué dans la fiche ; pour tous les types de fiches, y compris les changements faits par les commandes de l'IA. Il s'efface comme avant, à l'ouverture. Une mise à jour qui ne change rien ne rallume plus le point rouge.
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête
