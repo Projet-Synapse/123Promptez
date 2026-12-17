@@ -32,6 +32,7 @@ export type RoleplayRuleId =
   | "worldState"
   | "scenePlaceLine"
   | "scenePresentLine"
+  | "sceneCommandTags"
   | "dilemmaRule"
   | "dilemmaChoices"
   | "dilemmaCurrent"
@@ -380,6 +381,17 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     defaultText: "Personnages présents dans la scène : {presents}.",
     variables: [{ name: "presents", description: "noms des personnages présents, suivis par l’application", required: true }],
     requirements: [],
+  },
+  {
+    id: "sceneCommandTags",
+    group: "scene",
+    title: "Commandes de scène de l’IA (initiative)",
+    placement: "stable",
+    description: "Quand et comment l’IA signale un changement d’état par une commande [/commande arguments], exécutée par l’application (indicateur + Annuler). La liste suit les modules actifs.",
+    defaultText: "### COMMANDES DE SCÈNE (initiative, avec mesure)\nL’application tient l’état de la scène à jour (lieu, personnages présents, objets, téléphone, compétences, besoins, objectifs…). Quand ta réponse établit un changement concret de cet état, tu peux le lui signaler par une commande, seule sur sa ligne, à la fin de ta réponse, au format [/commande arguments]. Ces lignes sont retirées avant l’affichage : la joueuse voit seulement un indicateur, qu’elle peut annuler.\nCommandes disponibles :\n{commandes}\n- Le fait existe d’abord dans ta narration : la commande l’enregistre, elle ne le raconte pas et ne le remplace pas.\n- Seulement pour un changement acquis dans CETTE réponse ; jamais pour une intention, une possibilité, un souvenir ou un état déjà connu.\n- La plupart des réponses n’en ont aucune : réserve-les à ce qui compte pour la suite.\n- Écris les noms exactement comme dans les fiches.\n- Ne décide pas à la place de la joueuse de ce que fait son persona.\n- Un personnage mort ne revient que si le récit raconte explicitement sa résurrection.\n- Le temps qui passe s’indique avec le marqueur de temps, pas par une commande.",
+    variables: [{ name: "commandes", description: "commandes disponibles (selon les modules actifs), une par ligne", required: true }],
+    requirements: [{ pattern: /\[\s*\/\s*commande/i, label: "[/commande arguments]" }],
+    technicalFallback: "FORMAT TECHNIQUE (ajouté par l’application) : une commande de scène s’écrit seule sur sa ligne : [/commande arguments].",
   },
   {
     id: "dilemmaRule",

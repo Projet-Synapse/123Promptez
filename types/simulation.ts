@@ -1,5 +1,6 @@
 import { normalizeSceneLog, type SceneChange } from '@/services/sceneChanges';
 import { normalizeLiveScene, type LiveScene } from '@/services/sceneCommands';
+import { aiCommandList } from '@/services/sceneCommandTags';
 import { type SimulationEnding, normalizeEnding, objectivesPromptBlock } from '@/types/simulationEnding';
 import { type SimulationNeeds } from '@/types/simulationNeeds';
 import { normalizeDilemmaChoices, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
@@ -487,6 +488,8 @@ export function buildSimulationPromptInjection(
   else lines.push(rules('clock'));
   // Style de narration (après les règles prioritaires)
   lines.push(rules('dilemmaRule'));
+  // Commandes de scène de l'IA (balises retirées de l'affichage) — modules actifs seulement.
+  lines.push(rules('sceneCommandTags', { commandes: aiCommandList(sim.features) }));
   { const ob = objectivesPromptBlock(sim.world?.objectives, rules); if (ob) lines.push(ob); }
   lines.push(formatNarrationStyleForPrompt(sim.narrationStyleId, rules));
   // Mémoire structurée — priorité juste sous les Règles

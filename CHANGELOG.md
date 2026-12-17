@@ -58,6 +58,8 @@ de la release GitHub (texte auto-généré).
 
 - **Roleplay — commandes de scène** : tape `/lieu`, `/entre`, `/sort`, `/mort`, `/temps`, `/objet`, `/message`, `/contact`, `/competence`, `/besoin`, `/objectif`… en début de message, ou passe par le nouveau bouton « Scène ». Appliqué tout de suite, avec un indicateur et un bouton Annuler ; une commande d'un module désactivé est refusée proprement. Le lieu et les personnages présents sont transmis à l'IA (blocs modifiables).
 
+- **Roleplay — initiative de l'IA** : l'IA peut maintenant signaler elle-même un changement (entrée, sortie, lieu, objet, message, compétence, besoin, objectif, mort…) par une commande invisible ; l'application l'applique avec un indicateur « Initiative de l'IA » et un bouton Annuler. Commandes inconnues ou de modules désactivés ignorées ; jamais de résurrection sans le mot dédié ; une fiche que tu as modifiée à la main n'est que proposée. Consigne modifiable dans « Règles de l'IA » (Scène).
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête
