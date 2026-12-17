@@ -61,6 +61,7 @@ import { collectSpeakerCandidates } from '@/services/unknownSpeakerMemory';
 import { recordChange, undoChange, confirmChange, stateOfChange, undoChangesForMessages, reconcileChanges, type SceneChange } from '@/services/sceneChanges';
 import { applyDeathDetection } from '@/services/sceneAutomation';
 import { executeSceneCommand, splitCommandMessage, type ParsedSceneCommand } from '@/services/sceneCommands';
+import { extractCommandTags, stripCommandTagsForDisplay } from '@/services/sceneCommandTags';
 import { SceneCommandsSheet } from '@/components/feature/SceneCommandsSheet';
 import {
   isSystemIndicator, withoutSystemIndicators,
@@ -1382,7 +1383,7 @@ export default function ChatScreen() {
     if (target) {
       if (streamingText.trim()) {
         // Keep partial response if any
-        addMessageToConversation(target.wsId, target.convId, { role: 'assistant', content: streamingText + '\n\n_[Génération interrompue]_', thinking: (activeConversation?.kind === 'simulation' ? undefined : (lastThinkingRef.current || undefined)) });
+        addMessageToConversation(target.wsId, target.convId, { role: 'assistant', content: (activeConversation?.kind === 'simulation' ? extractCommandTags(streamingText).text : streamingText) + '\n\n_[Génération interrompue]_', thinking: (activeConversation?.kind === 'simulation' ? undefined : (lastThinkingRef.current || undefined)) });
       } else {
         // Arrêt AVANT le premier token : une bulle explicite évite le message
         // utilisateur orphelin (et garde l'affordance « régénérer » visible).
@@ -1727,6 +1728,14 @@ export default function ChatScreen() {
         finalContent = pe.rest;
         endingData = pe.ending;
       }
+      // ── Balises de commandes de l'IA [/commande …] : retirées du texte enregistré ;
+      // exécutées après l'enregistrement de la bulle (liées à elle pour Régénérer). ──
+      let aiCommands: ParsedSceneCommand[] = [];
+      if (activeConversation?.kind === 'simulation') {
+        const tags = extractCommandTags(finalContent);
+        finalContent = tags.text;
+        aiCommands = tags.commands;
+      }
       let simClockUpdated = false;
       // ── Temps in-game : [TEMPS:…] en tête → avance l’horloge ; marqueur seulement si le jour change ──
       if (activeConversation?.kind === 'simulation' && simData) {
@@ -1791,6 +1800,10 @@ export default function ChatScreen() {
         questionnaire: questionnaireData ?? undefined,
         dilemma: dilemmaData ?? undefined,
       });
+      // Initiative de l'IA : commandes exécutées par l'application (indicateur + Annuler).
+      if (activeConversation?.kind === 'simulation' && aiCommands.length) {
+        applySceneCommandsRef.current(aiCommands, 'tag', replyMsgId);
+      }
       // Changements déduits du récit par l'application (morts) : appliqués tout de suite, annulables.
       if (activeConversation?.kind === 'simulation' && simDataRef.current) {
         const auto = applyDeathDetection(simDataRef.current, finalContent, { messageId: replyMsgId });
@@ -2113,7 +2126,7 @@ export default function ChatScreen() {
       }
       sim = recordChange(sim, res.change);
       changes.push(res.change);
-      lines.push(lineWithChangeRef(res.change.label, res.change.id));
+      lines.push(lineWithChangeRef(source === 'tag' ? `Initiative de l’IA — ${res.change.label}` : res.change.label, res.change.id));
       if (res.dayChanged) days.push(res.dayChanged.after);
     }
     if (changes.length) {
@@ -3070,7 +3083,7 @@ export default function ChatScreen() {
               isSimulation ? (
                 <View style={{ marginBottom: Spacing.md, paddingHorizontal: Spacing.xs, flexDirection: 'row' }}>
                   <View style={{ flex: 1 }}>
-                    <MarkdownView content={stripTimeMarker(throttledStream)} variant="narration" />
+                    <MarkdownView content={stripCommandTagsForDisplay(stripTimeMarker(throttledStream))} variant="narration" />
                   </View>
                   <View style={{ width: 2, height: 18, backgroundColor: '#9B59B6', marginLeft: 4, alignSelf: 'center' }} />
                 </View>

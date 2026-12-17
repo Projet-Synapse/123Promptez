@@ -523,3 +523,15 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - Pas d'appel téléphonique : le module téléphone n'a pas de fonction d'appel, aucune commande n'est inventée.
 
 **Snapshots** : 0/14 scénarios `roleplayPrompt` et 0/35 `promptBlocks` modifiés (aucune fixture n'a de scène suivie ; les nouveaux blocs n'apparaissent qu'avec `liveScene`, couvert par tests/sceneCommands.test.ts).
+
+
+## Lot MJ-4 — Initiative de l'IA : balises de commandes
+
+- Format : `[/commande arguments]`, seule sur sa ligne en fin de réponse. `services/sceneCommandTags.ts` : `extractCommandTags` (réponse terminée : texte nettoyé + commandes reconnues) et `stripCommandTagsForDisplay` (pendant le flux : balises complètes retirées, balise en cours d'écriture masquée). Les balises ne sont jamais enregistrées dans la bulle ni renvoyées à l'IA dans l'historique ; une réponse interrompue est nettoyée aussi (sans exécution).
+- Même jeu de commandes que la joueuse (registre unique `sceneCommands`), **sauf `/temps`** : le temps de l'IA passe déjà par le marqueur `[TEMPS: …]` (avec le garde-fou « scène tendue ») ; l'accepter aussi risquerait un double saut. Choix prudent.
+- Garde-fous : commande inconnue, argument invalide, module désactivé → ignorée et retirée silencieusement ; `/vivant` exige le mot « résurrection » ; une fiche modifiée à la main n'est jamais changée par l'IA (changement « proposé », bouton Appliquer).
+- Exécution après l'enregistrement de la bulle, source `tag`, liée à la bulle (`messageId`) : Régénérer ou Supprimer la réponse annule ces changements. Indicateur « Initiative de l'IA — … » + Annuler. Les balises passent avant la détection de mort (pas de doublon).
+- Nouveau bloc « Règles de l'IA » `sceneCommandTags` (groupe Scène, stable) : quand et comment prendre l'initiative, avec mesure ; aucune scène ni réplique d'exemple. Variable `{commandes}` = commandes des modules actifs. Partie technique `[/commande arguments]` protégée (consigne de secours si la surcharge la retire).
+- Non fait (prudence) : déduction automatique du lieu ou des présents depuis les locuteurs ou des lignes « Lieu : » — trop de faux positifs possibles ; l'IA et la joueuse passent par les commandes.
+
+**Snapshots** : 5/14 scénarios `roleplayPrompt` (parties stables + non découpé) et 7/35 `promptBlocks` (sim.* et tour.stable) modifiés : ajout du seul bloc `sceneCommandTags` (16 lignes uniques ajoutées, 0 retirée).
