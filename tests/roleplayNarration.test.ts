@@ -3,8 +3,7 @@ import {
   GUARD_LIMITS,
   NARRATION_REMINDER,
   NARRATION_RULES,
-  buildLanguageReminder,
-  buildLanguageRule,
+  buildLanguageLine,
   buildCharacterGuardBlock,
   clip,
   condensedTraits,
@@ -45,14 +44,11 @@ describe('règles de narration', () => {
   });
 });
 
-describe('règle de langue', () => {
-  it('narration dans la langue de l’appli, personnages dans la langue de leur fiche ou de leur origine', () => {
-    const rule = buildLanguageRule('fr');
-    expect(rule).toContain('Narration (descriptions, actions, ambiance) : toujours en français');
-    expect(rule).toContain('chaque personnage parle dans la langue indiquée sur sa fiche');
-    expect(rule).not.toMatch(/répliques? (doivent|toujours) en français/i);
-    expect(buildLanguageRule('en')).toContain('toujours en anglais');
-    expect(buildLanguageReminder(undefined)).toContain('narration en français');
+describe('ligne de langue', () => {
+  it('narration dans la langue du roleplay, répliques dans la langue parlée de chaque personnage', () => {
+    expect(buildLanguageLine('fr')).toBe('Langue : la narration et les descriptions sont en français ; chaque personnage parle dans sa « Langue parlée ».');
+    expect(buildLanguageLine('en')).toContain('en anglais');
+    expect(buildLanguageLine(undefined)).toContain('en français');
   });
 });
 

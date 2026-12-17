@@ -37,7 +37,6 @@ export function buildSystemPrompt(
     // Les phrases qui IMPOSENT une langue (« Réponds toujours en français ») sont retirées du
     // prompt assemblé de ce tour (jamais des réglages) : la règle LANGUE de la simulation gouverne.
     prompt = stripLanguageDirectives(prompt);
-    if (prompt.trim()) prompt += '\n' + (opts?.rules ?? defaultRules)('languageSystemNote');
   }
 
   // Inject language instruction first (highest priority)

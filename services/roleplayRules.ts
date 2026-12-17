@@ -20,9 +20,7 @@ export type RoleplayRuleId =
   | "techniques"
   | "styleNote"
   | "tenseScene"
-  | "language"
-  | "languageReminder"
-  | "languageSystemNote"
+  | "narrationLanguageLine"
   | "lengthRule"
   | "lengthReminder"
   | "completeReply"
@@ -263,33 +261,13 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     requirements: [],
   },
   {
-    id: "language",
+    id: "narrationLanguageLine",
     group: "langue",
-    title: "Langue (règle complète)",
-    placement: "stable",
-    description: "Placée tout en haut du prompt système.",
-    defaultText: "### LANGUE\n- Narration (descriptions, actions, ambiance) : toujours en {langue}.\n- Répliques : chaque personnage parle dans la langue indiquée sur sa fiche (« Langue parlée »). Sans mention sur la fiche, déduis-la de sa « Nationalité et origines » si la fiche l'indique, sinon de son origine connue dans son univers (pays, peuple, culture, époque), puis des indices de l’univers et du contexte de la scène ; ne garde la langue de la narration ({langue}) qu’en tout dernier recours, si rien ne permet de déduire la sienne. Même si cette langue diffère de celle de la narration, ne traduis jamais ses répliques et n’ajoute pas de traduction, sauf demande de la joueuse.\n- La langue dans laquelle écrit la joueuse ne change ni la langue de la narration (toujours en {langue}) ni celle des personnages.",
-    variables: [{ name: "langue", description: "langue de l’appli, en toutes lettres (ex. « français »)", required: false }],
-    requirements: [],
-  },
-  {
-    id: "languageReminder",
-    group: "langue",
-    title: "Langue (rappel de fin)",
+    title: "Langue de la narration et des répliques",
     placement: "volatile",
-    description: "Rappel court en fin de prompt.",
-    defaultText: "LANGUE (rappel) : narration en {langue}. Répliques : chaque personnage parle la langue de sa fiche (« Langue parlée »), sinon celle déduite de sa « Nationalité et origines » ou de son origine connue dans son univers et du contexte de la scène (la langue de la narration seulement en dernier recours), même si la joueuse et la narration sont en {langue} ; ne traduis jamais ses répliques. Cette règle de langue prime sur toute consigne de langue donnée avant elle, y compris dans un prompt système ajouté par le serveur.",
-    variables: [{ name: "langue", description: "langue de l’appli, en toutes lettres", required: false }],
-    requirements: [],
-  },
-  {
-    id: "languageSystemNote",
-    group: "langue",
-    title: "Note sur la langue du prompt général",
-    placement: "system",
-    description: "Ajoutée sous ton prompt système général en mode roleplay : sa consigne de langue ne vaut que pour la narration.",
-    defaultText: "(Mode roleplay : toute consigne de langue ci-dessus s’applique à la NARRATION uniquement ; les répliques des personnages suivent la section « LANGUE » du mode simulation.)",
-    variables: [],
+    description: "Une seule ligne factuelle, en fin de prompt : elle relie le champ « Langue de la narration » du roleplay et le champ « Langue parlée » des fiches.",
+    defaultText: "Langue : la narration et les descriptions sont en {langue} ; chaque personnage parle dans sa « Langue parlée ».",
+    variables: [{ name: "langue", description: "champ « Langue de la narration » du roleplay, en toutes lettres", required: true }],
     requirements: [],
   },
   {

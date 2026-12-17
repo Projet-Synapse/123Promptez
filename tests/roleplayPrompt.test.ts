@@ -113,10 +113,10 @@ describe('prompt stable sans exemple à recopier', () => {
     expect(chars.every((c) => c === 'Nom' || c === 'NomExactDuPersonnage' || c === '…')).toBe(true);
   });
 
-  it('langue : la narration suit l’appli, les personnages leur langue d’origine (stable et rappel en fin)', () => {
+  it('langue : une seule ligne en fin de prompt, narration dans la langue du roleplay', () => {
     const { stable, volatile } = buildRoleplayTurn(sim(), { narrationLanguage: 'fr' });
-    expect(stable.startsWith('### LANGUE')).toBe(true);
-    expect(volatile).toContain('chaque personnage parle la langue de sa fiche');
+    expect(stable).not.toContain('### LANGUE');
+    expect(volatile).toContain('Langue : la narration et les descriptions sont en français');
   });
 
   it('les styles de narration ne valent pas contre la fiche', () => {

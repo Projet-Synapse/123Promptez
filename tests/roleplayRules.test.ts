@@ -35,7 +35,6 @@ describe('sans surcharge : prompt strictement identique à avant', () => {
   });
 
   it('notes du chatService : textes d’avant', () => {
-    expect(defaultRules('languageSystemNote')).toBe('(Mode roleplay : toute consigne de langue ci-dessus s’applique à la NARRATION uniquement ; les répliques des personnages suivent la section « LANGUE » du mode simulation.)');
     expect(defaultRules('historyWindow', { messages: 12 })).toBe('[Seuls les 12 derniers messages te sont transmis ; la MÉMOIRE DE PARTIE résume ce qui précède.]');
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { buildCharacterGuardBlock, selectPresentCharacters } from '@/services/roleplayNarration';
-import { getRuleDef, createRuleRenderer, ROLEPLAY_RULES, validateRuleOverride } from '@/services/roleplayRules';
+import { getRuleDef, createRuleRenderer, ROLEPLAY_RULES, validateRuleOverride, normalizeRuleOverrides } from '@/services/roleplayRules';
 import { stripLanguageDirectives } from '@/services/languagePrompt';
 import { applyManualMemoryEdit } from '@/services/simulationMemory';
 import { buildSystemPrompt } from '@/services/chatService';
@@ -97,19 +97,32 @@ describe('persona : langue parlée', () => {
   });
 });
 
-describe('règle de langue générique', () => {
-  const rule = getRuleDef('language').defaultText + '\n' + getRuleDef('languageReminder').defaultText;
-  it('ordre : fiche → origine déduite de l’univers → jamais traduire', () => {
-    expect(rule).toContain('Langue parlée');
-    expect(rule).toMatch(/Sans mention sur la fiche, déduis-la de sa « Nationalité et origines » si la fiche l'indique, sinon de son origine connue dans son univers/);
-    expect(rule).toMatch(/ne traduis jamais/);
+describe('une seule ligne de langue', () => {
+  const line = getRuleDef('narrationLanguageLine').defaultText;
+  it('relie les champs, sans déduction ni origine', () => {
+    expect(line).toContain('{langue}');
+    expect(line).toContain('Langue parlée');
+    expect(line).not.toMatch(/dédui|origine|nationalit|univers|dernier recours|prime/i);
+    expect(line.split('\n')).toHaveLength(1);
+  });
+  it('placée une seule fois, en fin de prompt, avec la langue du roleplay', () => {
+    const t = buildRoleplayTurn(emptySimulationData(), { narrationLanguage: 'es' });
+    expect(t.stable).not.toContain('### LANGUE');
+    expect((t.volatile.match(/Langue : la narration/g) ?? [])).toHaveLength(1);
+    expect(t.volatile).toContain('sont en espagnol');
   });
   it('aucune ligne d’exemple, aucun nom de personnage ni de langue en dur', () => {
-    expect(rule).not.toMatch(/Homelander|américain|anglais|japonais|« [^»]*[.!?] »|exemple|ex\./i);
+    expect(line).not.toMatch(/Homelander|américain|anglais|japonais|« [^»]*[.!?] »|exemple|ex\./i);
   });
   it('modifiable via les surcharges', () => {
-    const t = buildRoleplayTurn(emptySimulationData(), { ruleOverrides: { language: '### LANGUE\nMa règle à moi : {langue}.' } });
-    expect(t.stable).toContain('Ma règle à moi');
+    const t = buildRoleplayTurn(emptySimulationData(), { ruleOverrides: { narrationLanguageLine: 'Langues : {langue}.' } });
+    expect(t.volatile).toContain('Langues : français.');
+  });
+  it('surcharges des anciens blocs supprimés : ignorées sans erreur', () => {
+    const base = buildRoleplayTurn(emptySimulationData(), {});
+    const old = buildRoleplayTurn(emptySimulationData(), { ruleOverrides: { language: 'Ancienne règle', languageReminder: 'Ancien rappel', languageSystemNote: 'Ancienne note' } });
+    expect(old).toEqual(base);
+    expect(normalizeRuleOverrides({ language: 'Ancienne règle', languageReminder: 'x' })).toEqual({});
   });
 });
 
@@ -134,17 +147,17 @@ describe('prompt général neutralisé en roleplay', () => {
   });
   const bot: any = { kbSources: [], faqItems: [], llmConfig: { systemPrompt: 'Tu es un assistant. Réponds toujours en français, quelle que soit la langue de la question. Sois clair.' } };
   const ws: any = { systemPrompt: '', modes: [] };
-  it('buildSystemPrompt : retiré en roleplay (note conservée), intact hors roleplay', () => {
+  it('buildSystemPrompt : retiré en roleplay, intact hors roleplay', () => {
     const rp = buildSystemPrompt(bot, ws, null, [], 'RÈGLES RP', { roleplay: true });
     expect(rp).not.toMatch(/Réponds toujours en français/);
     expect(rp).toContain('Sois clair.');
-    expect(rp).toContain('Mode roleplay');
+    expect(rp).not.toContain('Mode roleplay');
     expect(rp.startsWith('RÈGLES RP')).toBe(true);
     const chat = buildSystemPrompt(bot, ws, null, [], undefined, {});
     expect(chat).toContain('Réponds toujours en français');
     expect(bot.llmConfig.systemPrompt).toContain('Réponds toujours en français');
   });
-  it('prompt général qui n’était QUE une consigne de langue : pas de note orpheline', () => {
+  it('prompt général qui n’était QUE une consigne de langue : rien d’ajouté', () => {
     const only: any = { kbSources: [], faqItems: [], llmConfig: { systemPrompt: 'Réponds toujours en français.' } };
     const rp = buildSystemPrompt(only, ws, null, [], 'RÈGLES RP', { roleplay: true });
     expect(rp).not.toContain('Mode roleplay');

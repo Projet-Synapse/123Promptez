@@ -15,6 +15,10 @@ de la release GitHub (texte auto-généré).
 - Nouveau champ « Langue de la narration » dans les informations du roleplay (français par défaut ; les parties existantes restent en français). La narration et les descriptions suivent cette langue, et seules les répliques suivent la langue parlée de chaque personnage.
 - Si un paragraphe de narration est nettement écrit dans une autre langue, un indicateur le signale avec un bouton « Régénérer » ; rien n'est relancé automatiquement.
 
+### Roleplay — prompts sur la langue supprimés
+- La règle de langue, la déduction de la langue d'après l'origine et le rappel de langue prioritaire sont retirés. Il reste une seule ligne en fin de prompt, modifiable dans « Règles de l'IA » : la narration et les descriptions sont dans la « Langue de la narration », et chaque personnage parle dans sa « Langue parlée ».
+- Les champs « Langue parlée » et « Nationalité et origines » restent sur les fiches. Une ancienne modification des blocs supprimés est simplement ignorée.
+
 ## 2.0.0
 ### En bref — version 2.0.0 : le roleplay devient un vrai maître du jeu
 - L’application tient l’état de la scène : lieu, personnages présents, morts, objets, téléphone, compétences, besoins, objectifs
