@@ -96,3 +96,21 @@ export function statusChangeIndicatorLines(
   }
   return lines;
 }
+
+// ── Liens d'action dans un indicateur (lot MJ-2) ─────────────────────────────
+// Une ligne peut se terminer par « ⟦#id⟧ » : référence à un changement du journal
+// (sim.sceneLog), affichée avec un bouton Annuler / Appliquer. La référence n'est
+// jamais montrée, et les indicateurs ne sont jamais envoyés à l'IA.
+
+const REF_RE = /\s*⟦#([A-Za-z0-9_-]+)⟧\s*$/;
+
+export function lineWithChangeRef(line: string, changeId: string): string {
+  return `${line.trim()} ⟦#${changeId}⟧`;
+}
+
+export function parseIndicatorLine(line: string): { text: string; changeId?: string } {
+  const m = String(line ?? '').match(REF_RE);
+  if (!m) return { text: String(line ?? '') };
+  return { text: String(line).replace(REF_RE, ''), changeId: m[1] };
+}
+

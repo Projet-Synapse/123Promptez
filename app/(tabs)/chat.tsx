@@ -58,9 +58,11 @@ import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { createRuleRenderer } from '@/services/roleplayRules';
 import { buildModeInjection, buildTasksInjection, chatLangRuleId } from '@/services/chatPrompts';
 import { collectSpeakerCandidates } from '@/services/unknownSpeakerMemory';
+import { recordChange, undoChange, confirmChange, stateOfChange, undoChangesForMessages, reconcileChanges, type SceneChange } from '@/services/sceneChanges';
+import { applyDeathDetection } from '@/services/sceneAutomation';
 import {
-  isSystemIndicator, makeSystemIndicator, appendSystemIndicator, withoutSystemIndicators,
-  memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines,
+  isSystemIndicator, withoutSystemIndicators,
+  memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef,
 } from '@/services/systemIndicators';
 import { isTenseScene, selectPresentCharacters } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
@@ -1148,7 +1150,7 @@ export default function ChatScreen() {
     workspaces, activeWorkspace, toggleMode, addConversation, removeConversation,
     renameConversation, setActiveConversation, setActiveWorkspace, setConversationPinned,
     addMessageToConversation, clearConversation, truncateMessagesAfter, keepMessagesThrough,
-    updateMessageContent, deleteMessage, updateSimulation, getActiveConversation,
+    updateMessageContent, deleteMessage, updateSimulation, updateSimulationWith, pushSystemIndicatorLines, getActiveConversation,
     forkSimulationConversation, replaceConversationMessages,
     getDueTasks, completeTask, getActiveAutomations, recordAutomationRun,
     updateFile, addFile, addSubFolder,
@@ -1779,13 +1781,18 @@ export default function ChatScreen() {
       if (endingData) {
         showToast(endingData === 'won' ? 'Partie gagnée !' : 'Partie perdue…', { tone: endingData === 'won' ? 'success' : 'error' });
       }
-      addMessageToConversation(activeWorkspace.id, activeConversation.id, {
+      const replyMsgId = addMessageToConversation(activeWorkspace.id, activeConversation.id, {
         role: 'assistant',
         content: finalContent,
         thinking: (activeConversation?.kind === 'simulation' ? undefined : (lastThinkingRef.current || undefined)),
         questionnaire: questionnaireData ?? undefined,
         dilemma: dilemmaData ?? undefined,
       });
+      // Changements déduits du récit par l'application (morts) : appliqués tout de suite, annulables.
+      if (activeConversation?.kind === 'simulation' && simDataRef.current) {
+        const auto = applyDeathDetection(simDataRef.current, finalContent, { messageId: replyMsgId });
+        commitSceneChangesRef.current(auto.changes);
+      }
       // Mémoire Simulation : MAJ si [[wikilinks]] dans le tour (user + IA)
       maybeAutoUpdateMemoryRef.current({
         lastUser: lastUserMsgRef.current,
@@ -1834,6 +1841,10 @@ export default function ChatScreen() {
     if (userIdx < 0) return;
     const userMsg = msgs[userIdx].content;
     const history = msgs.slice(0, userIdx).map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
+    if (activeConversation.kind === 'simulation') {
+      const removed = msgs.slice(idx).map((m: any) => String(m.id));
+      updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => undoChangesForMessages(sim, removed));
+    }
     truncateMessagesAfter(activeWorkspace.id, activeConversation.id, assistantMsgId);
     await runGeneration(userMsg, history);
   };
@@ -2023,6 +2034,7 @@ export default function ChatScreen() {
   const isSimulation = activeConversation?.kind === 'simulation';
   const simData = activeConversation?.simulation;
   const simDataRef = useRef(simData);
+  const commitSceneChangesRef = useRef<(changes: SceneChange[]) => void>(() => {});
   simDataRef.current = simData;
   const [exploringNext, setExploringNext] = useState(false);
   // Horloge in-game : la ref suit toujours la dernière valeur persistée
@@ -2048,16 +2060,29 @@ export default function ChatScreen() {
   /** Ajoute un indicateur système en bas de la conversation (regroupé avec le précédent s'il est encore le dernier message). */
   const pushSystemIndicator = (lines: string[]) => {
     if (!activeConversation || !lines.length) return;
-    const wsId = activeWorkspace.id;
-    const convId = activeConversation.id;
-    const msgs = activeConversation.messages ?? [];
-    const last = msgs[msgs.length - 1];
-    if (last && isSystemIndicator(last.content)) {
-      updateMessageContent(wsId, convId, last.id, appendSystemIndicator(last.content, lines));
-      return;
-    }
-    addMessageToConversation(wsId, convId, { role: 'assistant', content: makeSystemIndicator(lines) });
+    pushSystemIndicatorLines(activeWorkspace.id, activeConversation.id, lines);
   };
+
+  /** Changements calculés par l'application (morts…) : appliqués sur l'état le plus récent, avec indicateur et bouton. */
+  const commitSceneChanges = (changes: SceneChange[]) => {
+    if (!activeConversation || !changes.length) return;
+    updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) =>
+      changes.reduce((acc, c) => recordChange(acc as any, c) as any, sim));
+    pushSystemIndicator(changes.map((c) => lineWithChangeRef(c.label, c.id)));
+  };
+
+  /** Bouton d'un indicateur : Annuler (appliqué), Appliquer (proposé), Rétablir (annulé). */
+  const handleIndicatorChangeAction = (changeId: string) => {
+    if (!activeConversation) return;
+    updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => {
+      const st = stateOfChange(sim.sceneLog, changeId);
+      if (st === 'applied') return undoChange(sim, changeId);
+      if (st === 'suggested' || st === 'undone') return confirmChange(sim, changeId);
+      return sim;
+    });
+  };
+
+  commitSceneChangesRef.current = commitSceneChanges;
 
   const handleExploreNext = async () => {
     if (!activeConversation || !simData?.ending || exploringNext) return;
@@ -2106,6 +2131,7 @@ export default function ChatScreen() {
     memoryGenRef.current = true;
     setMemoryGenerating(true);
     setMemoryRefreshError(null);
+    const passStartedAt = new Date().toISOString();
     try {
       const history = (activeConversation.messages ?? []).filter((m: any) => !isSystemIndicator(m.content)).map((m: any) => ({
         role: m.role as 'user' | 'assistant' | 'system',
@@ -2144,12 +2170,14 @@ export default function ChatScreen() {
         needs: result.needsNext ?? fc.needs,
       });
       const latestSim = simDataRef.current ?? simData;
-      updateSimulation(activeWorkspace.id, activeConversation.id, {
+      // Changements appliqués (ou annulés) par l'application PENDANT la passe :
+      // la passe est partie d'un état plus ancien, on les ré-applique par-dessus.
+      updateSimulation(activeWorkspace.id, activeConversation.id, reconcileChanges({
         ...latestSim,
         world: { ...latestSim.world, clock: clockOverrideRef.current ?? latestSim.world.clock },
         memory: result.memory,
         featureContent: { ...nextFc, needs: result.needsNext ?? latestSim.featureContent?.needs ?? nextFc.needs },
-      });
+      }, latestSim.sceneLog, passStartedAt));
       if (!opts?.silentToast) {
         if (mode === 'refresh') {
           showToast('Mémoire mise à jour', { tone: 'success' });
@@ -2361,7 +2389,12 @@ export default function ChatScreen() {
       {
         text: 'Supprimer',
         style: 'destructive',
-        onPress: () => deleteMessage(activeWorkspace.id, activeConversation.id, msgId),
+        onPress: () => {
+          if (activeConversation.kind === 'simulation') {
+            updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => undoChangesForMessages(sim, [msgId]));
+          }
+          deleteMessage(activeWorkspace.id, activeConversation.id, msgId);
+        },
       },
     ]);
   };
@@ -2908,6 +2941,8 @@ export default function ChatScreen() {
                     : undefined
                 }
                 onWikilinkPress={isSimulation ? handleSimWikilink : undefined}
+                indicatorChangeState={isSimulation ? (id: string) => stateOfChange(simData?.sceneLog, id) : undefined}
+                onIndicatorChangeAction={isSimulation ? handleIndicatorChangeAction : undefined}
                 onCopy={() => handleCopyMessage(stripHistoryMarkers(msg.content))}
                 onEdit={
                   !isLoading

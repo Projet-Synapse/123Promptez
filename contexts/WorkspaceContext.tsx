@@ -1,5 +1,6 @@
 import React, { createContext, useState, ReactNode, useCallback, useRef } from 'react';
 import type { ChatMessage } from '@/contexts/BotContext';
+import { isSystemIndicator, appendSystemIndicator, makeSystemIndicator } from '@/services/systemIndicators';
 import type { VaultMeta } from '@/services/vaultService';
 import {
   type ConversationKind,
@@ -204,7 +205,10 @@ interface WorkspaceContextType {
   setActiveConversation: (workspaceId: string, conversationId: string) => void;
   /** Épingle (ou désépingle) une conversation — persistant et synchronisé */
   setConversationPinned: (workspaceId: string, conversationId: string, pinned: boolean) => void;
-  addMessageToConversation: (workspaceId: string, conversationId: string, msg: Omit<ChatMessage, 'id' | 'timestamp'>) => void;
+  /** Ajoute un message ; renvoie son id. */
+  addMessageToConversation: (workspaceId: string, conversationId: string, msg: Omit<ChatMessage, 'id' | 'timestamp'>) => string;
+  /** Ajoute des lignes d'indicateur système en bas de la conversation (regroupées avec le dernier message s'il en est un) — à jour même si plusieurs mises à jour arrivent ensemble. */
+  pushSystemIndicatorLines: (workspaceId: string, conversationId: string, lines: string[]) => void;
   clearConversation: (workspaceId: string, conversationId: string) => void;
   /** Keep messages strictly before messageId (drops that message and everything after). */
   truncateMessagesAfter: (workspaceId: string, conversationId: string, messageId: string) => void;
@@ -216,6 +220,8 @@ interface WorkspaceContextType {
   deleteMessage: (workspaceId: string, conversationId: string, messageId: string) => void;
   /** Met à jour le blob Simulation d'une conversation. */
   updateSimulation: (workspaceId: string, conversationId: string, simulation: SimulationData) => void;
+  /** Met à jour la simulation à partir de son état le plus récent (pas d'écrasement entre deux mises à jour rapprochées). */
+  updateSimulationWith: (workspaceId: string, conversationId: string, fn: (simulation: SimulationData) => SimulationData) => void;
   getActiveConversation: (workspaceId: string) => Conversation | undefined;
   // Database — folders
   addFolder: (workspaceId: string, folder: Omit<DBFolder, 'id' | 'files' | 'subFolders' | 'createdAt'>) => void;
@@ -646,6 +652,22 @@ export function WorkspaceProvider({ children, onDataChange }: Props) {
         return { ...c, title, messages: [...c.messages, newMsg], updatedAt: new Date() };
       })
     }));
+    return newMsg.id;
+  };
+  const pushSystemIndicatorLines = (wid: string, cid: string, lines: string[]) => {
+    const clean = lines.map((l) => l.trim()).filter(Boolean);
+    if (!clean.length) return;
+    setWorkspaces(prev => prev.map(w => w.id !== wid ? w : {
+      ...w, conversations: w.conversations.map(c => {
+        if (c.id !== cid) return c;
+        const last = c.messages[c.messages.length - 1];
+        if (last && isSystemIndicator(last.content)) {
+          return { ...c, messages: c.messages.map(m => m.id === last.id ? { ...m, content: appendSystemIndicator(m.content, clean) } : m), updatedAt: new Date() };
+        }
+        const msg: ChatMessage = { role: 'assistant', content: makeSystemIndicator(clean), id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, timestamp: new Date() } as ChatMessage;
+        return { ...c, messages: [...c.messages, msg], updatedAt: new Date() };
+      }),
+    }));
   };
   const clearConversation = (wid: string, cid: string) =>
     setWorkspaces(prev => prev.map(w => w.id === wid ? { ...w, conversations: w.conversations.map(c => c.id === cid ? { ...c, messages: [], updatedAt: new Date() } : c) } : w));
@@ -719,6 +741,17 @@ export function WorkspaceProvider({ children, onDataChange }: Props) {
             simulation: normalizeSimulationData(simulation),
             updatedAt: new Date(),
           };
+        }),
+      };
+    }));
+  const updateSimulationWith = (wid: string, cid: string, fn: (simulation: SimulationData) => SimulationData) =>
+    setWorkspaces(prev => prev.map(w => {
+      if (w.id !== wid) return w;
+      return {
+        ...w,
+        conversations: w.conversations.map(c => {
+          if (c.id !== cid || c.kind !== 'simulation' || !c.simulation) return c;
+          return { ...c, simulation: normalizeSimulationData(fn(c.simulation)), updatedAt: new Date() };
         }),
       };
     }));
@@ -1004,7 +1037,7 @@ export function WorkspaceProvider({ children, onDataChange }: Props) {
       addTask, updateTask, removeTask, toggleTask, completeTask, getDueTasks,
       addAutomation, updateAutomation, removeAutomation, toggleAutomation, recordAutomationRun, getActiveAutomations,
       addUnassignedConversation, addConversation, forkSimulationConversation, replaceConversationMessages, removeConversation, renameConversation, setActiveConversation, setConversationPinned,
-      addMessageToConversation, clearConversation, truncateMessagesAfter, keepMessagesThrough, updateMessageContent, deleteMessage, updateSimulation, getActiveConversation,
+      addMessageToConversation, clearConversation, truncateMessagesAfter, keepMessagesThrough, updateMessageContent, deleteMessage, updateSimulation, updateSimulationWith, pushSystemIndicatorLines, getActiveConversation,
       addFolder, addVaultFolder, updateFolder, removeFolder,
       syncFolderFromDisk, moveFolderIntoFolder, promoteSubFolder,
       addSubFolder, updateSubFolder, removeSubFolder,

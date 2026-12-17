@@ -50,6 +50,12 @@ de la release GitHub (texte auto-généré).
 - La mise à jour automatique de la mémoire ne relit plus que les messages arrivés depuis la mise à jour précédente (avec un peu de contexte), au lieu de relire les derniers milliers de caractères à chaque fois : plus rapide avec l’IA locale, et moins de vieux faits réécrits
 - Les marqueurs de temps et les indicateurs système ne sont plus envoyés à la mémoire automatique
 
+### Roleplay — morts repérées dans le récit, annulables
+- Quand la narration affirme clairement la mort d’un personnage connu (« Murphy s’effondre, mort »), sa fiche passe à « mort » tout de suite, avec un indicateur et un bouton Annuler (puis Rétablir)
+- Prudent : rien n’est déduit des répliques entre guillemets, ni d’une phrase avec une négation, un doute, une hypothèse ou une comparaison (« semble mort », « presque mort », « comme mort »)
+- Une fiche que tu as modifiée à la main n’est jamais changée : l’indicateur propose seulement « Appliquer »
+- Régénérer ou supprimer la réponse annule ce qu’elle avait changé
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête
