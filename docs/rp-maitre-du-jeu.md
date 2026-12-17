@@ -498,3 +498,17 @@ La mise à jour automatique de la mémoire envoie désormais seulement ce qui es
 Effet : moins de texte à relire par passe (latence plus faible sur l'IA locale), et l'IA de la mémoire ne réextrait plus d'anciens faits déjà fusionnés. Aucun appel IA en plus. Le budget reste 7 000 caractères : si plus de 7 000 caractères sont arrivés depuis la passe précédente, ce sont les plus récents qui passent, comme avant.
 
 Instantanés : inchangés (0/14, 0/35) — aucun texte de prompt modifié.
+
+
+## Lot MJ-2 : morts déduites du récit, journal des changements annulables (non publié)
+
+Nouveau socle `services/sceneChanges.ts` : un changement appliqué par l'application (et non par l'IA) est enregistré dans `sim.sceneLog` (300 entrées au plus) avec, pour chaque « tranche » touchée (liste de fiches, inventaire, horloge…), l'avant et l'après des seuls éléments modifiés. Annuler remet l'avant élément par élément, sans écraser un élément modifié depuis ; « Rétablir » ré-applique. États : appliqué, annulé, proposé.
+
+- Détection (`services/deathDetection.ts`, pur) : seulement dans la narration (répliques entre guillemets ignorées), pour un personnage connu et vivant (nom complet ou mot propre au nom, au moins 4 lettres), avec une forme qui affirme la mort (« X est mort », « X s'effondre, mort », « X meurt », « X a été abattu », « le cadavre de X », « … abat X »). Abstention dès qu'une phrase contient négation, doute, hypothèse, comparaison ou tentative (« n'est pas », « presque », « semble », « comme », « si », « aurait », « tente de »…), ou est une question. Expressions figées exclues (« mort de rire / de peur… »).
+- Application (`services/sceneAutomation.ts`) : statut « mort » écrit tout de suite si la fiche vient de l'IA ; une fiche modifiée à la main n'est jamais changée : le changement est seulement **proposé** (bouton « Appliquer »).
+- Indicateur système avec bouton : « Statut : mort — X (déduit du récit) » + **Annuler** ; ligne barrée + **Rétablir** après annulation. La référence (⟦#id⟧ en fin de ligne) n'est jamais affichée ni envoyée à l'IA.
+- Régénérer ou supprimer la réponse annule les changements automatiques qu'elle avait provoqués.
+- Passe mémoire : partie d'un état plus ancien, elle ré-applique ensuite les changements faits (ou annulés) pendant qu'elle tournait (`reconcileChanges`) ; un statut posé par le code n'est donc pas écrasé.
+- Fiabilité : `updateSimulationWith` (mise à jour sur l'état le plus récent) et `pushSystemIndicatorLines` (regroupement des indicateurs sur la liste à jour) dans WorkspaceContext ; `addMessageToConversation` renvoie l'id du message.
+
+Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte envoyé à l'IA n'a changé ; le bloc « Personnages morts » (#215) reste la consigne.

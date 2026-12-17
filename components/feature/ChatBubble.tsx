@@ -12,7 +12,7 @@ import { layoutRoleplayBubbles } from '@/services/roleplayBubbles';
 import { stripHistoryMarkers } from '@/services/historyMarker';
 import { normalizeMemoryKey } from '@/types/simulationMemory';
 import { TIME_MARKER_PREFIX } from '@/types/simulationClock';
-import { isSystemIndicator, readSystemIndicator } from '@/services/systemIndicators';
+import { isSystemIndicator, readSystemIndicator, parseIndicatorLine } from '@/services/systemIndicators';
 
 const RP_ACCENT = '#9B59B6';
 
@@ -55,6 +55,10 @@ interface ChatBubbleProps {
   personaNames?: string[];
   /** PNJ présents dans la scène pour ce message (attribution « un seul PNJ présent ») */
   presentNpcNames?: string[];
+  /** Indicateurs système : état d'un changement du journal (⟦#id⟧ en fin de ligne) */
+  indicatorChangeState?: (changeId: string) => 'applied' | 'undone' | 'suggested' | undefined;
+  /** Indicateurs système : bouton Annuler / Appliquer / Rétablir d'un changement */
+  onIndicatorChangeAction?: (changeId: string) => void;
 }
 
 function colorFromName(name: string): string {
@@ -113,6 +117,7 @@ export function ChatBubble({
   onRestartFromHere, onBranchFromHere, dilemmaAnswered, onDilemmaChoice, onDelete, showActions, emphasizeRegenerate: _emphasizeRegenerate,
   questionnaireAnswered, onAnswerQuestionnaire, onWikilinkPress,
   roleplayMode, simCharacters, simThemeColors, personaLook, personaNames, presentNpcNames,
+  indicatorChangeState, onIndicatorChangeAction,
 }: ChatBubbleProps) {
   void _emphasizeRegenerate;
   const C = useThemeColors();
@@ -155,19 +160,34 @@ export function ChatBubble({
   }, [roleplayMode, isUser, isSyntheticCard, message.content, rpNames, rpPersonaNames, presentNpcNames]);
 
   if (isSystemIndicator(message.content)) {
-    const lines = readSystemIndicator(message.content);
+    const lines = readSystemIndicator(message.content).map(parseIndicatorLine);
     return (
       <View style={{ alignItems: 'center', marginVertical: Spacing.xs, gap: 2 }}>
-        {lines.map((line, i) => (
-          <View key={`sys-${i}`} style={{
-            flexDirection: 'row', alignItems: 'center', gap: 5,
-            paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill,
-            backgroundColor: 'rgba(12,12,18,0.35)', borderWidth: 1, borderColor: themeAccent + '33',
-          }}>
-            <MaterialIcons name="info-outline" size={11} color="rgba(255,255,255,0.7)" />
-            <Text style={{ fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.75)' }}>{line}</Text>
-          </View>
-        ))}
+        {lines.map((line, i) => {
+          const state = line.changeId ? indicatorChangeState?.(line.changeId) : undefined;
+          const actionLabel = state === 'applied' ? 'Annuler' : state === 'suggested' ? 'Appliquer' : state === 'undone' ? 'Rétablir' : null;
+          return (
+            <View key={`sys-${i}`} style={{
+              flexDirection: 'row', alignItems: 'center', gap: 5,
+              paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill,
+              backgroundColor: 'rgba(12,12,18,0.35)', borderWidth: 1, borderColor: themeAccent + '33',
+              maxWidth: '96%',
+            }}>
+              <MaterialIcons name="info-outline" size={11} color="rgba(255,255,255,0.7)" />
+              <Text style={{ fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.75)', flexShrink: 1, textDecorationLine: state === 'undone' ? 'line-through' : 'none' }}>{line.text}</Text>
+              {actionLabel && onIndicatorChangeAction && line.changeId ? (
+                <Pressable
+                  onPress={() => onIndicatorChangeAction(line.changeId!)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: Radius.pill, borderWidth: 1, borderColor: themeAccent + '88' }, pressed && { opacity: 0.6 }]}
+                >
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#fff' }}>{actionLabel}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          );
+        })}
       </View>
     );
   }

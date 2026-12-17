@@ -1,3 +1,4 @@
+import { normalizeSceneLog, type SceneChange } from '@/services/sceneChanges';
 import { type SimulationEnding, normalizeEnding, objectivesPromptBlock } from '@/types/simulationEnding';
 import { type SimulationNeeds } from '@/types/simulationNeeds';
 import { normalizeDilemmaChoices, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
@@ -275,6 +276,8 @@ export interface SimulationData {
   ending?: SimulationEnding;
   /** Choix faits aux dilemmes (durables, inclus dans les sauvegardes) */
   dilemmaChoices?: SimulationDilemmaChoice[];
+  /** Journal des changements appliqués par l'application (annulables) — services/sceneChanges.ts */
+  sceneLog?: SceneChange[];
 }
 
 function newId(prefix: string): string {
@@ -408,6 +411,7 @@ export function normalizeSimulationData(raw: any, opts?: { hadMessages?: boolean
     saves: normalizeSaves(sim.saves),
     ending: normalizeEnding(sim.ending),
     dilemmaChoices: normalizeDilemmaChoices(sim.dilemmaChoices),
+    ...(normalizeSceneLog(sim.sceneLog) ? { sceneLog: normalizeSceneLog(sim.sceneLog) } : {}),
   };
 }
 
