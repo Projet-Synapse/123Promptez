@@ -46,6 +46,10 @@ de la release GitHub (texte auto-généré).
 - La mise à jour automatique peut passer un personnage à « mort » quand sa mort est établie dans le récit ; elle ne le repasse jamais à « vivant » toute seule, sauf résurrection explicite. Une fiche que tu as modifiée à la main n’est jamais écrasée
 - L’indicateur système signale les changements de statut, par la mise à jour automatique (« B : mort ») ou par toi (« B : vivant (par toi) »)
 
+### Roleplay — mémoire automatique plus légère
+- La mise à jour automatique de la mémoire ne relit plus que les messages arrivés depuis la mise à jour précédente (avec un peu de contexte), au lieu de relire les derniers milliers de caractères à chaque fois : plus rapide avec l’IA locale, et moins de vieux faits réécrits
+- Les marqueurs de temps et les indicateurs système ne sont plus envoyés à la mémoire automatique
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête
