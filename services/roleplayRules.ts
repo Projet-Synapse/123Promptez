@@ -46,7 +46,6 @@ export type RoleplayRuleId =
   | "knowledge"
   | "narrationReminder"
   | "guardIntro"
-  | "guardNotThis"
   | "guardSamples"
   | "guardLanguage"
   | "formatReminder"
@@ -505,16 +504,6 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     description: "Introduit la fiche condensée des personnages présents.",
     defaultText: "Personnages présents — joue-les d’après CETTE fiche, pas d’après une version connue d’une œuvre :",
     variables: [],
-    requirements: [],
-  },
-  {
-    id: "guardNotThis",
-    group: "personnages",
-    title: "Fiche condensée — « n’est PAS »",
-    placement: "volatile",
-    description: "Pour chaque personnage présent dont la fiche a un « n’est PAS ».",
-    defaultText: "Ce personnage n’est PAS : {pas_ca}. Même si tu connais une autre version de lui, ne l’écris jamais ainsi.",
-    variables: [{ name: "pas_ca", description: "champ « n’est PAS » de la fiche", required: true }],
     requirements: [],
   },
   {

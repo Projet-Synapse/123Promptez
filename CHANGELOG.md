@@ -74,6 +74,8 @@ de la release GitHub (texte auto-généré).
 
 - **Mémoire — détail du point rouge** : le 🔴 d'une fiche dit maintenant exactement ce que l'IA a changé (« Modifié par l'IA : Âge, Statut » ou « Nouvelle fiche ajoutée par l'IA »), et chaque champ concerné est marqué dans la fiche ; pour tous les types de fiches, y compris les changements faits par les commandes de l'IA. Il s'efface comme avant, à l'ouverture. Une mise à jour qui ne change rien ne rallume plus le point rouge.
 
+- **Mémoire — fiche personnage** : les champs « Traits clés » et « Ce que ce personnage n'est pas » sont retirés ; ce que tu y avais écrit est recopié à la fin d'« Informations complémentaires » (avec un préfixe « (ancien champ) »), sans rien perdre. Les « Répliques modèles » deviennent de petites bulles : « + » pour en ajouter, chacune se modifie ou se supprime seule. Les textes d'aide gris de tous les champs de la mémoire expliquent maintenant à quoi sert le champ et ce que l'IA en fait, sans exemple tiré d'un RP.
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête

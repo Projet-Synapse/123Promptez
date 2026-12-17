@@ -14,8 +14,8 @@ vi.mock('@/services/agentCapabilities', () => ({ buildCapabilitiesPrompt: () => 
 vi.mock('@/template', () => ({ getSupabaseClient: () => ({}) }));
 vi.mock('react-native', () => ({ Platform: { OS: 'web', select: (o: any) => o.web ?? o.default } }));
 
-const homelander = emptyMemoryItem({ name: 'Homelander', coreTraits: 'jeune, naïf', spokenLanguage: 'anglais américain' });
-const stillwell = emptyMemoryItem({ name: 'Madelyn Stillwell', coreTraits: 'maternelle' });
+const homelander = emptyMemoryItem({ name: 'Homelander', personality: 'jeune, naïf', spokenLanguage: 'anglais américain' });
+const stillwell = emptyMemoryItem({ name: 'Madelyn Stillwell', personality: 'maternelle' });
 
 describe('fiche personnage : langue parlée', () => {
   it('champ facultatif présent dans la fiche, vide par défaut', () => {

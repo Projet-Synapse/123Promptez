@@ -64,9 +64,13 @@ export const MEMORY_LINK_SUBSECTION_META: Record<
   },
 };
 
-/** Champs fiche Personnage (remplacent les bulles catégories). */
+/**
+ * Champs fiche Personnage (remplacent les bulles catégories).
+ * Textes d'aide : la fonction du champ et ce que l'IA en fait — jamais d'exemple
+ * de nom, de scène ou de réplique.
+ */
 export const MEMORY_CHARACTER_FICHE_FIELDS: {
-  key: 'aliases' | 'age' | 'physique' | 'personality' | 'extraInfo' | 'nationality' | 'spokenLanguage' | 'coreTraits' | 'notThis' | 'sampleLines';
+  key: 'aliases' | 'age' | 'physique' | 'personality' | 'extraInfo' | 'nationality' | 'spokenLanguage';
   label: string;
   multiline?: boolean;
   placeholder?: string;
@@ -74,54 +78,48 @@ export const MEMORY_CHARACTER_FICHE_FIELDS: {
   {
     key: 'aliases',
     label: 'Autres noms (alias)',
-    placeholder: 'Surnoms, titres ou autres noms, séparés par des virgules : l’application les reconnaît comme ce personnage.',
+    placeholder: 'Surnoms, titres ou autres noms, séparés par des virgules. L’application et l’IA les reconnaissent comme ce personnage.',
   },
-  { key: 'age', label: 'Âge' },
-  { key: 'physique', label: 'Description physique', multiline: true },
-  { key: 'personality', label: 'Personnalité', multiline: true },
-  { key: 'extraInfo', label: 'Informations complémentaires', multiline: true },
+  { key: 'age', label: 'Âge', placeholder: 'En chiffres. L’IA en tient compte pour son corps, sa façon de parler et ses réactions.' },
+  { key: 'physique', label: 'Description physique', multiline: true, placeholder: 'Apparence, corpulence, signes distinctifs. L’IA s’en sert pour le décrire toujours de la même façon.' },
+  { key: 'personality', label: 'Personnalité', multiline: true, placeholder: 'Caractère, valeurs, contradictions. L’IA s’en sert pour ses choix et ses réactions ; un extrait est rappelé à chaque tour où il est présent.' },
+  { key: 'extraInfo', label: 'Informations complémentaires', multiline: true, placeholder: 'Ce qui compte encore : passé, métier, secrets, habitudes. L’IA le lit avec le reste de la fiche.' },
   {
     key: 'nationality',
     label: 'Nationalité et origines',
-    placeholder: 'Pays, peuple, culture ou origine dans son univers.',
+    placeholder: 'Pays, peuple ou culture dans son univers. L’IA s’en sert pour ses références, sa culture et, si la langue est vide, sa langue.',
   },
   {
     key: 'spokenLanguage',
     label: 'Langue parlée (facultatif)',
-    placeholder: 'Laisse vide : l’IA la déduit de l’origine du personnage dans son univers.',
-  },
-  // Garde-fou « version propre à cette fiche » (facultatifs) : rappelés au
-  // narrateur à chaque tour tant que le personnage est dans la scène.
-  {
-    key: 'coreTraits',
-    label: 'Traits clés (résumé court, rappelé à chaque tour)',
-    multiline: true,
-    placeholder: '5 à 8 traits : âge, contradictions, peur, désir… Vide = extrait de la personnalité.',
-  },
-  {
-    key: 'notThis',
-    label: 'Ce que ce personnage n’est PAS',
-    multiline: true,
-    placeholder: 'ex. Pas le Homelander adulte de la série : ni sadique ni calculateur, il se croit le héros.',
-  },
-  {
-    key: 'sampleLines',
-    label: 'Répliques modèles (1 ou 2, une par ligne)',
-    multiline: true,
-    placeholder: 'ex. Je ne voulais pas que ça arrive… Il y a quelqu’un ? Dites quelque chose, s’il vous plaît.',
+    placeholder: 'Vide : l’IA la déduit de ses origines. Sinon, ses répliques sont écrites dans cette langue ; la narration reste en français.',
   },
 ];
+
+/** Aide des champs hors liste (nom, notes, statut, répliques modèles), par section. */
+export const MEMORY_FIELD_HELP = {
+  name: 'Nom tel qu’il apparaît dans le récit. L’IA l’écrit tel quel.',
+  characterNotes: 'Faits à retenir sur ce personnage dans l’histoire. L’IA les relit avec la mémoire à chaque tour.',
+  status: 'Mort : l’IA ne le fait plus parler ni agir, et l’application signale toute réplique de sa part.',
+  sampleLine: 'Une réplique type, pour donner le ton de sa voix. L’IA s’en inspire sans la recopier.',
+  sampleLines: 'Rappelées à l’IA à chaque tour où le personnage est présent (les deux premières).',
+  placeSummary: 'Aspect, ambiance, accès, dangers. Quand la scène s’y trouve, l’IA relit ce résumé à chaque tour.',
+  factionSummary: 'But, membres, influence, rivalités. L’IA en tient compte dès que ce groupe intervient.',
+  newItemName: 'Nom de la nouvelle fiche…',
+  attachment: 'De −10 (hostile) à +10 (très attaché). L’IA règle la chaleur ou la froideur de leurs échanges.',
+} as const;
 
 /** Champs fiche Évènement marquant (Description = summary). */
 export const MEMORY_EVENT_FICHE_FIELDS: {
   key: 'participants' | 'summary' | 'time' | 'location';
   label: string;
   multiline?: boolean;
+  placeholder?: string;
 }[] = [
-  { key: 'participants', label: 'Participants' },
-  { key: 'summary', label: 'Description de l’évènement', multiline: true },
-  { key: 'time', label: 'Temps' },
-  { key: 'location', label: 'Emplacement' },
+  { key: 'participants', label: 'Participants', placeholder: 'Personnages impliqués, séparés par des virgules. L’IA se souvient qu’ils y étaient.' },
+  { key: 'summary', label: 'Description de l’évènement', multiline: true, placeholder: 'Ce qui s’est passé et ce que cela a changé. L’IA s’en sert pour garder la suite cohérente.' },
+  { key: 'time', label: 'Temps', placeholder: 'Quand, dans le temps de l’histoire. Aide l’IA à le situer par rapport à la scène.' },
+  { key: 'location', label: 'Emplacement', placeholder: 'Où cela s’est passé. L’IA peut y faire référence quand la scène y revient.' },
 ];
 
 /** Objets clés */
@@ -129,11 +127,12 @@ export const MEMORY_OBJECT_FICHE_FIELDS: {
   key: 'owner' | 'name' | 'summary' | 'origin';
   label: string;
   multiline?: boolean;
+  placeholder?: string;
 }[] = [
-  { key: 'owner', label: 'Propriétaire' },
-  { key: 'name', label: 'Nom de l’article' },
-  { key: 'summary', label: 'Description', multiline: true },
-  { key: 'origin', label: 'Origine' },
+  { key: 'owner', label: 'Propriétaire', placeholder: 'Qui le possède. L’IA ne le fait pas changer de mains sans raison dans le récit.' },
+  { key: 'name', label: 'Nom de l’article', placeholder: 'Nom de l’objet dans le récit. L’IA l’écrit tel quel.' },
+  { key: 'summary', label: 'Description', multiline: true, placeholder: 'Aspect, usage, pouvoirs ou limites. L’IA le décrit et l’utilise toujours de la même façon.' },
+  { key: 'origin', label: 'Origine', placeholder: 'D’où il vient. L’IA peut s’en servir pour son histoire.' },
 ];
 
 /** Niveau d’attachement −10…+10 (stocké en texte pour compat). null si non numérique. */
@@ -171,10 +170,11 @@ export const MEMORY_RELATION_FICHE_FIELDS: {
   key: 'interlocutors' | 'dynamics' | 'attitude' | 'attachmentLevel';
   label: string;
   multiline?: boolean;
+  placeholder?: string;
 }[] = [
-  { key: 'interlocutors', label: 'Interlocuteurs' },
-  { key: 'dynamics', label: 'Dynamique', multiline: true },
-  { key: 'attitude', label: 'Attitude', multiline: true },
+  { key: 'interlocutors', label: 'Interlocuteurs', placeholder: 'Les personnes liées, séparées par des virgules. L’IA applique ce lien quand elles se croisent.' },
+  { key: 'dynamics', label: 'Dynamique', multiline: true, placeholder: 'Nature du lien et son évolution. L’IA règle leurs échanges en conséquence.' },
+  { key: 'attitude', label: 'Attitude', multiline: true, placeholder: 'Comment l’un se comporte envers l’autre. L’IA le montre dans leurs paroles et leurs gestes.' },
   { key: 'attachmentLevel', label: 'Niveau d’attachement' },
 ];
 
@@ -183,10 +183,11 @@ export const MEMORY_ACCORD_FICHE_FIELDS: {
   key: 'proposedBy' | 'participants' | 'summary';
   label: string;
   multiline?: boolean;
+  placeholder?: string;
 }[] = [
-  { key: 'proposedBy', label: 'Proposé par' },
-  { key: 'participants', label: 'Participants' },
-  { key: 'summary', label: 'Description', multiline: true },
+  { key: 'proposedBy', label: 'Proposé par', placeholder: 'Qui a proposé l’accord ou la tâche.' },
+  { key: 'participants', label: 'Participants', placeholder: 'Qui s’est engagé, séparés par des virgules. L’IA s’en souvient quand ils se revoient.' },
+  { key: 'summary', label: 'Description', multiline: true, placeholder: 'Ce qui a été convenu. L’IA en tient compte, qu’il soit tenu ou non.' },
 ];
 
 /** Faits appris sur le persona (différents du persona de base) */
@@ -194,9 +195,10 @@ export const MEMORY_PERSONA_FICHE_FIELDS: {
   key: 'name' | 'summary';
   label: string;
   multiline?: boolean;
+  placeholder?: string;
 }[] = [
-  { key: 'name', label: 'Fait appris' },
-  { key: 'summary', label: 'Détail', multiline: true },
+  { key: 'name', label: 'Fait appris', placeholder: 'Un fait appris en jeu sur ton persona, en quelques mots. L’IA le respecte.' },
+  { key: 'summary', label: 'Détail', multiline: true, placeholder: 'Précisions sur ce fait. L’IA les ajoute à ce qu’elle sait de ton persona.' },
 ];
 
 export const MEMORY_CHARACTER_CATEGORIES: MemoryCharacterCategory[] = [
@@ -250,11 +252,9 @@ export interface SimulationMemoryItem {
   physique?: string;
   personality?: string;
   extraInfo?: string;
-  /** Personnages — garde-fou (facultatifs, saisis par l'utilisatrice, jamais écrasés par la MAJ auto) :
-   *  résumé court rappelé à chaque tour, « ce que ce personnage n'est PAS », répliques modèles (1 par ligne). */
-  coreTraits?: string;
-  notThis?: string;
-  sampleLines?: string;
+  /** Personnages — répliques modèles (saisies par l'utilisatrice, jamais écrasées par la MAJ auto), une par bulle.
+   *  Les anciens champs « Traits clés » et « N'est PAS » sont migrés dans « Informations complémentaires ». */
+  sampleLines?: string[];
   /** Personnages — langue dans laquelle il/elle parle (facultatif ; vide = déduite de l'origine connue de son univers) */
   spokenLanguage?: string;
   /** Personnages — nationalité et origines (remplace l'ancien « Emplacement ») */
@@ -399,6 +399,30 @@ export function namesWithAliases(items: { name?: string; aliases?: unknown }[]):
   return items.flatMap((c) => [String(c.name ?? ''), ...aliasList(c)]).filter(Boolean);
 }
 
+/** Préfixes de migration des anciens champs (lot 12) — repérables, jamais ajoutés deux fois. */
+export const LEGACY_CORE_TRAITS_PREFIX = 'Traits clés (ancien champ) :';
+export const LEGACY_NOT_THIS_PREFIX = 'Ce que ce personnage n’est pas (ancien champ) :';
+
+/** Ajoute à la fin des informations complémentaires le contenu des anciens champs, sans doublon. */
+export function migrateLegacyCharacterFields(extraInfo: unknown, coreTraits: unknown, notThis: unknown): string {
+  let out = String(extraInfo ?? '').trim();
+  for (const [prefix, raw] of [[LEGACY_CORE_TRAITS_PREFIX, coreTraits], [LEGACY_NOT_THIS_PREFIX, notThis]] as const) {
+    const v = String(raw ?? '').trim();
+    if (!v) continue;
+    const line = `${prefix} ${v}`;
+    if (out.includes(line)) continue;
+    out = out ? `${out}\n${line}` : line;
+  }
+  return out;
+}
+
+/** Répliques modèles : tableau (une bulle = une réplique) ; ancien texte → une ligne = une bulle. */
+export function normalizeSampleLines(v: unknown): string[] | undefined {
+  const list = Array.isArray(v) ? v.map((x) => String(x ?? '')) : String(v ?? '').split('\n');
+  const out = list.map((l) => l.trim()).filter(Boolean);
+  return out.length ? out : undefined;
+}
+
 function optStr(v: unknown): string | undefined {
   const s = String(v ?? '').trim();
   return s ? s : undefined;
@@ -435,10 +459,8 @@ export function emptyMemoryItem(
     age: optStr(partial?.age),
     physique: optStr(partial?.physique),
     personality: optStr(partial?.personality),
-    extraInfo: optStr(partial?.extraInfo),
-    coreTraits: optStr(partial?.coreTraits),
-    notThis: optStr(partial?.notThis),
-    sampleLines: optStr(partial?.sampleLines),
+    extraInfo: optStr(migrateLegacyCharacterFields(partial?.extraInfo, (partial as any)?.coreTraits, (partial as any)?.notThis)),
+    sampleLines: normalizeSampleLines(partial?.sampleLines),
     spokenLanguage: optStr(partial?.spokenLanguage),
     nationality: optStr(partial?.nationality),
     status: partial?.status !== undefined ? normalizeLifeStatus(partial.status) : undefined,
@@ -546,8 +568,8 @@ function normalizeItemList(raw: any): SimulationMemoryItem[] {
       physique: r.physique ?? r.physicalDescription ?? r.descriptionPhysique,
       personality: r.personality ?? r.personnalite,
       extraInfo: r.extraInfo ?? r.infosComplementaires ?? r.notes,
-      coreTraits: r.coreTraits,
-      notThis: r.notThis,
+      // Anciens champs : migrés par emptyMemoryItem vers « Informations complémentaires »
+      ...({ coreTraits: r.coreTraits, notThis: r.notThis } as Record<string, unknown>),
       sampleLines: r.sampleLines,
       spokenLanguage: r.spokenLanguage ?? r.langueParlee,
       nationality: r.nationality ?? r.nationalite ?? r.origines,

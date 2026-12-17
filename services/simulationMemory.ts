@@ -39,7 +39,7 @@ import {
   type SimulationMemoryItem,
   type MemorySectionId,
   type MemoryCharacterCategory,
-  type MemoryLinkSubsection, namesWithAliases } from '@/types/simulationMemory';
+  type MemoryLinkSubsection, namesWithAliases, normalizeSampleLines } from '@/types/simulationMemory';
 import {
   emptyFeatureMessageItem,
   mergeInventoryItems,
@@ -863,9 +863,7 @@ export function applyManualMemoryEdit(
     physique?: string;
     personality?: string;
     extraInfo?: string;
-    coreTraits?: string;
-    notThis?: string;
-    sampleLines?: string;
+    sampleLines?: string[];
     spokenLanguage?: string;
     nationality?: string;
     status?: CharacterLifeStatus;
@@ -916,9 +914,7 @@ export function applyManualMemoryEdit(
       physique: pick('physique', it.physique),
       personality: pick('personality', it.personality),
       extraInfo: pick('extraInfo', it.extraInfo),
-      coreTraits: pick('coreTraits', it.coreTraits),
-      notThis: pick('notThis', it.notThis),
-      sampleLines: pick('sampleLines', it.sampleLines),
+      sampleLines: patch.sampleLines !== undefined ? normalizeSampleLines(patch.sampleLines) : it.sampleLines,
       spokenLanguage: pick('spokenLanguage', it.spokenLanguage),
       nationality: pick('nationality', it.nationality),
       status: patch.status !== undefined ? normalizeLifeStatus(patch.status) : it.status,

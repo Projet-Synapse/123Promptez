@@ -14,7 +14,6 @@ function sim() {
         name: 'Homelander',
         age: '18',
         personality: 'Naïf, impulsif, se croit le héros.',
-        notThis: 'Pas le Homelander adulte de la série',
         userEdited: true,
       }),
     ],
@@ -44,7 +43,7 @@ describe('buildRoleplayTurn — lot 1', () => {
     expect(iMode).toBeGreaterThan(-1);
     expect(iGuard).toBeGreaterThan(iMode);
     expect(volatile).toContain(NARRATION_REMINDER);
-    expect(volatile).toContain('Ce personnage n’est PAS : Pas le Homelander adulte de la série');
+    expect(volatile).toContain('Homelander — 18 ans. Naïf, impulsif, se croit le héros.');
   });
 
   it('scène tendue : le volatile interdit [TEMPS], placé tout à la fin', () => {
@@ -65,22 +64,31 @@ describe('buildRoleplayTurn — lot 1', () => {
   });
 });
 
-describe('champs de fiche du garde-fou', () => {
-  it('survivent à la sauvegarde / relecture de la mémoire', () => {
-    const mem = normalizeSimulationMemory(JSON.parse(JSON.stringify(sim().memory)));
-    const h = mem.characters[0];
-    expect(h.notThis).toBe('Pas le Homelander adulte de la série');
+describe('fiche personnage : anciens champs et répliques modèles', () => {
+  it('« Traits clés » et « N’est pas » migrent à la fin des informations complémentaires, sans perte ni doublon', () => {
+    const legacy = { name: 'X', extraInfo: 'Déjà là.', coreTraits: 'naïf', notThis: 'pas cruel', userEdited: true } as any;
+    const once = normalizeSimulationMemory({ initialized: true, characters: [legacy] }).characters[0];
+    expect(once.extraInfo).toBe('Déjà là.\nTraits clés (ancien champ) : naïf\nCe que ce personnage n’est pas (ancien champ) : pas cruel');
+    expect((once as any).coreTraits).toBeUndefined();
+    expect((once as any).notThis).toBeUndefined();
+    const twice = normalizeSimulationMemory({ initialized: true, characters: [{ ...once, coreTraits: 'naïf', notThis: 'pas cruel' }] }).characters[0];
+    expect(twice.extraInfo).toBe(once.extraInfo);
+    expect(normalizeSimulationMemory({ initialized: true, characters: [{ name: 'Y', coreTraits: 'seul' }] }).characters[0].extraInfo).toBe('Traits clés (ancien champ) : seul');
   });
 
-  it('ne sont pas écrasés par une mise à jour automatique de la mémoire', () => {
-    const prev = [emptyMemoryItem({ name: 'Homelander', notThis: 'Pas sadique', coreTraits: 'naïf', sampleLines: 'Salut', userEdited: true })];
+  it('répliques modèles : ancien texte → une bulle par ligne ; survivent à la sauvegarde', () => {
+    const mem = normalizeSimulationMemory({ initialized: true, characters: [{ name: 'X', sampleLines: 'Un\n\n Deux ' }] });
+    expect(mem.characters[0].sampleLines).toEqual(['Un', 'Deux']);
+    const back = normalizeSimulationMemory(JSON.parse(JSON.stringify(mem)));
+    expect(back.characters[0].sampleLines).toEqual(['Un', 'Deux']);
+  });
+
+  it('ne sont pas écrasées par une mise à jour automatique de la mémoire', () => {
+    const prev = [emptyMemoryItem({ name: 'Homelander', sampleLines: ['Salut'], userEdited: true })];
     const auto = [emptyMemoryItem({ name: 'Homelander', personality: 'nouveau trait détecté par l’IA' })];
-    const merged = mergeMemoryItems(prev, auto)[0];
-    expect(merged.notThis).toBe('Pas sadique');
-    expect(merged.coreTraits).toBe('naïf');
-    expect(merged.sampleLines).toBe('Salut');
-    const prevAuto = [emptyMemoryItem({ name: 'Homelander', notThis: 'Pas sadique' })];
-    expect(mergeMemoryItems(prevAuto, auto)[0].notThis).toBe('Pas sadique');
+    expect(mergeMemoryItems(prev, auto)[0].sampleLines).toEqual(['Salut']);
+    const prevAuto = [emptyMemoryItem({ name: 'Homelander', sampleLines: ['Salut'] })];
+    expect(mergeMemoryItems(prevAuto, auto)[0].sampleLines).toEqual(['Salut']);
   });
 });
 
