@@ -18,8 +18,7 @@ import {
   type SimulationPersona,
   emptyPersona,
   emptySimulationData,
-  normalizeSimulationData,
-} from '@/types/simulation';
+  normalizeSimulationData, NARRATION_LANGUAGES, normalizeNarrationLanguage } from '@/types/simulation';
 
 const ACCENT = '#9B59B6';
 
@@ -125,6 +124,7 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
   const [clock, setClock] = useState(seed.world.clock ?? defaultClock());
   const [knowledgeIds, setKnowledgeIds] = useState<string[]>(seed.world.knowledgeFolderIds ?? []);
   const [title, setTitle] = useState(seed.world.title);
+  const [narrationLanguage, setNarrationLanguage] = useState(normalizeNarrationLanguage(seed.world.narrationLanguage));
 
   const [personas, setPersonas] = useState<SimulationPersona[]>(seed.personas);
   const [activePersonaId, setActivePersonaId] = useState(seed.activePersonaId ?? seed.personas[0]?.id);
@@ -201,6 +201,7 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
         rules,
         objectives: objectives.trim() || undefined,
         currentScene: currentScene.trim() || undefined,
+        narrationLanguage,
         clock: normalizeClock(clock) ?? seed.world.clock ?? defaultClock(),
         knowledgeFolderIds: knowledgeIds,
       },
@@ -292,6 +293,32 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
               multiline
               minHeight={160}
             />
+            <View style={{ gap: 6 }}>
+              <Text style={{ fontSize: FontSize.sm, fontWeight: '700', color: C.textPrimary }}>Langue de la narration</Text>
+              <Text style={{ fontSize: FontSize.xs, color: C.textMuted }}>
+                La narration et les descriptions sont toujours écrites dans cette langue. Seules les répliques des personnages suivent leur langue parlée.
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {NARRATION_LANGUAGES.map((l) => {
+                  const on = narrationLanguage === l.code;
+                  return (
+                    <Pressable
+                      key={l.code}
+                      onPress={() => setNarrationLanguage(l.code)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      style={{
+                        paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.pill, borderWidth: 1,
+                        backgroundColor: on ? '#9B59B628' : C.bgCardAlt,
+                        borderColor: on ? '#9B59B677' : C.border,
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: on ? '#9B59B6' : C.textSecondary }}>{l.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
             <Field
               label="Règles du roleplay"
               value={rules}

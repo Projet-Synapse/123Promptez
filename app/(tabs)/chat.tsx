@@ -61,6 +61,7 @@ import { collectSpeakerCandidates } from '@/services/unknownSpeakerMemory';
 import { recordChange, undoChange, confirmChange, stateOfChange, undoChangesForMessages, reconcileChanges, type SceneChange } from '@/services/sceneChanges';
 import { applyDeathDetection } from '@/services/sceneAutomation';
 import { executeSceneCommand, splitCommandMessage, type ParsedSceneCommand } from '@/services/sceneCommands';
+import { checkNarrationLanguage, narrationLanguageLine } from '@/services/narrationLanguageCheck';
 import { checkReplyCoherence, coherenceLine } from '@/services/replyCoherence';
 import { extractCommandTags, stripCommandTagsForDisplay } from '@/services/sceneCommandTags';
 import { SceneCommandsSheet } from '@/components/feature/SceneCommandsSheet';
@@ -68,7 +69,7 @@ import {
   isSystemIndicator, withoutSystemIndicators,
   memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef, countStoryMessages, lineWithRegenRef,
 } from '@/services/systemIndicators';
-import { isTenseScene, selectPresentCharacters } from '@/services/roleplayNarration';
+import { isTenseScene, selectPresentCharacters, narrationLanguageName } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
 import { parseEnding } from '@/types/simulationEnding';
@@ -105,6 +106,7 @@ import {
   SIMULATION_THEME_META,
   resolveSimulationThemeColors,
   simulationThemeLabel,
+  normalizeNarrationLanguage,
 } from '@/types/simulation';
 import { Image } from 'expo-image';
 import {
@@ -1498,7 +1500,8 @@ export default function ChatScreen() {
             rules: rpRules,
             maxBotChars: getRoleplaySettings(profile).maxBotChars,
             knowledgeFolders: (activeWorkspace.database?.folders ?? []) as any,
-            narrationLanguage: lang,
+            // Langue de la narration choisie dans les infos du roleplay (français par défaut)
+            narrationLanguage: activeConversation.simulation.world?.narrationLanguage,
             writingGuides: getRoleplaySettings(profile).writingGuides,
             turnInjections: [modeInjection, ...autoInjections],
             recentTexts: [...history.map((h) => h.content), msg],
@@ -1824,6 +1827,13 @@ export default function ChatScreen() {
       if (activeConversation?.kind === 'simulation' && simDataRef.current) {
         const auto = applyDeathDetection(simDataRef.current, finalContent, { messageId: replyMsgId });
         commitSceneChangesRef.current(auto.changes);
+      }
+      // Langue de la narration : un paragraphe de narration nettement dans une autre langue
+      // est signalé avec « Régénérer » (pas de relance automatique).
+      if (activeConversation?.kind === 'simulation' && replyMsgId) {
+        const target = normalizeNarrationLanguage(simDataRef.current?.world?.narrationLanguage);
+        const issue = checkNarrationLanguage(simDataRef.current, finalContent, target);
+        if (issue) pushSystemIndicator([lineWithRegenRef(narrationLanguageLine(issue, narrationLanguageName(target)), replyMsgId)]);
       }
       if (coherence.length && replyMsgId) {
         pushSystemIndicator(coherence.map((c) => lineWithRegenRef(coherenceLine(c), replyMsgId)));
