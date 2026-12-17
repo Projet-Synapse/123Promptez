@@ -280,7 +280,9 @@ const LIST_LIMITS = { maxDepth: 8, maxFiles: 500 };
 // ── Coffre de secrets (clé d'API, jeton GitHub) — chiffré par l'OS ─────────
 // Fichier userData/secrets.json : valeurs chiffrées via safeStorage (DPAPI sous
 // Windows). Jamais journalisé, jamais envoyé au cloud.
-const SECRET_NAMES = new Set(['apiKey', 'githubToken']);
+// xaiKey = clé de l'IA locale (Open WebUI / xAI) : refusée avant, donc jamais
+// enregistrée sur desktop et perdue à chaque redémarrage / mise à jour.
+const SECRET_NAMES = new Set(['apiKey', 'githubToken', 'xaiKey']);
 function secretsFile() { return path.join(app.getPath('userData'), 'secrets.json'); }
 function readSecrets() {
   try { return JSON.parse(fs.readFileSync(secretsFile(), 'utf8')) || {}; } catch { return {}; }

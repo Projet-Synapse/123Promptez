@@ -9,6 +9,7 @@ import * as SecureStore from 'expo-secure-store';
 
 export type SecretName = 'apiKey' | 'githubToken' | 'xaiKey';
 const PREFIX = 'promptez_secret_';
+export const SECRET_NAMES: SecretName[] = ['apiKey', 'githubToken', 'xaiKey'];
 
 type DesktopSecrets = {
   get: (name: string) => Promise<string | null>;
@@ -107,4 +108,17 @@ export function applySecrets<T extends { apiKey?: string; connectedApps?: any[] 
       isGithub(a) ? { ...a, webhookUrl: secrets.githubToken ?? a.webhookUrl ?? '' } : a);
   }
   return next;
+}
+
+/**
+ * Décide quoi faire d'un secret lors d'une modification de la config.
+ * - 'write' : nouvelle valeur non vide différente du coffre.
+ * - 'remove' : valeur vidée ALORS QUE l'état précédent la contenait (effacement volontaire).
+ * - 'keep' : valeur vide mais absente de l'état précédent (pas encore chargée,
+ *   profil cloud sans secret, IA locale pas encore hydratée) → coffre intact.
+ */
+export function secretWriteAction(next: string, known: string, before: string): 'write' | 'remove' | 'keep' {
+  if (next === known) return 'keep';
+  if (!next) return before ? 'remove' : 'keep';
+  return 'write';
 }

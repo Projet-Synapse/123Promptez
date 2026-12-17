@@ -1,6 +1,6 @@
 import type { LocalAIConfig } from '@/services/localAI';
 import React, { createContext, useState, ReactNode, useCallback, useEffect, useRef } from 'react';
-import { getSecret, setSecret, extractSecrets, stripSecrets, applySecrets } from '@/services/secretStore';
+import { getSecret, setSecret, extractSecrets, stripSecrets, applySecrets, SECRET_NAMES, secretWriteAction } from '@/services/secretStore';
 
 export interface KBSource {
   id: string;
@@ -112,6 +112,8 @@ interface BotContextType {
   toggleCustomAgent: (id: string) => void;
   // Cloud hydration
   hydrateFromCloud: (data: Partial<BotConfig>) => void;
+  /** true quand les secrets du coffre local ont été relus (démarrage terminé). */
+  secretsLoaded: boolean;
   // Legacy
   chatMessages: ChatMessage[];
   addChatMessage: (msg: Omit<ChatMessage, 'id' | 'timestamp'>) => void;
@@ -157,6 +159,7 @@ export const BotContext = createContext<BotContextType | undefined>(undefined);
 export function BotProvider({ children, onDataChange }: { children: ReactNode; onDataChange?: (bot: BotConfig) => void }) {
   const [bot, setBot] = useState<BotConfig>(DEFAULT_BOT);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [secretsLoaded, setSecretsLoaded] = useState(false);
 
   // Secrets connus (coffre local) — sert à détecter les changements à persister.
   const secretsRef = useRef<{ apiKey?: string; githubToken?: string; xaiKey?: string }>({});
@@ -170,35 +173,42 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
       if (githubToken) secretsRef.current.githubToken = githubToken;
       if (xaiKey) secretsRef.current.xaiKey = xaiKey;
       if (apiKey || githubToken || xaiKey) setBot(prev => applySecrets(prev, { ...secretsRef.current }));
+      setSecretsLoaded(true);
     })();
   }, []);
 
-  const persistSecrets = useCallback((cfg: BotConfig) => {
+  const persistSecrets = useCallback((cfg: BotConfig, prev?: BotConfig) => {
     const s = extractSecrets(cfg);
-    if ((s.apiKey ?? '') !== (secretsRef.current.apiKey ?? '')) {
-      secretsRef.current.apiKey = s.apiKey ?? '';
-      void setSecret('apiKey', s.apiKey ?? '');
-    }
-    if ((s.githubToken ?? '') !== (secretsRef.current.githubToken ?? '')) {
-      secretsRef.current.githubToken = s.githubToken ?? '';
-      void setSecret('githubToken', s.githubToken ?? '');
-    }
-    if ((s.xaiKey ?? '') !== (secretsRef.current.xaiKey ?? '')) {
-      secretsRef.current.xaiKey = s.xaiKey ?? '';
-      void setSecret('xaiKey', s.xaiKey ?? '');
+    const before = prev ? extractSecrets(prev) : {};
+    for (const name of SECRET_NAMES) {
+      const next = s[name] ?? '';
+      const known = secretsRef.current[name] ?? '';
+      const action = secretWriteAction(next, known, before[name] ?? '');
+      if (action === 'keep') continue;
+      if (action === 'remove') {
+        secretsRef.current[name] = '';
+        void setSecret(name, '');
+        continue;
+      }
+      secretsRef.current[name] = next;
+      void setSecret(name, next);
     }
   }, []);
 
   // Toute modification : secrets → coffre local, reste → cloud (sans secrets).
-  const notify = useCallback((newBot: BotConfig) => {
-    persistSecrets(newBot);
+  // prev : état avant la modification. Un secret vide n'est effacé du coffre que
+  // si l'état précédent le contenait (= l'utilisatrice l'a vidé). Sinon la clé
+  // n'est simplement pas encore chargée en mémoire (démarrage, profil cloud
+  // reçu sans secret, IA locale pas encore hydratée) : on garde le coffre intact.
+  const notify = useCallback((newBot: BotConfig, prev?: BotConfig) => {
+    persistSecrets(newBot, prev);
     if (onDataChange) onDataChange(stripSecrets(newBot));
   }, [onDataChange, persistSecrets]);
 
   const updateBot = (updates: Partial<BotConfig>) => {
     setBot(prev => {
       const next = { ...prev, ...updates };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -206,7 +216,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
   const updateLLMConfig = (updates: Partial<LLMConfig>) => {
     setBot(prev => {
       const next = { ...prev, llmConfig: { ...prev.llmConfig, ...updates } };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -216,7 +226,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
   const resetBot = () => {
     setBot(prev => {
       const next = { ...DEFAULT_BOT, id: prev.id };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -225,7 +235,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
     const newSource: KBSource = { ...source, id: `kb-${Date.now()}`, addedAt: new Date() };
     setBot(prev => {
       const next = { ...prev, kbSources: [...prev.kbSources, newSource] };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -233,7 +243,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
   const removeKBSource = (id: string) => {
     setBot(prev => {
       const next = { ...prev, kbSources: prev.kbSources.filter(s => s.id !== id) };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -242,7 +252,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
     const newItem: FAQItem = { ...item, id: `faq-${Date.now()}` };
     setBot(prev => {
       const next = { ...prev, faqItems: [...prev.faqItems, newItem] };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -250,7 +260,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
   const removeFAQItem = (id: string) => {
     setBot(prev => {
       const next = { ...prev, faqItems: prev.faqItems.filter(f => f.id !== id) };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -261,7 +271,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
         ...prev,
         agentTools: prev.agentTools.map(t => t.id === toolId ? { ...t, enabled: !t.enabled } : t),
       };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -272,7 +282,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
         ...prev,
         agentTools: prev.agentTools.map(t => t.id === toolId ? { ...t, config } : t),
       };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -281,7 +291,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
     const newApp: ConnectedApp = { ...app, id: `app-${Date.now()}` };
     setBot(prev => {
       const next = { ...prev, connectedApps: [...prev.connectedApps, newApp] };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -289,7 +299,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
   const removeConnectedApp = (id: string) => {
     setBot(prev => {
       const next = { ...prev, connectedApps: prev.connectedApps.filter(a => a.id !== id) };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -300,7 +310,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
         ...prev,
         connectedApps: prev.connectedApps.map(a => a.id === id ? { ...a, enabled: !a.enabled } : a),
       };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -312,7 +322,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
         ...prev,
         connectedApps: prev.connectedApps.map(a => a.id === id ? { ...a, ...updates } : a),
       };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -358,7 +368,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
         ];
       }
       const next = { ...prev, connectedApps };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -368,7 +378,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
     const newAgent: CustomAgent = { ...agent, id: `agent-${Date.now()}` };
     setBot(prev => {
       const next = { ...prev, customAgents: [...(prev.customAgents ?? []), newAgent] };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -379,7 +389,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
         ...prev,
         customAgents: (prev.customAgents ?? []).map(a => a.id === id ? { ...a, ...updates } : a),
       };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -387,7 +397,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
   const removeCustomAgent = (id: string) => {
     setBot(prev => {
       const next = { ...prev, customAgents: (prev.customAgents ?? []).filter(a => a.id !== id) };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -398,7 +408,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
         ...prev,
         customAgents: (prev.customAgents ?? []).map(a => a.id === id ? { ...a, enabled: !a.enabled } : a),
       };
-      notify(next);
+      notify(next, prev);
       return next;
     });
   };
@@ -409,12 +419,14 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
     // Migration : une clé encore présente dans le cloud passe dans le coffre
     // local (si aucune clé locale), puis est retirée des données entrantes.
     const cloudSecrets = extractSecrets(data);
-    const hadCloudSecret = !!(cloudSecrets.apiKey || cloudSecrets.githubToken);
-    const migrate: { apiKey?: string; githubToken?: string } = {};
+    const hadCloudSecret = !!(cloudSecrets.apiKey || cloudSecrets.githubToken || cloudSecrets.xaiKey);
+    const migrate: { apiKey?: string; githubToken?: string; xaiKey?: string } = {};
+    if (cloudSecrets.xaiKey && !secretsRef.current.xaiKey) migrate.xaiKey = cloudSecrets.xaiKey;
     if (cloudSecrets.apiKey && !secretsRef.current.apiKey) migrate.apiKey = cloudSecrets.apiKey;
     if (cloudSecrets.githubToken && !secretsRef.current.githubToken) migrate.githubToken = cloudSecrets.githubToken;
     if (migrate.apiKey) { secretsRef.current.apiKey = migrate.apiKey; void setSecret('apiKey', migrate.apiKey); }
     if (migrate.githubToken) { secretsRef.current.githubToken = migrate.githubToken; void setSecret('githubToken', migrate.githubToken); }
+    if (migrate.xaiKey) { secretsRef.current.xaiKey = migrate.xaiKey; void setSecret('xaiKey', migrate.xaiKey); }
     data = stripSecrets(data);
     setBot(prev => applySecrets({
       ...prev,
@@ -444,7 +456,7 @@ export function BotProvider({ children, onDataChange }: { children: ReactNode; o
 
   return (
     <BotContext.Provider value={{
-      bot, updateBot, updateLLMConfig, resetBot,
+      bot, secretsLoaded, updateBot, updateLLMConfig, resetBot,
       addKBSource, removeKBSource,
       addFAQItem, removeFAQItem,
       toggleAgentTool, updateAgentToolConfig,

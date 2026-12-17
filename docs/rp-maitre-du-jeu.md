@@ -644,3 +644,11 @@ Demande de Marianne : « Tu peux enlever les prompts sur la langue parlée, du c
 **Snapshots** :
 - `roleplayPrompt.snapshot.json` : 8/14 scénarios modifiés (debut, avance, choixSansQuestion, vide — parties stable et volatile). Retirés : le bloc « ### LANGUE » et ses 3 puces en tête de la partie stable, et le « LANGUE (rappel) » de fin. Ajoutée : la ligne « Langue : la narration et les descriptions sont en français ; chaque personnage parle dans sa « Langue parlée ». » (ou « en anglais » selon le scénario). 9 lignes uniques retirées, 3 ajoutées.
 - `promptBlocks.snapshot.json` : 2/35 modifiés (tour.stable, tour.volatile), même changement.
+
+
+## Clé API perdue après mise à jour
+
+- Windows (Electron) : electron/main.js, SECRET_NAMES ne contenait que apiKey et githubToken ; xaiKey (llmConfig.localAI.apiKey) était refusé par secrets:get/set, donc jamais écrit dans userData/secrets.json. Perte à chaque redémarrage. Corrigé : xaiKey accepté.
+- Android : SecureStore accepte xaiKey. Cause commune côté JS : persistSecrets effaçait un secret du coffre dès qu'une modification (notify) survenait alors que la config en mémoire ne le contenait pas encore (clé pas encore relue, IA locale absente de la config par défaut avant hydratation cloud, profil cloud sans secret). Désormais un secret vide n'est effacé que si l'état précédent le contenait (secretWriteAction).
+- Migration : une clé encore présente à l'ancien emplacement est relue au démarrage ; une clé IA locale encore dans le cloud est migrée dans le coffre (comme apiKey). Une clé déjà effacée du coffre doit être ressaisie une fois.
+- Message de démarrage MissingKeyBanner si la clé nécessaire manque (lien vers Config IA).
