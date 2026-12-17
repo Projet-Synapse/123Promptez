@@ -10,7 +10,7 @@ import { normalizeLifeStatus } from '@/types/simulationMemory';
 // Module pur (aucune dépendance React / réseau) : mêmes entrées, même sortie,
 // quel que soit le moteur (Ollama local, xAI, etc.).
 import { defaultRules, type RuleRender } from '@/services/roleplayRules';
-import { normalizeMemoryKey, type SimulationMemoryItem } from '@/types/simulationMemory';
+import { aliasList, normalizeMemoryKey, type SimulationMemoryItem } from '@/types/simulationMemory';
 
 /** Longueurs maximales (petit modèle local : le contexte est court). */
 export const GUARD_LIMITS = {
@@ -78,7 +78,7 @@ export function buildLanguageReminder(code?: string | null, rules: RuleRender = 
 
 type GuardSource = Pick<
   SimulationMemoryItem,
-  'id' | 'name' | 'key' | 'age' | 'personality' | 'coreTraits' | 'notThis' | 'sampleLines' | 'spokenLanguage' | 'nationality' | 'status' | 'isPlayerPersona' | 'characterCategory' | 'pinned'
+  'id' | 'name' | 'key' | 'aliases' | 'age' | 'personality' | 'coreTraits' | 'notThis' | 'sampleLines' | 'spokenLanguage' | 'nationality' | 'status' | 'isPlayerPersona' | 'characterCategory' | 'pinned'
 >;
 
 /** Coupe proprement : fin de phrase si possible, sinon fin de mot + « … ». */
@@ -121,6 +121,7 @@ function isMentioned(c: GuardSource, haystack: string): boolean {
   if (!key) return false;
   const padded = ` ${haystack} `;
   if (padded.includes(` ${key} `)) return true;
+  if (aliasList(c).some((a) => { const k = normalizeMemoryKey(a); return !!k && padded.includes(` ${k} `); })) return true;
   return nameTokens(c.name).some((t) => padded.includes(` ${t} `));
 }
 

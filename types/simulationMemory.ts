@@ -66,11 +66,16 @@ export const MEMORY_LINK_SUBSECTION_META: Record<
 
 /** Champs fiche Personnage (remplacent les bulles catégories). */
 export const MEMORY_CHARACTER_FICHE_FIELDS: {
-  key: 'age' | 'physique' | 'personality' | 'extraInfo' | 'nationality' | 'spokenLanguage' | 'coreTraits' | 'notThis' | 'sampleLines';
+  key: 'aliases' | 'age' | 'physique' | 'personality' | 'extraInfo' | 'nationality' | 'spokenLanguage' | 'coreTraits' | 'notThis' | 'sampleLines';
   label: string;
   multiline?: boolean;
   placeholder?: string;
 }[] = [
+  {
+    key: 'aliases',
+    label: 'Autres noms (alias)',
+    placeholder: 'Surnoms, titres ou autres noms, séparés par des virgules : l’application les reconnaît comme ce personnage.',
+  },
   { key: 'age', label: 'Âge' },
   { key: 'physique', label: 'Description physique', multiline: true },
   { key: 'personality', label: 'Personnalité', multiline: true },
@@ -238,6 +243,8 @@ export interface SimulationMemoryItem {
   linkSubsection?: MemoryLinkSubsection;
   /** Type générique (Map : pays/villes/zones/lieux ; Factions : …) */
   kind?: string;
+  /** Personnages — autres noms (surnoms, titres), séparés par des virgules */
+  aliases?: string;
   /** Fiche personnage */
   age?: string;
   physique?: string;
@@ -363,6 +370,31 @@ export function normalizeMemoryKey(name: string): string {
     .replace(/\s+/g, ' ');
 }
 
+/** Alias : texte « a, b » ou tableau → texte dédoublonné (insensible aux accents et à la casse). */
+export function normalizeAliases(v: unknown, exclude?: string): string | undefined {
+  const raw = Array.isArray(v) ? v.map(String) : String(v ?? '').split(/[,;\n]/);
+  const seen = new Set<string>(exclude ? [normalizeMemoryKey(exclude)] : []);
+  const out: string[] = [];
+  for (const a of raw) {
+    const t = a.trim();
+    const k = normalizeMemoryKey(t);
+    if (!t || !k || seen.has(k)) continue;
+    seen.add(k);
+    out.push(t);
+  }
+  return out.length ? out.join(', ') : undefined;
+}
+
+/** Liste des alias d'une fiche. */
+export function aliasList(it: { aliases?: unknown } | null | undefined): string[] {
+  return (normalizeAliases(it?.aliases) ?? '').split(', ').filter(Boolean);
+}
+
+/** Noms et alias d'une liste de fiches (reconnaissance des locuteurs, présences…). */
+export function namesWithAliases(items: { name?: string; aliases?: unknown }[]): string[] {
+  return items.flatMap((c) => [String(c.name ?? ''), ...aliasList(c)]).filter(Boolean);
+}
+
 function optStr(v: unknown): string | undefined {
   const s = String(v ?? '').trim();
   return s ? s : undefined;
@@ -395,6 +427,7 @@ export function emptyMemoryItem(
     isPlayerPersona: partial?.isPlayerPersona === true,
     linkSubsection,
     kind: optStr(partial?.kind),
+    aliases: normalizeAliases(partial?.aliases),
     age: optStr(partial?.age),
     physique: optStr(partial?.physique),
     personality: optStr(partial?.personality),
@@ -502,6 +535,7 @@ function normalizeItemList(raw: any): SimulationMemoryItem[] {
       characterCategory: r.characterCategory,
       isPlayerPersona: r.isPlayerPersona === true,
       linkSubsection: r.linkSubsection,
+      aliases: r.aliases ?? r.alias,
       age: r.age,
       physique: r.physique ?? r.physicalDescription ?? r.descriptionPhysique,
       personality: r.personality ?? r.personnalite,
@@ -658,6 +692,7 @@ export function mergeMemoryItems(
         linkSubsection: prev.linkSubsection ?? item.linkSubsection,
         kind: prev.kind ?? item.kind,
         isPlayerPersona: prev.isPlayerPersona || item.isPlayerPersona,
+        aliases: prev.aliases || item.aliases,
         age: prev.age || item.age,
         physique: prev.physique || item.physique,
         personality: prev.personality || item.personality,
@@ -694,6 +729,7 @@ export function mergeMemoryItems(
       linkSubsection: item.linkSubsection ?? prev.linkSubsection,
       kind: item.kind ?? prev.kind,
       isPlayerPersona: prev.isPlayerPersona || item.isPlayerPersona,
+      aliases: normalizeAliases([...aliasList(prev), ...aliasList(item)], item.name.trim() || prev.name),
       age: item.age || prev.age,
       physique: item.physique || prev.physique,
       personality: item.personality || prev.personality,
@@ -976,6 +1012,7 @@ export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 
       if (title === 'Persona') {
         if (it.summary) bits.push(it.summary);
       } else if (title === 'Personnages') {
+        if (it.aliases) bits.push(`aussi appelé: ${it.aliases}`);
         if (it.age) bits.push(`âge: ${it.age}`);
         if (it.physique) bits.push(`physique: ${it.physique}`);
         if (it.personality) bits.push(`personnalité: ${it.personality}`);
@@ -1059,6 +1096,11 @@ export function resolveMemoryWikilink(
     const item = memory[section].find(
       (it) => it.key === key || normalizeMemoryKey(it.name) === key,
     );
+    if (item) return { section, item };
+  }
+  // Alias (après les noms : un nom exact l'emporte toujours)
+  for (const section of sections) {
+    const item = memory[section].find((it) => aliasList(it).some((a) => normalizeMemoryKey(a) === key));
     if (item) return { section, item };
   }
   return null;

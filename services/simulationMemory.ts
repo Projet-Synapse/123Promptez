@@ -39,8 +39,7 @@ import {
   type SimulationMemoryItem,
   type MemorySectionId,
   type MemoryCharacterCategory,
-  type MemoryLinkSubsection,
-} from '@/types/simulationMemory';
+  type MemoryLinkSubsection, namesWithAliases } from '@/types/simulationMemory';
 import {
   emptyFeatureMessageItem,
   mergeInventoryItems,
@@ -81,6 +80,7 @@ function itemsFromLlmArray(
       to: r.to ? String(r.to) : undefined,
       userEdited: false,
       isPlayerPersona: false,
+      aliases: r.aliases ?? r.alias,
       age: r.age != null ? (String(r.age).match(/\d+/)?.[0] ?? undefined) : undefined,
       physique: r.physique ?? r.physicalDescription ?? r.descriptionPhysique,
       personality: r.personality ?? r.personnalite,
@@ -481,6 +481,7 @@ export async function generateOrRefreshMemory(opts: {
           })),
           characters: current.characters.filter((c) => !c.isPlayerPersona).map((c) => ({
             name: c.name,
+            ...(c.aliases ? { aliases: c.aliases } : {}),
             summary: c.summary,
             age: c.age,
             physique: c.physique,
@@ -811,7 +812,7 @@ export async function generateOrRefreshMemory(opts: {
     {
       npcNames: [
         ...(sim.characters ?? []).map((c) => String(c?.name ?? '')),
-        ...next.characters.filter((c) => !c.isPlayerPersona).map((c) => c.name),
+        ...namesWithAliases(next.characters.filter((c) => !c.isPlayerPersona)),
       ].filter(Boolean),
       personaNames,
     },
@@ -857,6 +858,7 @@ export function applyManualMemoryEdit(
     to?: string;
     characterCategory?: MemoryCharacterCategory;
     linkSubsection?: MemoryLinkSubsection;
+    aliases?: string;
     age?: string;
     physique?: string;
     personality?: string;
@@ -909,6 +911,7 @@ export function applyManualMemoryEdit(
       to: patch.to !== undefined ? (patch.to || undefined) : it.to,
       characterCategory,
       linkSubsection: patch.linkSubsection ?? it.linkSubsection,
+      aliases: patch.aliases !== undefined ? (patch.aliases.trim() ? patch.aliases : undefined) : it.aliases,
       age: pick('age', it.age),
       physique: pick('physique', it.physique),
       personality: pick('personality', it.personality),
