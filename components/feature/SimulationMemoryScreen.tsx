@@ -3,7 +3,7 @@
  */
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { relatedMemoryItems } from '@/services/memoryRelations';
-import { parseAttachmentLevel, attachmentLabel, normalizeLifeStatus } from '@/types/simulationMemory';
+import { parseAttachmentLevel, attachmentLabel, normalizeLifeStatus, MEMORY_TRACKED_FIELDS } from '@/types/simulationMemory';
 import {
   View, Text, Pressable, ScrollView, TextInput, ActivityIndicator, Modal, Image,
 } from 'react-native';
@@ -381,6 +381,21 @@ function ItemCard({
       : null;
   const preview = previewLine(section, it);
   const displayName = it.name;
+  // Détail du 🔴 : champs changés par l'IA. Le 🔴 s'efface à l'ouverture (comme avant) ;
+  // le détail reste visible tant que la fiche est affichée.
+  const [aiSeen, setAiSeen] = useState<{ fields: string[]; isNewSheet: boolean } | null>(null);
+  useEffect(() => {
+    if (it.isNew) setAiSeen({ fields: it.aiChangedFields ?? [], isNewSheet: it.aiNew === true });
+  }, [it.isNew, it.aiChangedFields, it.aiNew]);
+  const aiInfo = it.isNew ? { fields: it.aiChangedFields ?? [], isNewSheet: it.aiNew === true } : aiSeen;
+  const aiFields = aiInfo?.fields ?? [];
+  const aiLabel = (key: string, label: string) => (aiFields.includes(key) ? label + ' 🔴' : label);
+  const aiType = aiFields.some((k) => k === 'characterCategory' || k === 'kind' || k === 'linkSubsection');
+  const aiSummary = aiInfo?.isNewSheet
+    ? 'Nouvelle fiche ajoutée par l’IA'
+    : aiFields.length
+      ? 'Modifié par l’IA : ' + [...new Set(aiFields.map((k) => MEMORY_TRACKED_FIELDS[k] ?? k))].join(', ')
+      : '';
 
   return (
     <View
@@ -452,6 +467,11 @@ function ItemCard({
               </View>
             ) : null}
           </View>
+          {aiSummary ? (
+            <Text style={{ fontSize: FontSize.xs, color: C.error, fontWeight: '700', marginTop: 2 }} numberOfLines={open ? undefined : 2}>
+              {aiSummary}
+            </Text>
+          ) : null}
           {!open && preview ? (
             <Text style={{ fontSize: FontSize.xs, color: C.textMuted, marginTop: 2 }} numberOfLines={2}>
               {preview}
@@ -506,7 +526,7 @@ function ItemCard({
             MEMORY_PERSONA_FICHE_FIELDS.map((f) => (
               <Field
                 key={f.key}
-                label={f.label}
+                label={aiLabel(f.key, f.label)}
                 value={String(it[f.key] ?? '')}
                 multiline={f.multiline}
                 onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
@@ -543,17 +563,17 @@ function ItemCard({
                 </View>
               </View>
               <Field
-                label="Nom"
+                label={aiLabel('name', 'Nom')}
                 value={it.name}
                 onChange={(v) => onEditItem(section, it.id, { name: v })}
                 C={C}
               />
               <View>
-                <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>TYPE</Text>
+                <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>{aiType ? 'TYPE 🔴' : 'TYPE'}</Text>
                 <KindChips kind={SECTION_KINDS.characters!} value={SECTION_KINDS.characters!.get(it)} onChange={(k) => onEditItem(section, it.id, SECTION_KINDS.characters!.patch(k))} C={C} />
               </View>
               <View>
-                <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>STATUT</Text>
+                <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>{aiLabel('status', 'STATUT')}</Text>
                 <View style={{ flexDirection: 'row', gap: 6 }}>
                   {(['vivant', 'mort'] as const).map((st) => {
                     const on = normalizeLifeStatus(it.status) === st;
@@ -578,7 +598,7 @@ function ItemCard({
               {MEMORY_CHARACTER_FICHE_FIELDS.map((f) => (
                 <Field
                   key={f.key}
-                  label={f.label}
+                  label={aiLabel(f.key, f.label)}
                   value={String(it[f.key] ?? '')}
                   multiline={f.multiline}
                   numeric={f.key === 'age'}
@@ -588,7 +608,7 @@ function ItemCard({
                 />
               ))}
               <Field
-                label="Notes"
+                label={aiLabel('summary', 'Notes')}
                 value={it.summary}
                 multiline
                 onChange={(v) => onEditItem(section, it.id, { summary: v })}
@@ -601,7 +621,7 @@ function ItemCard({
           {section === 'links' ? (
             <>
               <View>
-                <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>TYPE</Text>
+                <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>{aiType ? 'TYPE 🔴' : 'TYPE'}</Text>
                 <LinkKindChips
                   value={sub}
                   onChange={(k) => onEditItem(section, it.id, { linkSubsection: k })}
@@ -612,7 +632,7 @@ function ItemCard({
                 MEMORY_EVENT_FICHE_FIELDS.map((f) => (
                   <Field
                     key={f.key}
-                    label={f.label}
+                    label={aiLabel(f.key, f.label)}
                     value={String(it[f.key] ?? '')}
                     multiline={f.multiline}
                     onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
@@ -624,7 +644,7 @@ function ItemCard({
                 MEMORY_OBJECT_FICHE_FIELDS.map((f) => (
                   <Field
                     key={f.key}
-                    label={f.label}
+                    label={aiLabel(f.key, f.label)}
                     value={String(it[f.key] ?? '')}
                     multiline={f.multiline}
                     onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
@@ -636,7 +656,7 @@ function ItemCard({
                 MEMORY_RELATION_FICHE_FIELDS.map((f) => f.key === 'attachmentLevel' ? (
                   <AttachmentSlider
                     key={f.key}
-                    label={f.label}
+                    label={aiLabel(f.key, f.label)}
                     value={parseAttachmentLevel(it.attachmentLevel) ?? 0}
                     onChange={(n) => onEditItem(section, it.id, { attachmentLevel: String(n) })}
                     C={C}
@@ -644,7 +664,7 @@ function ItemCard({
                 ) : (
                   <Field
                     key={f.key}
-                    label={f.label}
+                    label={aiLabel(f.key, f.label)}
                     value={String(it[f.key] ?? '')}
                     multiline={f.multiline}
                     onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
@@ -655,7 +675,7 @@ function ItemCard({
               {sub === 'accords' ? (
                 <>
                   <Field
-                    label="Nom"
+                    label={aiLabel('name', 'Nom')}
                     value={it.name}
                     onChange={(v) => onEditItem(section, it.id, { name: v })}
                     C={C}
@@ -663,7 +683,7 @@ function ItemCard({
                   {MEMORY_ACCORD_FICHE_FIELDS.map((f) => (
                     <Field
                       key={f.key}
-                      label={f.label}
+                      label={aiLabel(f.key, f.label)}
                       value={String(it[f.key] ?? '')}
                       multiline={f.multiline}
                       onChange={(v) => onEditItem(section, it.id, { [f.key]: v })}
@@ -678,19 +698,19 @@ function ItemCard({
           {section === 'places' || section === 'factions' ? (
             <>
               <Field
-                label="Nom"
+                label={aiLabel('name', 'Nom')}
                 value={it.name}
                 onChange={(v) => onEditItem(section, it.id, { name: v })}
                 C={C}
               />
               {SECTION_KINDS[section] ? (
                 <View>
-                  <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>TYPE</Text>
+                  <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>{aiType ? 'TYPE 🔴' : 'TYPE'}</Text>
                   <KindChips kind={SECTION_KINDS[section]!} value={SECTION_KINDS[section]!.get(it)} onChange={(k) => onEditItem(section, it.id, SECTION_KINDS[section]!.patch(k))} C={C} />
                 </View>
               ) : null}
               <Field
-                label="Résumé"
+                label={aiLabel('summary', 'Résumé')}
                 value={it.summary}
                 multiline
                 onChange={(v) => onEditItem(section, it.id, { summary: v })}

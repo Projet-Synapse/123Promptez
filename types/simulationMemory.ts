@@ -292,6 +292,10 @@ export interface SimulationMemoryItem {
   createdAt?: string;
   /** true = nouveauté non encore consultée → badge 🔴 */
   isNew?: boolean;
+  /** Champs changés par l'IA (MAJ auto, balises, détection) depuis la dernière consultation — détail du 🔴 */
+  aiChangedFields?: string[];
+  /** Fiche créée par l'IA, pas encore consultée */
+  aiNew?: boolean;
   /** Épinglé (max MEMORY_PIN_MAX au total) */
   pinned?: boolean;
   /** Photo de profil (personnages mémoire) — data-URI ou file URI */
@@ -454,6 +458,8 @@ export function emptyMemoryItem(
     updatedAt: partial?.updatedAt ?? new Date().toISOString(),
     createdAt: optStr(partial?.createdAt),
     isNew: partial?.isNew === true,
+    ...(partial?.isNew === true && normalizeAiFields(partial?.aiChangedFields) ? { aiChangedFields: normalizeAiFields(partial?.aiChangedFields) } : {}),
+    ...(partial?.isNew === true && partial?.aiNew === true ? { aiNew: true } : {}),
     pinned: partial?.pinned === true,
     avatarUri: optStr(partial?.avatarUri),
     avatarColor: optStr(partial?.avatarColor),
@@ -562,6 +568,8 @@ function normalizeItemList(raw: any): SimulationMemoryItem[] {
       updatedAt: r.updatedAt ? String(r.updatedAt) : undefined,
       createdAt: r.createdAt ? String(r.createdAt) : undefined,
       isNew: r.isNew === true,
+      aiChangedFields: r.aiChangedFields,
+      aiNew: r.aiNew === true,
       pinned: r.pinned === true,
       avatarUri: r.avatarUri ? String(r.avatarUri) : undefined,
       avatarColor: r.avatarColor ? String(r.avatarColor) : undefined,
@@ -657,6 +665,49 @@ export function normalizeSimulationMemory(raw: any): SimulationMemory {
  * - nouvelle clé → on ajoute
  * Déduplique aussi l'incoming sur sa propre clé.
  */
+/** Champs suivis pour le détail du 🔴 (libellés affichés dans la page Mémoire). */
+export const MEMORY_TRACKED_FIELDS: Record<string, string> = {
+  name: 'Nom', aliases: 'Autres noms', summary: 'Résumé / notes', characterCategory: 'Type', linkSubsection: 'Type', kind: 'Type',
+  age: 'Âge', physique: 'Description physique', personality: 'Personnalité', extraInfo: 'Informations complémentaires',
+  nationality: 'Nationalité et origines', spokenLanguage: 'Langue parlée', status: 'Statut', location: 'Emplacement',
+  participants: 'Participants', time: 'Temps', owner: 'Propriétaire', origin: 'Origine', interlocutors: 'Interlocuteurs',
+  from: 'Relation', to: 'Relation', dynamics: 'Dynamique', attitude: 'Attitude', attachmentLevel: 'Attachement',
+  proposedBy: 'Proposé par', task: 'Tâche', completed: 'Fait / à faire',
+};
+
+function normalizeAiFields(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out = [...new Set(v.map(String).filter((k) => k in MEMORY_TRACKED_FIELDS))];
+  return out.length ? out : undefined;
+}
+
+const fieldValue = (v: unknown) => (v === undefined || v === null || v === false ? '' : String(v).trim());
+
+/** Champs suivis qui diffèrent entre deux versions d'une fiche. */
+export function changedMemoryFields(prev: Partial<SimulationMemoryItem>, next: Partial<SimulationMemoryItem>): string[] {
+  const val = (it: any, k: string) => (k === 'status' ? normalizeLifeStatus(it.status) : fieldValue(it[k]));
+  return Object.keys(MEMORY_TRACKED_FIELDS).filter((k) => val(prev, k) !== val(next, k));
+}
+
+/**
+ * Marque une fiche changée par l'IA : 🔴 + champs touchés, cumulés tant que la fiche
+ * n'a pas été consultée. Sans changement réel, l'état du 🔴 reste celui d'avant.
+ */
+export function withAiTracking<T extends SimulationMemoryItem>(prev: SimulationMemoryItem, next: T): T {
+  const changed = changedMemoryFields(prev, next);
+  if (!changed.length) {
+    return { ...next, isNew: prev.isNew === true, aiChangedFields: prev.aiChangedFields, aiNew: prev.aiNew };
+  }
+  const before = prev.isNew ? (prev.aiChangedFields ?? []) : [];
+  return { ...next, isNew: true, aiChangedFields: [...new Set([...before, ...changed])], aiNew: prev.isNew ? prev.aiNew : undefined };
+}
+
+/** Même marquage pour un changement ponctuel (balise de l'IA, détection) sur des champs connus. */
+export function markAiFields<T extends { isNew?: boolean; aiChangedFields?: string[]; aiNew?: boolean }>(item: T, fields: string[]): T {
+  const before = item.isNew ? (item.aiChangedFields ?? []) : [];
+  return { ...item, isNew: true, aiChangedFields: [...new Set([...before, ...fields])], ...(item.isNew ? {} : { aiNew: undefined }) };
+}
+
 export function mergeMemoryItems(
   existing: SimulationMemoryItem[],
   incoming: SimulationMemoryItem[],
@@ -679,12 +730,13 @@ export function mergeMemoryItems(
         createdAt: item.createdAt ?? new Date().toISOString(),
         userEdited: item.userEdited === true,
         isNew: item.userEdited === true ? false : true,
+        ...(item.userEdited === true ? {} : { aiNew: true }),
       });
       continue;
     }
     if (prev.userEdited) {
       // Préserve fiche manuelle ; enrichit seulement les champs vides
-      map.set(item.key, {
+      map.set(item.key, withAiTracking(prev, {
         ...prev,
         from: prev.from || item.from,
         to: prev.to || item.to,
@@ -716,10 +768,10 @@ export function mergeMemoryItems(
         avatarColor: prev.avatarColor || item.avatarColor,
         updatedAt: prev.updatedAt,
         isNew: prev.isNew === true,
-      });
+      }));
       continue;
     }
-    map.set(item.key, {
+    map.set(item.key, withAiTracking(prev, {
       ...prev,
       name: item.name.trim() || prev.name,
       summary: item.summary.trim() || prev.summary,
@@ -754,7 +806,7 @@ export function mergeMemoryItems(
       userEdited: false,
       updatedAt: new Date().toISOString(),
       isNew: true,
-    });
+    }));
   }
   return ensureSinglePrincipal(Array.from(map.values()));
 }
@@ -964,7 +1016,9 @@ export function markMemoryItemSeen(
   itemId: string,
 ): SimulationMemory {
   const list = memory[section].map((it) =>
-    it.id === itemId && it.isNew ? { ...it, isNew: false } : it,
+    it.id === itemId && (it.isNew || it.aiChangedFields || it.aiNew)
+      ? { ...it, isNew: false, aiChangedFields: undefined, aiNew: undefined }
+      : it,
   );
   return emptySimulationMemory({ ...memory, [section]: list });
 }

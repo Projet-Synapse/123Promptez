@@ -9,7 +9,7 @@
 
 import { detectDeaths } from '@/services/deathDetection';
 import { diffSim, makeChange, recordChange, type SceneChange } from '@/services/sceneChanges';
-import { normalizeLifeStatus } from '@/types/simulationMemory';
+import { markAiFields, normalizeLifeStatus } from '@/types/simulationMemory';
 
 type SimLike = { memory?: { characters?: any[] }; sceneLog?: SceneChange[]; world?: { clock?: string } };
 
@@ -43,7 +43,7 @@ export function applyDeathDetection<T extends SimLike>(
     const cur = ((next.memory?.characters ?? []) as any[]).find((c) => String(c.id) === d.id);
     if (!cur) continue;
     const suggested = cur.userEdited === true;
-    const after = { ...next, memory: { ...(next.memory ?? {}), characters: ((next.memory?.characters ?? []) as any[]).map((c) => (String(c.id) === d.id ? { ...c, status: 'mort' } : c)) } } as T;
+    const after = { ...next, memory: { ...(next.memory ?? {}), characters: ((next.memory?.characters ?? []) as any[]).map((c) => (String(c.id) === d.id ? markAiFields({ ...c, status: 'mort' }, ['status']) : c)) } } as T;
     const ops = diffSim(next, after, ['memory.characters']);
     if (!ops.length) continue;
     const change = makeChange({
