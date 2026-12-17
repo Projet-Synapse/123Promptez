@@ -60,7 +60,7 @@ import { buildModeInjection, buildTasksInjection, chatLangRuleId } from '@/servi
 import { collectSpeakerCandidates } from '@/services/unknownSpeakerMemory';
 import {
   isSystemIndicator, makeSystemIndicator, appendSystemIndicator, withoutSystemIndicators,
-  memoryPassIndicatorLines, manualEditIndicator,
+  memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines,
 } from '@/services/systemIndicators';
 import { isTenseScene, selectPresentCharacters } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
@@ -2206,7 +2206,10 @@ export default function ChatScreen() {
           lifeStagesAdded: result.lifeStagesAdded,
           messagesAdded: result.messagesAdded,
           needsCritical: result.needsNext ? newlyCriticalNeeds(emptyNeeds(fc.needs), result.needsNext).map((k) => NEED_META[k].label) : [],
-        }));
+        }).concat(statusChangeIndicatorLines(
+          (simData.memory?.characters ?? []) as any,
+          (result.memory?.characters ?? []) as any,
+        )));
       }
     } catch (e: any) {
       if (e instanceof LocalQueueCancelled) {
@@ -2562,6 +2565,11 @@ export default function ChatScreen() {
           onEditItem={(section, id, patch) => {
             const nm = String(((simData.memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id)?.name ?? '');
             persistSimMemory(applyManualMemoryEdit(simData.memory ?? emptySimulationMemory(), section, id, patch));
+            const before = ((simData.memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id);
+            if (isSimulation && section === 'characters' && patch?.status !== undefined && before) {
+              const statusLines = statusChangeIndicatorLines([before], [{ ...before, status: patch.status }], true);
+              if (statusLines.length) pushSystemIndicator(statusLines);
+            }
             if (isSimulation && nm) pushSystemIndicator([manualEditIndicator(section, String(patch?.name ?? nm), 'edit')]);
           }}
           onMarkSeen={(section, id) => persistSimMemory(markMemoryItemSeen(simData.memory ?? emptySimulationMemory(), section, id))}

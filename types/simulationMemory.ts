@@ -211,6 +211,14 @@ export interface SimulationMemoryEntry {
 }
 
 /** Entrée structurée d'une section mémoire. */
+export type CharacterLifeStatus = 'vivant' | 'mort';
+
+/** Statut de vie normalisé : toute valeur absente ou inconnue vaut « vivant ». */
+export function normalizeLifeStatus(raw: unknown): CharacterLifeStatus {
+  const v = String(raw ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  return v === 'mort' || v === 'morte' || v === 'dead' || v === 'decede' || v === 'decedee' ? 'mort' : 'vivant';
+}
+
 export interface SimulationMemoryItem {
   id: string;
   name: string;
@@ -244,6 +252,10 @@ export interface SimulationMemoryItem {
   spokenLanguage?: string;
   /** Personnages — nationalité et origines (remplace l'ancien « Emplacement ») */
   nationality?: string;
+  /** Personnages — statut : vivant (défaut) ou mort */
+  status?: CharacterLifeStatus;
+  /** Mise à jour automatique seulement : résurrection explicitement racontée (autorise mort → vivant) */
+  resurrection?: boolean;
   /** Emplacement (évènement). Ancien champ des personnages : migré vers « Informations complémentaires ». */
   location?: string;
   /** Évènements / accords : participants */
@@ -392,6 +404,8 @@ export function emptyMemoryItem(
     sampleLines: optStr(partial?.sampleLines),
     spokenLanguage: optStr(partial?.spokenLanguage),
     nationality: optStr(partial?.nationality),
+    status: partial?.status !== undefined ? normalizeLifeStatus(partial.status) : undefined,
+    resurrection: partial?.resurrection === true ? true : undefined,
     location: optStr(partial?.location),
     participants: optStr(partial?.participants),
     time: optStr(partial?.time),
@@ -497,6 +511,8 @@ function normalizeItemList(raw: any): SimulationMemoryItem[] {
       sampleLines: r.sampleLines,
       spokenLanguage: r.spokenLanguage ?? r.langueParlee,
       nationality: r.nationality ?? r.nationalite ?? r.origines,
+      status: r.status ?? r.statut,
+      resurrection: r.resurrection === true || String(r.resurrection ?? '').toLowerCase() === 'true' || String(r.resurrection ?? '').toLowerCase() === 'oui' ? true : undefined,
       location: r.location ?? r.emplacement ?? r.place,
       participants: r.participants,
       time: r.time ?? r.temps ?? r.when,
@@ -528,6 +544,21 @@ function normalizeItemList(raw: any): SimulationMemoryItem[] {
  * « Informations complémentaires » sous la forme « Emplacement : … », sans perte
  * ni écrasement. Idempotent. Les évènements gardent leur emplacement.
  */
+/**
+ * Statut après une mise à jour automatique :
+ * - passe à « mort » quand la mise à jour l'établit ;
+ * - un personnage mort ne redevient « vivant » que si une résurrection est explicitement signalée ;
+ * - sinon le statut précédent est conservé.
+ */
+export function mergeLifeStatus(prev: unknown, incoming: unknown, resurrection = false): CharacterLifeStatus {
+  const p = normalizeLifeStatus(prev);
+  if (incoming === undefined || incoming === null || incoming === '') return p;
+  const n = normalizeLifeStatus(incoming);
+  if (n === 'mort') return 'mort';
+  if (p === 'mort' && !resurrection) return 'mort';
+  return 'vivant';
+}
+
 export function migrateCharacterLocation(it: SimulationMemoryItem): SimulationMemoryItem {
   const loc = String(it.location ?? '').trim();
   if (!loc) return it.location === undefined ? it : { ...it, location: undefined };
@@ -633,6 +664,7 @@ export function mergeMemoryItems(
         extraInfo: prev.extraInfo || item.extraInfo,
         location: prev.location || item.location,
         nationality: prev.nationality || item.nationality,
+        status: prev.status ?? item.status,
         participants: prev.participants || item.participants,
         time: prev.time || item.time,
         owner: prev.owner || item.owner,
@@ -668,6 +700,7 @@ export function mergeMemoryItems(
       extraInfo: item.extraInfo || prev.extraInfo,
       location: item.location || prev.location,
       nationality: item.nationality || prev.nationality,
+      status: mergeLifeStatus(prev.status, item.status, item.resurrection === true),
       participants: item.participants || prev.participants,
       time: item.time || prev.time,
       owner: item.owner || prev.owner,
@@ -919,6 +952,7 @@ export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 
         if (it.personality) bits.push(`personnalité: ${it.personality}`);
         if (it.extraInfo) bits.push(`infos: ${it.extraInfo}`);
         if (it.nationality) bits.push(`nationalité et origines: ${it.nationality}`);
+        bits.push(`statut: ${normalizeLifeStatus(it.status)}`);
         if (it.summary) bits.push(it.summary);
       } else if (title === 'Liens' && sub === 'evenements') {
         if (it.participants) bits.push(`participants: ${it.participants}`);

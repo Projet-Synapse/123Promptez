@@ -480,3 +480,10 @@ Les bulles de personnages sont décidées à l’affichage par l’application (
 Le champ personnage `location` (« Emplacement ») est remplacé par `nationality` (« Nationalité et origines »). Au chargement (`normalizeSimulationMemory`, donc aussi pour les données synchronisées), `migrateCharacterLocation` ajoute « Emplacement : … » à la fin de `extraInfo` si la ligne n’y est pas déjà, puis vide `location`. Les évènements ne changent pas. La mise à jour automatique ignore `location` pour les personnages et le persona ; le schéma JSON demande `nationality`.
 
 Diff des instantanés : règle de langue et rappel complétés par « sa « Nationalité et origines » » ; schéma et consignes mémoire : `location` devient `nationality` pour les personnages ; fiches des scénarios : « · emplacement: X » devient une ligne « Emplacement : X » dans les infos.
+
+
+## Statut vivant / mort (non publié)
+
+Champ `status` des fiches personnages (`'vivant' | 'mort'`). Une valeur absente ou inconnue vaut « vivant » (`normalizeLifeStatus`), ce qui couvre les fiches existantes et synchronisées. Fusion automatique (`mergeLifeStatus`) : passage à « mort » autorisé ; retour à « vivant » seulement si la mise à jour fournit `resurrection: true` ; une fiche `userEdited` garde son statut. La mémoire envoyée à l’IA indique `statut:` pour chaque personnage ; la fiche condensée ajoute « Statut : mort » seulement pour un personnage mort. Règle `deadCharacters` (« Personnages morts »), stable et modifiable.
+
+Diff des instantanés régénérés : ajout du bloc « ### PERSONNAGES MORTS » et de son texte ; « · statut: vivant » ajouté aux personnages de la mémoire ; schéma mémoire des personnages complété par `"status":"vivant|mort?","resurrection":false` ; consigne mémoire complétée par la règle de passage à mort et de résurrection.
