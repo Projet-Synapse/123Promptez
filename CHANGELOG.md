@@ -66,6 +66,8 @@ de la release GitHub (texte auto-généré).
 
 - **Roleplay — alias** : nouveau champ « Autres noms (alias) » sur les fiches personnages ; l'application reconnaît ces noms partout (bulles et avatars, présence dans la scène, liens [[…]], morts, commandes) et la mise à jour automatique peut en ajouter sans jamais toucher une fiche modifiée à la main.
 
+- **Roleplay — liens entre fiches** : en bas de chaque fiche de la mémoire, « Lié à » montre les autres fiches qui la citent (évènements, objets, relations, lieux…) ; un toucher ouvre la fiche liée. Simple affichage : rien n'est modifié.
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête
