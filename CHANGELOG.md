@@ -32,6 +32,13 @@ de la release GitHub (texte auto-généré).
 - Plusieurs mises à jour arrivées ensemble sont regroupées dans un même indicateur
 - Les indicateurs restent dans la conversation, à l’endroit où la mise à jour a eu lieu, et ne sont jamais envoyés à l’IA (les marqueurs de temps non plus)
 
+### Roleplay — « Nationalité et origines » sur les fiches personnages
+- Dans la fiche d’un personnage, le champ « Emplacement » est remplacé par « Nationalité et origines »
+- Un emplacement déjà saisi est déplacé à la fin de « Informations complémentaires », sous la forme « Emplacement : … », sans rien perdre ni écraser. Les évènements gardent leur emplacement
+- La nationalité et les origines figurent dans la fiche condensée envoyée à l’IA ; la règle de langue lui demande de s’en servir pour déduire la langue d’un personnage quand « Langue parlée » est vide (textes modifiables dans « Règles de l’IA »)
+- La mise à jour automatique de la mémoire ne note plus d’emplacement pour un personnage ; elle peut renseigner la nationalité et les origines
+- Les fiches synchronisées (anciennes ou nouvelles) restent compatibles : la migration se fait au chargement et peut être relancée sans doublon
+
 ## 1.7.21
 ### Roleplay — rappel du format en fin de prompt
 - Nouveau rappel du format des marqueurs (<<<narr>>> / <<<char:Nom>>>) placé en fin de prompt, modifiable dans Paramètres ▸ Roleplay ▸ « Règles de l’IA », pour que les bulles des personnages s’affichent même quand le modèle ne suit pas la consigne de tête

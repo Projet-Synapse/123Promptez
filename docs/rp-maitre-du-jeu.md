@@ -473,3 +473,10 @@ Les bulles de personnages sont décidées à l’affichage par l’application (
 ## Locuteurs sans fiche ajoutés à la mémoire (non publié)
 
 À chaque mise à jour de la mémoire, les locuteurs étiquetés « Nom : “…” » repérés par le parseur des bulles sont transmis comme candidats (introduction, message de bienvenue, messages de la joueuse et de l’IA). services/unknownSpeakerMemory.ts crée une fiche minimale (catégorie anecdotique, nom, didascalie et réplique) si aucune fiche ne correspond (clé normalisée, ou nom contenu mot à mot dans un autre). Le persona n’est jamais créé, et aucune fiche existante n’est modifiée. Le résultat expose newSpeakerCharacters, utilisé par l’indicateur « Nouveau personnage : … ».
+
+
+## Nationalité et origines (non publié)
+
+Le champ personnage `location` (« Emplacement ») est remplacé par `nationality` (« Nationalité et origines »). Au chargement (`normalizeSimulationMemory`, donc aussi pour les données synchronisées), `migrateCharacterLocation` ajoute « Emplacement : … » à la fin de `extraInfo` si la ligne n’y est pas déjà, puis vide `location`. Les évènements ne changent pas. La mise à jour automatique ignore `location` pour les personnages et le persona ; le schéma JSON demande `nationality`.
+
+Diff des instantanés : règle de langue et rappel complétés par « sa « Nationalité et origines » » ; schéma et consignes mémoire : `location` devient `nationality` pour les personnages ; fiches des scénarios : « · emplacement: X » devient une ligne « Emplacement : X » dans les infos.

@@ -66,7 +66,7 @@ export const MEMORY_LINK_SUBSECTION_META: Record<
 
 /** Champs fiche Personnage (remplacent les bulles catégories). */
 export const MEMORY_CHARACTER_FICHE_FIELDS: {
-  key: 'age' | 'physique' | 'personality' | 'extraInfo' | 'location' | 'spokenLanguage' | 'coreTraits' | 'notThis' | 'sampleLines';
+  key: 'age' | 'physique' | 'personality' | 'extraInfo' | 'nationality' | 'spokenLanguage' | 'coreTraits' | 'notThis' | 'sampleLines';
   label: string;
   multiline?: boolean;
   placeholder?: string;
@@ -75,7 +75,11 @@ export const MEMORY_CHARACTER_FICHE_FIELDS: {
   { key: 'physique', label: 'Description physique', multiline: true },
   { key: 'personality', label: 'Personnalité', multiline: true },
   { key: 'extraInfo', label: 'Informations complémentaires', multiline: true },
-  { key: 'location', label: 'Emplacement' },
+  {
+    key: 'nationality',
+    label: 'Nationalité et origines',
+    placeholder: 'Pays, peuple, culture ou origine dans son univers.',
+  },
   {
     key: 'spokenLanguage',
     label: 'Langue parlée (facultatif)',
@@ -238,7 +242,9 @@ export interface SimulationMemoryItem {
   sampleLines?: string;
   /** Personnages — langue dans laquelle il/elle parle (facultatif ; vide = déduite de l'origine connue de son univers) */
   spokenLanguage?: string;
-  /** Emplacement (personnage ou évènement) */
+  /** Personnages — nationalité et origines (remplace l'ancien « Emplacement ») */
+  nationality?: string;
+  /** Emplacement (évènement). Ancien champ des personnages : migré vers « Informations complémentaires ». */
   location?: string;
   /** Évènements / accords : participants */
   participants?: string;
@@ -385,6 +391,7 @@ export function emptyMemoryItem(
     notThis: optStr(partial?.notThis),
     sampleLines: optStr(partial?.sampleLines),
     spokenLanguage: optStr(partial?.spokenLanguage),
+    nationality: optStr(partial?.nationality),
     location: optStr(partial?.location),
     participants: optStr(partial?.participants),
     time: optStr(partial?.time),
@@ -489,6 +496,7 @@ function normalizeItemList(raw: any): SimulationMemoryItem[] {
       notThis: r.notThis,
       sampleLines: r.sampleLines,
       spokenLanguage: r.spokenLanguage ?? r.langueParlee,
+      nationality: r.nationality ?? r.nationalite ?? r.origines,
       location: r.location ?? r.emplacement ?? r.place,
       participants: r.participants,
       time: r.time ?? r.temps ?? r.when,
@@ -513,6 +521,24 @@ function normalizeItemList(raw: any): SimulationMemoryItem[] {
     out.push(item);
   }
   return out;
+}
+
+/**
+ * Ancien champ « Emplacement » des fiches personnage : déplacé à la fin de
+ * « Informations complémentaires » sous la forme « Emplacement : … », sans perte
+ * ni écrasement. Idempotent. Les évènements gardent leur emplacement.
+ */
+export function migrateCharacterLocation(it: SimulationMemoryItem): SimulationMemoryItem {
+  const loc = String(it.location ?? '').trim();
+  if (!loc) return it.location === undefined ? it : { ...it, location: undefined };
+  const line = `Emplacement : ${loc}`;
+  const extra = String(it.extraInfo ?? '').trim();
+  const already = extra.split('\n').some((l) => l.trim() === line);
+  return {
+    ...it,
+    extraInfo: already ? extra : (extra ? `${extra}\n${line}` : line),
+    location: undefined,
+  };
 }
 
 export function normalizeSimulationMemory(raw: any): SimulationMemory {
@@ -540,6 +566,9 @@ export function normalizeSimulationMemory(raw: any): SimulationMemory {
     places: normalizeItemList(mem.places),
     factions: normalizeItemList(mem.factions),
   });
+  base.characters = base.characters.map(migrateCharacterLocation);
+  base.persona = base.persona.map(migrateCharacterLocation);
+
   // Si des sections existent déjà (données cloud), considérer comme initialisé
   if (
     !base.initialized &&
@@ -603,6 +632,7 @@ export function mergeMemoryItems(
         personality: prev.personality || item.personality,
         extraInfo: prev.extraInfo || item.extraInfo,
         location: prev.location || item.location,
+        nationality: prev.nationality || item.nationality,
         participants: prev.participants || item.participants,
         time: prev.time || item.time,
         owner: prev.owner || item.owner,
@@ -637,6 +667,7 @@ export function mergeMemoryItems(
       personality: item.personality || prev.personality,
       extraInfo: item.extraInfo || prev.extraInfo,
       location: item.location || prev.location,
+      nationality: item.nationality || prev.nationality,
       participants: item.participants || prev.participants,
       time: item.time || prev.time,
       owner: item.owner || prev.owner,
@@ -887,7 +918,7 @@ export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 
         if (it.physique) bits.push(`physique: ${it.physique}`);
         if (it.personality) bits.push(`personnalité: ${it.personality}`);
         if (it.extraInfo) bits.push(`infos: ${it.extraInfo}`);
-        if (it.location) bits.push(`emplacement: ${it.location}`);
+        if (it.nationality) bits.push(`nationalité et origines: ${it.nationality}`);
         if (it.summary) bits.push(it.summary);
       } else if (title === 'Liens' && sub === 'evenements') {
         if (it.participants) bits.push(`participants: ${it.participants}`);

@@ -101,7 +101,7 @@ describe('règle de langue générique', () => {
   const rule = getRuleDef('language').defaultText + '\n' + getRuleDef('languageReminder').defaultText;
   it('ordre : fiche → origine déduite de l’univers → jamais traduire', () => {
     expect(rule).toContain('Langue parlée');
-    expect(rule).toMatch(/Sans mention sur la fiche, déduis-la de son origine connue dans son univers/);
+    expect(rule).toMatch(/Sans mention sur la fiche, déduis-la de sa « Nationalité et origines » si la fiche l'indique, sinon de son origine connue dans son univers/);
     expect(rule).toMatch(/ne traduis jamais/);
   });
   it('aucune ligne d’exemple, aucun nom de personnage ni de langue en dur', () => {

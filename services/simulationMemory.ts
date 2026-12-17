@@ -23,6 +23,7 @@ import {
   mergeMemoryItems,
   normalizeMemoryKey,
   normalizeCharacterCategory,
+  migrateCharacterLocation,
   normalizeLinkSubsection,
   normalizeKind,
   MEMORY_FACTION_KINDS,
@@ -80,7 +81,9 @@ function itemsFromLlmArray(
       physique: r.physique ?? r.physicalDescription ?? r.descriptionPhysique,
       personality: r.personality ?? r.personnalite,
       extraInfo: r.extraInfo ?? r.infosComplementaires ?? r.notes,
-      location: r.location ?? r.emplacement ?? r.place,
+      // Personnages : plus d'emplacement écrit par la MAJ auto (remplacé par nationalité et origines)
+      location: section === 'characters' || section === 'persona' ? undefined : (r.location ?? r.emplacement ?? r.place),
+      nationality: r.nationality ?? r.nationalite ?? r.origines,
       participants: r.participants,
       time: r.time ?? r.temps ?? r.when,
       owner: r.owner ?? r.proprietaire,
@@ -458,7 +461,7 @@ export async function generateOrRefreshMemory(opts: {
             physique: c.physique,
             personality: c.personality,
             extraInfo: c.extraInfo,
-            location: c.location,
+            nationality: c.nationality,
             userEdited: c.userEdited,
           })),
           links: current.links.map((c) => ({
@@ -786,6 +789,8 @@ export async function generateOrRefreshMemory(opts: {
       personaNames,
     },
   );
+  next.characters = next.characters.map(migrateCharacterLocation);
+  next.persona = next.persona.map(migrateCharacterLocation);
   const speakers = addUnknownSpeakersToMemory(next, candidates, personaNames);
 
   return {
@@ -833,6 +838,7 @@ export function applyManualMemoryEdit(
     notThis?: string;
     sampleLines?: string;
     spokenLanguage?: string;
+    nationality?: string;
     location?: string;
     participants?: string;
     time?: string;
@@ -883,6 +889,7 @@ export function applyManualMemoryEdit(
       notThis: pick('notThis', it.notThis),
       sampleLines: pick('sampleLines', it.sampleLines),
       spokenLanguage: pick('spokenLanguage', it.spokenLanguage),
+      nationality: pick('nationality', it.nationality),
       location: pick('location', it.location),
       participants: pick('participants', it.participants),
       time: pick('time', it.time),
