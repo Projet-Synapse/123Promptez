@@ -162,6 +162,25 @@ export interface SimulationWorld {
    * (Roleplay ▸ Éditer). Rappelé à chaque tour juste avant la réponse.
    */
   currentScene?: string;
+  /**
+   * Langue de la narration (code : fr, en, es…). Narration et descriptions toujours
+   * dans cette langue ; seules les répliques suivent la langue parlée des personnages.
+   * Absent (parties existantes) → français.
+   */
+  narrationLanguage?: string;
+}
+
+/** Langues proposées pour la narration du roleplay. */
+export const NARRATION_LANGUAGES: { code: string; label: string }[] = [
+  { code: 'fr', label: 'Français' }, { code: 'en', label: 'Anglais' }, { code: 'es', label: 'Espagnol' },
+  { code: 'de', label: 'Allemand' }, { code: 'it', label: 'Italien' }, { code: 'pt', label: 'Portugais' },
+  { code: 'zh', label: 'Chinois' }, { code: 'ja', label: 'Japonais' }, { code: 'ar', label: 'Arabe' },
+];
+
+/** Code de langue de narration normalisé ; toute valeur absente ou inconnue vaut « fr ». */
+export function normalizeNarrationLanguage(raw: unknown): string {
+  const v = String(raw ?? '').trim().toLowerCase();
+  return NARRATION_LANGUAGES.some((l) => l.code === v) ? v : 'fr';
 }
 
 /** Identifiants des modules gameplay optionnels (Simulation). */
@@ -382,6 +401,7 @@ export function normalizeSimulationData(raw: any, opts?: { hadMessages?: boolean
       synopsis: synopsis || undefined,
       clock: normalizeClock(worldIn.clock),
       currentScene: String(worldIn.currentScene ?? '').trim() || undefined,
+      narrationLanguage: normalizeNarrationLanguage(worldIn.narrationLanguage),
       knowledgeFolderIds: Array.isArray(worldIn.knowledgeFolderIds)
         ? worldIn.knowledgeFolderIds.map(String)
         : [],

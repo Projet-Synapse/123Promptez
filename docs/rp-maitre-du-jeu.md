@@ -619,3 +619,13 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - **Textes d'aide** de tous les champs de la mémoire (personnages, persona, évènements, objets, relations, accords, lieux, factions, nom, notes, statut, attachement, nouvelle fiche) : fonction du champ et ce que l'IA en fait, sans exemple de nom, de scène ni de réplique (`MEMORY_FIELD_HELP` + `placeholder` des listes de champs). Un test l'impose (pas de « ex. », de guillemets ni de nom propre, 160 caractères max).
 
 **Snapshots** : 6/14 scénarios `roleplayPrompt` (debut.stable/volatile, avance.stable/volatile, choixSansQuestion.stable, nonDecoupe) ; 0/35 `promptBlocks`. La fixture Homelander avait `coreTraits` et `notThis` : la ligne « Ce personnage n'est PAS… » disparaît, la fiche condensée reprend la personnalité au lieu des traits clés, et la ligne mémoire gagne « infos: Traits clés (ancien champ) : … / Ce que ce personnage n'est pas (ancien champ) : … » (migration visible). Ton de voix (répliques) : identique.
+
+
+## PR A — Langue de la narration (champ du roleplay)
+
+- Nouveau champ « Langue de la narration » dans les informations du roleplay (écran de configuration / édition du monde, avant « Règles du roleplay ») : choix parmi français, anglais, espagnol, allemand, italien, portugais, chinois, japonais, arabe. Stocké dans `world.narrationLanguage`.
+- Migration : champ absent (parties existantes) ou inconnu → français (`normalizeNarrationLanguage`), sans rien perdre.
+- Le prompt n'utilise plus la langue de l'interface : les blocs existants `language` et `languageReminder` (variable `{langue}`, modifiables) reçoivent la langue choisie dans le roleplay.
+- Vérification : `services/narrationLanguageCheck.ts` lit les paragraphes de narration de la réponse (bulles de narration seulement ; répliques entre guillemets, blocs de code et liens retirés). Un paragraphe d'au moins 12 mots est signalé seulement si une autre langue (fr, en, es, de, it, pt) a au moins 4 mots-outils exclusifs, au moins 3 fois plus que la langue choisie, et au moins 15 % des mots. Pas de vérification si la langue choisie est le chinois, le japonais ou l'arabe. Indicateur « Langue de la narration : un passage semble écrit en … » avec « Régénérer » (dernière réponse seulement), aucune relance automatique.
+
+**Snapshots** : 0/14 et 0/35 (les scénarios sont en français, comme avant).

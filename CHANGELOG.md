@@ -9,6 +9,12 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+
+### Roleplay — langue de la narration
+- Nouveau champ « Langue de la narration » dans les informations du roleplay (français par défaut ; les parties existantes restent en français). La narration et les descriptions suivent cette langue, et seules les répliques suivent la langue parlée de chaque personnage.
+- Si un paragraphe de narration est nettement écrit dans une autre langue, un indicateur le signale avec un bouton « Régénérer » ; rien n'est relancé automatiquement.
+
 ## 2.0.0
 ### En bref — version 2.0.0 : le roleplay devient un vrai maître du jeu
 - L’application tient l’état de la scène : lieu, personnages présents, morts, objets, téléphone, compétences, besoins, objectifs
