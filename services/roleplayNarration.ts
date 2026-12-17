@@ -44,7 +44,7 @@ export const NARRATION_REMINDER = defaultRules('narrationReminder').split('\n').
  * contient aucune réplique d’exemple.
  */
 export function buildNarrationRules(rules: RuleRender = defaultRules): string {
-  return `${[rules('narrationCore'), rules('ending'), rules('dialogueFormat'), rules('tone'), rules('continuity')].join('\n')}\n\n${rules('techniques')}`;
+  return `${[rules('narrationCore'), rules('ending'), rules('dialogueFormat'), rules('playerConventions'), rules('tone'), rules('continuity')].join('\n')}\n\n${rules('techniques')}`;
 }
 
 /** Textes par défaut (sans surcharge) — voir services/roleplayRules.ts. */

@@ -444,3 +444,14 @@ au moins une bulle n'est jamais retouchée.
 - Instantanés régénérés : `roleplayPrompt.snapshot.json` 8/14 scénarios modifiés, `promptBlocks.snapshot.json` 2/35.
   Seules changent la ligne « Répliques » du bloc LANGUE (stable) et la ligne « LANGUE (rappel) » (volatile).
 
+## Messages de la joueuse structurés comme le RP (non publié)
+
+En roleplay, les messages de la joueuse sont affichés selon la structure du RP (`services/playerRpFormat.ts`, `ChatBubble`) :
+`*texte*` en italique (pensées et actions), `**texte**` en gras, les répliques entre « », “ ” ou " " dans une bulle du persona
+(nom du persona), le reste en narration. Affichage seulement : le texte enregistré et envoyé à l'IA ne change pas.
+
+Le prompt explique ces conventions à l'IA par le bloc modifiable `playerConventions` (« MESSAGES DE LA JOUEUSE », dans les règles de narration),
+sans exemple de réplique.
+
+Instantanés régénérés : seules lignes ajoutées, le titre « ### MESSAGES DE LA JOUEUSE » et son paragraphe (partie stable).
+

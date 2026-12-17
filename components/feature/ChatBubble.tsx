@@ -11,6 +11,7 @@ import { QuestionnaireCard, QuestionnaireAnswer } from '@/components/feature/Que
 import { parseSimulationRoleplayContent } from '@/services/simulationRoleplayFormat';
 import { recoverInlineQuotes } from '@/services/roleplayQuoteRecovery';
 import { stripHistoryMarkers } from '@/services/historyMarker';
+import { parsePlayerRpMessage } from '@/services/playerRpFormat';
 import { normalizeMemoryKey } from '@/types/simulationMemory';
 import { TIME_MARKER_PREFIX } from '@/types/simulationClock';
 
@@ -371,6 +372,55 @@ export function ChatBubble({
                 onSubmit={onAnswerQuestionnaire}
               />
             ) : null}
+          </View>
+        </Pressable>
+        {actionsRow}
+        {menuModal}
+      </View>
+    );
+  }
+
+  // ── Simulation RP : messages de la joueuse structurés comme le RP ─────────
+  // *…* italique, **…** gras (markdown), « … » / "…" = bulle du persona, le reste = narration.
+  // Affichage seulement : le texte enregistré et envoyé à l'IA ne change pas.
+  if (roleplayMode && isUser && !isSyntheticCard) {
+    const playerSegs = parsePlayerRpMessage(message.content);
+    const personaName = personaLook?.name?.trim() || 'Persona';
+    const personaColor = personaLook?.avatarColor || '#9B59B6';
+    return (
+      <View style={{ marginBottom: Spacing.md, gap: Spacing.sm }}>
+        <Pressable
+          onLongPress={openMenu}
+          delayLongPress={380}
+          {...(Platform.OS === 'web' ? { onContextMenu: (e: any) => { e?.preventDefault?.(); openMenu(); } } as any : null)}
+        >
+          <View style={{ gap: Spacing.sm }}>
+            {playerSegs.map((seg, idx) => seg.kind === 'persona' ? (
+              <View key={`persona-${idx}`} style={{ flexDirection: 'row-reverse', gap: Spacing.sm, alignItems: 'flex-start' }}>
+                {personaLook ? <CharAvatar look={{ ...personaLook, name: personaName }} /> : null}
+                <View style={{
+                  flex: 1,
+                  backgroundColor: userBubbleBg,
+                  borderRadius: Radius.lg,
+                  borderBottomRightRadius: 4,
+                  borderWidth: 1,
+                  borderColor: personaColor + '66',
+                  paddingHorizontal: Spacing.md,
+                  paddingVertical: Spacing.sm + 2,
+                }}>
+                  <Text style={{ fontSize: FontSize.xs, fontWeight: '800', color: '#FFFFFF', opacity: 0.85, letterSpacing: 0.4, marginBottom: 4, textTransform: 'uppercase', textAlign: 'right' }}>
+                    {personaName}
+                  </Text>
+                  <MarkdownView content={seg.content} variant="user" onWikilinkPress={onWikilinkPress} />
+                </View>
+              </View>
+            ) : (
+              <View key={`pnarr-${idx}`} style={{ paddingHorizontal: Spacing.xs, alignItems: 'flex-end' }}>
+                <View style={{ maxWidth: '92%' }}>
+                  <MarkdownView content={seg.content} variant="narration" onWikilinkPress={onWikilinkPress} />
+                </View>
+              </View>
+            ))}
           </View>
         </Pressable>
         {actionsRow}

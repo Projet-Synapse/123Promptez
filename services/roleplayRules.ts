@@ -45,6 +45,7 @@ export type RoleplayRuleId =
   | "guardSamples"
   | "guardLanguage"
   | "formatReminder"
+  | "playerConventions"
   | "rewrite"
   | "writingGuides"
   | "fieldsPriority"
@@ -467,6 +468,16 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     description: "Pour chaque personnage présent dont la fiche a un « n’est PAS ».",
     defaultText: "Ce personnage n’est PAS : {pas_ca}. Même si tu connais une autre version de lui, ne l’écris jamais ainsi.",
     variables: [{ name: "pas_ca", description: "champ « n’est PAS » de la fiche", required: true }],
+    requirements: [],
+  },
+  {
+    id: "playerConventions",
+    group: "format",
+    title: "Conventions d’écriture de la joueuse",
+    placement: "stable",
+    description: "Comment lire la mise en forme des messages de la joueuse : astérisques, guillemets, reste.",
+    defaultText: "### MESSAGES DE LA JOUEUSE\nDans les messages de la joueuse : le texte entre astérisques simples (*…*) exprime les pensées ou les actions de son persona ; le texte entre doubles astérisques (**…**) est mis en valeur ; les paroles de son persona sont entre guillemets (« … » ou \"…\") ; le reste est de la narration ou une indication de sa part. Tiens compte de ces conventions pour comprendre ce qu’elle écrit.",
+    variables: [],
     requirements: [],
   },
   {
