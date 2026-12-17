@@ -19,6 +19,8 @@ de la release GitHub (texte auto-généré).
 - La règle de langue, la déduction de la langue d'après l'origine et le rappel de langue prioritaire sont retirés. Il reste une seule ligne en fin de prompt, modifiable dans « Règles de l'IA » : la narration et les descriptions sont dans la « Langue de la narration », et chaque personnage parle dans sa « Langue parlée ».
 - Les champs « Langue parlée » et « Nationalité et origines » restent sur les fiches. Une ancienne modification des blocs supprimés est simplement ignorée.
 
+- Correction : la clé de l'IA locale (Open WebUI / xAI) ne disparaît plus après une mise à jour sur Windows et Android. Sur Windows, le coffre Electron refusait cette clé et ne l'enregistrait jamais ; sur Android, une modification faite avant que la clé soit rechargée en mémoire pouvait l'effacer du coffre, et le profil synchronisé ne la contient plus (volontairement). Un effacement volontaire reste possible. Si la clé manque quand même au démarrage, un message propose de la saisir dans Paramètres ▸ Config IA.
+
 ## 2.0.0
 ### En bref — version 2.0.0 : le roleplay devient un vrai maître du jeu
 - L’application tient l’état de la scène : lieu, personnages présents, morts, objets, téléphone, compétences, besoins, objectifs

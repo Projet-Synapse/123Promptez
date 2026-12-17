@@ -16,6 +16,7 @@ import { ToastProvider } from '@/contexts/ToastContext';
 import { CommandPaletteProvider } from '@/contexts/CommandPaletteContext';
 import { CommandPalette } from '@/components/feature/CommandPalette';
 import { VaultLiveSync } from '@/components/feature/VaultLiveSync';
+import { MissingKeyBanner } from '@/components/feature/MissingKeyBanner';
 import { installGlobalDiag } from '@/services/diagnostics';
 import { useRef, useEffect, useCallback } from 'react';
 
@@ -66,6 +67,7 @@ function InnerLayout() {
           <VaultLiveSync />
           <WebScrollbars />
           <MultiTabBanner />
+          <MissingKeyBanner />
           <CommandPalette />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />

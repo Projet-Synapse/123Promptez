@@ -14,7 +14,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { secretStorageKind } from '@/services/secretStore';
 import { View, Text, ScrollView, Pressable, Linking, TextInput, Platform } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useBot } from '@/hooks/useBot';
@@ -176,6 +176,10 @@ export default function SettingsScreen() {
   const { showToast } = useToast();
 
   const [section, setSection] = useState<SettingsSection>('general');
+  const params = useLocalSearchParams<{ section?: string }>();
+  useEffect(() => {
+    if (params.section === 'aiConfig') setSection('aiConfig');
+  }, [params.section]);
   const [showRulesScreen, setShowRulesScreen] = useState(false);
   const [showModels, setShowModels] = useState(false);
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
