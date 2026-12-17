@@ -586,3 +586,13 @@ Coût : aucun appel IA. Instantanés : inchangés (0/14, 0/35) — aucun texte e
 - Aucun texte envoyé à l'IA.
 
 **Snapshots** : 0/14 et 0/35.
+
+
+## Lot MJ-10 — Cohérence après la réponse
+
+- `services/replyCoherence.ts` : `checkReplyCoherence(simAvant, réponse, balisesIA)` relève les personnages qui **parlent** (bulles `<<<char:…>>>`, alias compris) alors que leur fiche indique « mort », ou qu'ils ont quitté la scène (`/sort`) sans y revenir (`/entre`). Une simple mention dans la narration ne compte pas.
+- Contrôle sur l'état d'**avant** la réponse : un personnage qui meurt pendant la réponse peut parler avant. Une balise `/vivant … résurrection` ou `/entre` de la même réponse lève l'alerte pour ce nom.
+- `liveScene.left` (nouveau, facultatif) : rempli par `/sort`, vidé par `/entre` ; annulable comme le reste de la scène.
+- Indicateur « Incohérence possible : … » avec un bouton **Régénérer** (référence `⟦↻id⟧`, jamais affichée ni envoyée à l'IA). Le bouton n'apparaît que si la réponse visée est encore la dernière (sinon la régénération effacerait la suite). **La bulle reste affichée telle quelle**, rien n'est masqué ni corrigé automatiquement, et aucune relance automatique n'est faite.
+
+**Snapshots** : 0/14 et 0/35.

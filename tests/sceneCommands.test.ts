@@ -42,7 +42,7 @@ describe('exécution', () => {
     s = recordChange(s, ok(run(s, '/lieu Le hall')).change);
     s = recordChange(s, ok(run(s, '/entre Murphy, Ashley')).change);
     s = recordChange(s, ok(run(s, '/sort ashley')).change);
-    expect(s.liveScene).toEqual({ place: 'Le hall', present: ['Murphy'] });
+    expect(s.liveScene).toEqual({ place: 'Le hall', present: ['Murphy'], left: ['ashley'] });
   });
   it('/temps : horloge, besoins, changement de jour signalé', () => {
     const r = ok(run(base(), '/temps +12h'));

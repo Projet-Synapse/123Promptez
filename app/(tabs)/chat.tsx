@@ -61,11 +61,12 @@ import { collectSpeakerCandidates } from '@/services/unknownSpeakerMemory';
 import { recordChange, undoChange, confirmChange, stateOfChange, undoChangesForMessages, reconcileChanges, type SceneChange } from '@/services/sceneChanges';
 import { applyDeathDetection } from '@/services/sceneAutomation';
 import { executeSceneCommand, splitCommandMessage, type ParsedSceneCommand } from '@/services/sceneCommands';
+import { checkReplyCoherence, coherenceLine } from '@/services/replyCoherence';
 import { extractCommandTags, stripCommandTagsForDisplay } from '@/services/sceneCommandTags';
 import { SceneCommandsSheet } from '@/components/feature/SceneCommandsSheet';
 import {
   isSystemIndicator, withoutSystemIndicators,
-  memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef, countStoryMessages,
+  memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef, countStoryMessages, lineWithRegenRef,
 } from '@/services/systemIndicators';
 import { isTenseScene, selectPresentCharacters } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
@@ -1236,6 +1237,16 @@ export default function ChatScreen() {
 
   const activeConversation = getActiveConversation(activeWorkspace.id);
   const chatMessages = useMemo(() => activeConversation?.messages ?? [], [activeConversation]);
+  /** Dernière réponse de l'IA (hors indicateurs et marqueurs) : seule régénérable depuis un indicateur. */
+  const lastReplyId = useMemo(() => {
+    for (let i = chatMessages.length - 1; i >= 0; i--) {
+      const m: any = chatMessages[i];
+      const c = String(m?.content ?? '');
+      if (isSystemIndicator(c) || c.startsWith(TIME_MARKER_PREFIX)) continue;
+      return m.role === 'assistant' ? String(m.id) : undefined;
+    }
+    return undefined;
+  }, [chatMessages]);
 
   // Texte de streaming throttlé
   const throttledStream = useThrottledText(streamingText);
@@ -1800,6 +1811,11 @@ export default function ChatScreen() {
         questionnaire: questionnaireData ?? undefined,
         dilemma: dilemmaData ?? undefined,
       });
+      // Cohérence (état d'AVANT la réponse) : un mort ou un sorti qui parle → indicateur
+      // avec « Régénérer » ; la bulle reste affichée telle quelle.
+      const coherence = activeConversation?.kind === 'simulation' && simDataRef.current
+        ? checkReplyCoherence(simDataRef.current, finalContent, aiCommands)
+        : [];
       // Initiative de l'IA : commandes exécutées par l'application (indicateur + Annuler).
       if (activeConversation?.kind === 'simulation' && aiCommands.length) {
         applySceneCommandsRef.current(aiCommands, 'tag', replyMsgId);
@@ -1808,6 +1824,9 @@ export default function ChatScreen() {
       if (activeConversation?.kind === 'simulation' && simDataRef.current) {
         const auto = applyDeathDetection(simDataRef.current, finalContent, { messageId: replyMsgId });
         commitSceneChangesRef.current(auto.changes);
+      }
+      if (coherence.length && replyMsgId) {
+        pushSystemIndicator(coherence.map((c) => lineWithRegenRef(coherenceLine(c), replyMsgId)));
       }
       // Mémoire Simulation : MAJ si [[wikilinks]] dans le tour (user + IA)
       maybeAutoUpdateMemoryRef.current({
@@ -3042,6 +3061,8 @@ export default function ChatScreen() {
                 onWikilinkPress={isSimulation ? handleSimWikilink : undefined}
                 indicatorChangeState={isSimulation ? (id: string) => stateOfChange(simData?.sceneLog, id) : undefined}
                 onIndicatorChangeAction={isSimulation ? handleIndicatorChangeAction : undefined}
+                indicatorRegenFor={isSimulation && !isLoading ? lastReplyId : undefined}
+                onIndicatorRegenerate={isSimulation ? (id: string) => void handleRegenerate(id) : undefined}
                 onCopy={() => handleCopyMessage(stripHistoryMarkers(msg.content))}
                 onEdit={
                   !isLoading

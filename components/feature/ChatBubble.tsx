@@ -59,6 +59,9 @@ interface ChatBubbleProps {
   indicatorChangeState?: (changeId: string) => 'applied' | 'undone' | 'suggested' | undefined;
   /** Indicateurs système : bouton Annuler / Appliquer / Rétablir d'un changement */
   onIndicatorChangeAction?: (changeId: string) => void;
+  /** Indicateurs système : bouton Régénérer, seulement pour cette réponse (la dernière) */
+  indicatorRegenFor?: string;
+  onIndicatorRegenerate?: (messageId: string) => void;
 }
 
 function colorFromName(name: string): string {
@@ -117,7 +120,7 @@ export function ChatBubble({
   onRestartFromHere, onBranchFromHere, dilemmaAnswered, onDilemmaChoice, onDelete, showActions, emphasizeRegenerate: _emphasizeRegenerate,
   questionnaireAnswered, onAnswerQuestionnaire, onWikilinkPress,
   roleplayMode, simCharacters, simThemeColors, personaLook, personaNames, presentNpcNames,
-  indicatorChangeState, onIndicatorChangeAction,
+  indicatorChangeState, onIndicatorChangeAction, indicatorRegenFor, onIndicatorRegenerate,
 }: ChatBubbleProps) {
   void _emphasizeRegenerate;
   const C = useThemeColors();
@@ -183,6 +186,18 @@ export function ChatBubble({
                   style={({ pressed }) => [{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: Radius.pill, borderWidth: 1, borderColor: themeAccent + '88' }, pressed && { opacity: 0.6 }]}
                 >
                   <Text style={{ fontSize: 10, fontWeight: '800', color: '#fff' }}>{actionLabel}</Text>
+                </Pressable>
+              ) : null}
+              {line.regenFor && line.regenFor === indicatorRegenFor && onIndicatorRegenerate ? (
+                <Pressable
+                  onPress={() => onIndicatorRegenerate(line.regenFor!)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Régénérer la réponse"
+                  style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingVertical: 1, borderRadius: Radius.pill, borderWidth: 1, borderColor: themeAccent + '88' }, pressed && { opacity: 0.6 }]}
+                >
+                  <MaterialIcons name="refresh" size={10} color="#fff" />
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#fff' }}>Régénérer</Text>
                 </Pressable>
               ) : null}
             </View>
