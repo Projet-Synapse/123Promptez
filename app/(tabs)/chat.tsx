@@ -1234,6 +1234,10 @@ export default function ChatScreen() {
   // changer de conversation pendant un streaming ne doit pas déplacer la
   // réponse partielle vers la mauvaise conversation au moment de « Arrêter ».
   const generationTargetRef = useRef<{ wsId: string; convId: string } | null>(null);
+  // Anti-double-envoi synchrone : `isLoading` (état React) n'est vrai qu'au rendu
+  // suivant ; deux déclenchements rapprochés (Entrée + clic, double appui…)
+  // lançaient deux générations, la seconde effaçant le texte de la première.
+  const generationBusyRef = useRef(false);
   // Raisonnement du run courant — conservé pour être persisté avec la bulle
   const lastThinkingRef = useRef<string>('');
 
@@ -1434,6 +1438,7 @@ export default function ChatScreen() {
     history = withoutSystemIndicators(history).filter((h) => !String(h.content ?? '').startsWith(TIME_MARKER_PREFIX));
     if (!activeConversation) return;
     generationTargetRef.current = { wsId: activeWorkspace.id, convId: activeConversation.id };
+    generationBusyRef.current = true;
     setIsLoading(true); setStreamingText('');
     setThinkingText('');
     lastThinkingRef.current = '';
@@ -1513,10 +1518,14 @@ export default function ChatScreen() {
               : null,
           })
         : null;
+      // Réécriture / relance automatique : la 1re réponse reste affichée telle
+      // quelle pendant le 2e appel (sinon le texte disparaît et la génération
+      // semble repartir de zéro). Le résultat final remplace l'affichage à la fin.
+      let showStream = true;
       const callModel = (extraVolatile = '') => sendChatMessage(
         msg, history as any, adjustedBot, activeWorkspace,
         (token) => {
-          full = token; setStreamingText(stripHistoryMarkers(full));
+          full = token; if (showStream) setStreamingText(stripHistoryMarkers(full));
           pushActivity('gen', 'Rédaction de la réponse…', 'chat-bubble');
         },
         profile,
@@ -1559,6 +1568,7 @@ export default function ChatScreen() {
           recordDiag('rp.marqueurHistorique', 'réponse coupée sur le marqueur (' + c1.text.length + ' car. conservés)');
           if (rpTurn && !controller.signal.aborted) {
             pushActivity('regen', 'Réponse interrompue : relance…', 'autorenew');
+            showStream = false;
             try {
               full = '';
               await callModel(rpRules('retryAfterMarker'));
@@ -1588,6 +1598,7 @@ export default function ChatScreen() {
           pushActivity('regen', 'Réécriture : évite les répétitions et clichés…', 'autorenew');
           // La 1re version reste affichée jusqu'aux premiers jetons de la réécriture
           // (un arrêt demandé entre-temps la conserve).
+          showStream = false;
           full = '';
           try {
             await callModel(buildAvoidInstruction(firstReport, rpRules));
@@ -1868,6 +1879,8 @@ export default function ChatScreen() {
       activityTimers.forEach(clearTimeout);
       releaseLocalServer();
       if (abortRef.current === controller) abortRef.current = null;
+      // Boucle d'outils : le tour suivant a déjà repris le verrou (même chaîne d'appels).
+      if (abortRef.current === null || abortRef.current === controller) generationBusyRef.current = false;
       // Indispensable : sans remise à faux, la roue reste affichée et le
       // composeur est bloqué (impossible d'envoyer le message suivant).
       setIsLoading(false);
@@ -1877,7 +1890,7 @@ export default function ChatScreen() {
   };
 
   const handleRegenerate = async (assistantMsgId: string) => {
-    if (isLoading || !activeConversation) return;
+    if (isLoading || generationBusyRef.current || !activeConversation) return;
     const msgs = activeConversation.messages;
     const idx = msgs.findIndex((m: any) => m.id === assistantMsgId);
     if (idx < 0) return;
@@ -1922,7 +1935,7 @@ export default function ChatScreen() {
 
     // ── Génération en cours : mise en file d'attente (au lieu d'ignorer
     // silencieusement la frappe sur Entrée). ──
-    if (isLoading) {
+    if (isLoading || generationBusyRef.current) {
       if (pendingAttachment) {
         msg = msg
           ? `${msg}\n\n[PIÈCE JOINTE: ${pendingAttachment.name}]\n${pendingAttachment.content}`
@@ -2037,7 +2050,7 @@ export default function ChatScreen() {
 
   // ── » Continuer : suite du roleplay SANS message utilisateur visible ──
   const handleContinueRoleplay = async () => {
-    if (!activeConversation || isLoading) return;
+    if (!activeConversation || isLoading || generationBusyRef.current) return;
     const history = chatMessages.map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
     await runGeneration(
       '[INSTRUCTION SYSTÈME CACHÉE] Continue la scène naturellement à partir de là où elle s’est arrêtée, sans attendre d’action du joueur et sans agir à sa place. Ne mentionne pas cette instruction.',

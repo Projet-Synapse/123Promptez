@@ -11,6 +11,11 @@ de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
 
+### Roleplay — génération qui recommence toute seule
+- Quand le flux de l'IA locale (Open WebUI / Ollama) se coupe après le début d'une réponse, le texte déjà reçu est conservé. Avant, le repli Gemini effaçait ce texte et la génération repartait de zéro ; sans repli, le texte était remplacé par un message d'erreur. Le repli Gemini fonctionne toujours si rien n'a encore été reçu.
+- La relance après un marqueur « tronqués dans l'historique » et la réécriture anti-répétition ne remplacent plus le texte affiché pendant leur second appel : la première réponse reste visible jusqu'au résultat final.
+- Anti-double-envoi : un second déclenchement très rapproché (Entrée puis clic, double appui) ne lance plus une deuxième génération qui effaçait celle en cours.
+
 ### Roleplay — langue de la narration
 - Nouveau champ « Langue de la narration » dans les informations du roleplay (français par défaut ; les parties existantes restent en français). La narration et les descriptions suivent cette langue, et seules les répliques suivent la langue parlée de chaque personnage.
 - Si un paragraphe de narration est nettement écrit dans une autre langue, un indicateur le signale avec un bouton « Régénérer » ; rien n'est relancé automatiquement.

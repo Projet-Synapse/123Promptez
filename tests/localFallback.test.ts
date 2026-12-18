@@ -90,3 +90,53 @@ describe('withCloudFallback', () => {
     await expect(withCloudFallback({ local: async () => { throw new TypeError('Failed to fetch'); }, cloud: async () => 'cloud', fallbackEnabled: true, apiKey: 'AIzaXXXXXXXXXXXX', signal: ctl.signal })).rejects.toThrow('Failed to fetch');
   });
 });
+
+describe('withCloudFallback — réponse locale déjà commencée', () => {
+  it('flux coupé après un début de réponse : le texte reçu est gardé, pas de repli Gemini (qui repartirait de zéro)', async () => {
+    let cloudCalled = false;
+    const kept: string[] = [];
+    const out = await withCloudFallback({
+      local: async () => { throw new TypeError('network error'); },
+      cloud: async () => { cloudCalled = true; return 'cloud'; },
+      fallbackEnabled: true, apiKey: 'AIzaXXXXXXXXXXXX',
+      partialText: () => 'Homelander s’avance lentement vers toi.',
+      onPartialKept: (r) => kept.push(r),
+    });
+    expect(out).toBe('Homelander s’avance lentement vers toi.');
+    expect(cloudCalled).toBe(false);
+    expect(kept.length).toBe(1);
+  });
+  it('flux coupé et repli désactivé : le texte reçu est gardé au lieu d’une erreur', async () => {
+    const out = await withCloudFallback({
+      local: async () => { throw new LocalAIError('timeout', 'IA locale : plus rien reçu'); },
+      cloud: async () => 'cloud',
+      fallbackEnabled: false,
+      partialText: () => 'Début de réponse',
+    });
+    expect(out).toBe('Début de réponse');
+  });
+  it('aucun texte reçu : comportement inchangé (repli si activé, erreur sinon)', async () => {
+    const out = await withCloudFallback({
+      local: async () => { throw new TypeError('Failed to fetch'); },
+      cloud: async () => 'cloud',
+      fallbackEnabled: true, apiKey: 'AIzaXXXXXXXXXXXX',
+      partialText: () => '',
+    });
+    expect(out).toBe('cloud');
+    await expect(withCloudFallback({
+      local: async () => { throw new TypeError('Failed to fetch'); },
+      cloud: async () => 'cloud',
+      fallbackEnabled: false,
+      partialText: () => '   ',
+    })).rejects.toThrow();
+  });
+  it('arrêt demandé par la joueuse : le texte partiel n’est pas renvoyé ici (handleStop s’en charge)', async () => {
+    const ctl = new AbortController(); ctl.abort();
+    await expect(withCloudFallback({
+      local: async () => { const e = new Error('Génération interrompue'); e.name = 'AbortError'; throw e; },
+      cloud: async () => 'cloud',
+      fallbackEnabled: true, apiKey: 'AIzaXXXXXXXXXXXX', signal: ctl.signal,
+      partialText: () => 'Début',
+    })).rejects.toThrow();
+  });
+});
