@@ -98,10 +98,24 @@ export async function withCloudFallback<T>(opts: {
   apiKey?: string | null;
   signal?: AbortSignal;
   onFallback?: (reason: string) => void;
+  /**
+   * Texte déjà reçu de l'IA locale avant l'échec (flux coupé en cours de route).
+   * S'il n'est pas vide, il est conservé : ni relance par le repli cloud (qui
+   * effacerait le texte affiché et repartirait de zéro), ni erreur qui le jetterait.
+   */
+  partialText?: () => T | undefined;
+  onPartialKept?: (reason: string) => void;
 }): Promise<T> {
   try {
     return await opts.local();
   } catch (e) {
+    if (!opts.signal?.aborted && opts.partialText) {
+      const partial = opts.partialText();
+      if (typeof partial === 'string' && partial.trim()) {
+        opts.onPartialKept?.(describeLocalError(e, classifyLocalError(e, false)));
+        return partial;
+      }
+    }
     const d = decideCloudFallback(e, { userAborted: !!opts.signal?.aborted, fallbackEnabled: opts.fallbackEnabled, apiKey: opts.apiKey });
     if (!d.fallback) throw d.error ?? e;
     opts.onFallback?.(describeLocalError(e, classifyLocalError(e, false)));

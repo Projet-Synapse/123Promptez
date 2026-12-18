@@ -269,10 +269,15 @@ export async function sendChatMessage(
   if (local?.enabled) {
     // Repli cloud sur toute erreur locale (réseau, contenu mixte, CORS, délai,
     // HTTP, réponse vide) sauf arrêt demandé — chat normal ET roleplay.
+    // Dernier texte reçu du serveur local : si le flux casse après un début de
+    // réponse, on garde ce texte au lieu de relancer (repli Gemini) ou d'échouer.
+    let localPartial = '';
     return withCloudFallback({
       local: () => localCompletion({ config: local, purpose: 'narrative', messages,
         temperature, repeatPenalty, maxTokens: roleplay?.maxTokens ?? bot.llmConfig.maxTokens,
-        stream: bot.llmConfig.streaming, android: Platform.OS === 'android', signal, onToken }),
+        stream: bot.llmConfig.streaming, android: Platform.OS === 'android', signal,
+        onToken: (t) => { localPartial = t; onToken?.(t); } }),
+      partialText: () => localPartial,
       cloud: () => {
         onToken?.('');
         return sendChatMessage(userMessage, history, {
