@@ -1,3 +1,4 @@
+import { applyGroupOrder, normalizeSortOrder } from '@/services/conversationOrder';
 import React, { createContext, useState, ReactNode, useCallback, useRef } from 'react';
 import type { ChatMessage } from '@/contexts/BotContext';
 import { isSystemIndicator, appendSystemIndicator, makeSystemIndicator } from '@/services/systemIndicators';
@@ -93,6 +94,12 @@ export interface Conversation {
   simulation?: SimulationData;
   /** Épinglée en tête de l'historique — persistée avec le workspace */
   pinned?: boolean;
+  /**
+   * Ordre personnalisé dans l'historique (glisser-déposer), dans son groupe
+   * (épinglées / autres). Absent = pas encore placée à la main : en haut du
+   * groupe s'il a un ordre personnalisé, sinon par récence. Persisté et synchronisé.
+   */
+  sortOrder?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -205,6 +212,7 @@ interface WorkspaceContextType {
   setActiveConversation: (workspaceId: string, conversationId: string) => void;
   /** Épingle (ou désépingle) une conversation — persistant et synchronisé */
   setConversationPinned: (workspaceId: string, conversationId: string, pinned: boolean) => void;
+  reorderConversations: (workspaceId: string, pinnedGroup: boolean, orderedIds: string[]) => void;
   /** Ajoute un message ; renvoie son id. */
   addMessageToConversation: (workspaceId: string, conversationId: string, msg: Omit<ChatMessage, 'id' | 'timestamp'>) => string;
   /** Ajoute des lignes d'indicateur système en bas de la conversation (regroupées avec le dernier message s'il en est un) — à jour même si plusieurs mises à jour arrivent ensemble. */
@@ -311,6 +319,7 @@ function normalizeConversation(raw: any): Conversation {
     kind,
     workspaceId: raw?.workspaceId == null ? raw?.workspaceId : String(raw.workspaceId),
     pinned: raw?.pinned ? true : undefined,
+    sortOrder: normalizeSortOrder(raw?.sortOrder),
     createdAt: raw?.createdAt instanceof Date ? raw.createdAt : new Date(raw?.createdAt ?? Date.now()),
     updatedAt: raw?.updatedAt instanceof Date ? raw.updatedAt : new Date(raw?.updatedAt ?? Date.now()),
   };
@@ -626,8 +635,22 @@ export function WorkspaceProvider({ children, onDataChange }: Props) {
     setWorkspaces(prev => prev.map(w => w.id === wid ? { ...w, conversations: w.conversations.map(c => c.id === cid ? { ...c, title, updatedAt: new Date() } : c) } : w));
   const setActiveConversation = (wid: string, cid: string) =>
     setWorkspaces(prev => prev.map(w => w.id === wid ? { ...w, activeConversationId: cid } : w));
+  // Épingler / désépingler change de groupe : la conversation arrive en tête de
+  // son nouveau groupe (sortOrder retiré), sans toucher l'ordre du reste.
   const setConversationPinned = (wid: string, cid: string, pinned: boolean) =>
-    setWorkspaces(prev => prev.map(w => w.id !== wid ? w : { ...w, conversations: w.conversations.map(c => c.id === cid ? { ...c, pinned } : c) }));
+    setWorkspaces(prev => prev.map(w => w.id !== wid ? w : { ...w, conversations: w.conversations.map(c => {
+      if (c.id !== cid) return c;
+      const { sortOrder: _drop, ...rest } = c;
+      return { ...rest, pinned };
+    }) }));
+
+  /** Glisser-déposer : ordre voulu des ids d'un groupe (épinglées ou non) d'un workspace. */
+  const reorderConversations = (wid: string, pinnedGroup: boolean, orderedIds: string[]) =>
+    setWorkspaces(prev => prev.map(w => {
+      if (w.id !== wid) return w;
+      const next = applyGroupOrder(w.conversations, pinnedGroup, orderedIds);
+      return next === w.conversations ? w : { ...w, conversations: next };
+    }));
   const addMessageToConversation = (wid: string, cid: string, msg: Omit<ChatMessage, 'id' | 'timestamp'>) => {
     // ID unique : deux messages ajoutés dans la même milliseconde (assistant
     // puis résultats d'outils) partageaient le même id → clés React dupliquées
@@ -1036,7 +1059,7 @@ export function WorkspaceProvider({ children, onDataChange }: Props) {
       addMode, updateMode, removeMode, toggleMode, getActiveModes,
       addTask, updateTask, removeTask, toggleTask, completeTask, getDueTasks,
       addAutomation, updateAutomation, removeAutomation, toggleAutomation, recordAutomationRun, getActiveAutomations,
-      addUnassignedConversation, addConversation, forkSimulationConversation, replaceConversationMessages, removeConversation, renameConversation, setActiveConversation, setConversationPinned,
+      addUnassignedConversation, addConversation, forkSimulationConversation, replaceConversationMessages, removeConversation, renameConversation, setActiveConversation, setConversationPinned, reorderConversations,
       addMessageToConversation, clearConversation, truncateMessagesAfter, keepMessagesThrough, updateMessageContent, deleteMessage, updateSimulation, updateSimulationWith, pushSystemIndicatorLines, getActiveConversation,
       addFolder, addVaultFolder, updateFolder, removeFolder,
       syncFolderFromDisk, moveFolderIntoFolder, promoteSubFolder,

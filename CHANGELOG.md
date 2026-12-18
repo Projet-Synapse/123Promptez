@@ -11,6 +11,12 @@ de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
 
+### Historique — réorganiser les conversations par glisser-déposer
+- Dans l'historique, chaque conversation a une petite poignée ⋮⋮. Sur PC (web / Electron), on la glisse à la souris ; sur Android, on la fait glisser au doigt. Un trait indique où la conversation sera déposée, et la ligne déplacée est estompée.
+- L'ordre choisi est enregistré et synchronisé. Sans ordre personnalisé, l'historique reste comme avant (épinglées d'abord, puis les plus récentes).
+- Une nouvelle conversation arrive en haut de son groupe sans changer l'ordre du reste. On réorganise séparément les conversations épinglées et les autres ; une conversation qu'on épingle ou désépingle arrive en haut de son nouveau groupe.
+- Pendant une recherche ou une sélection multiple, le déplacement est désactivé. Sur Android, le défilement de la liste reste normal et n'est suspendu que pendant un déplacement.
+
 ### Mémoire — photos de profil des personnages
 - La photo choisie pour un personnage est désormais recadrée en carré, réduite (256 px, JPEG léger) et enregistrée sous forme de data URL persistante. Avant, sur PC / web (appli Windows), la photo était gardée en pleine taille (plusieurs Mo), ce qui alourdissait fortement la sauvegarde et la synchronisation ; et quand le sélecteur ne fournissait pas de base64, une adresse temporaire (blob:, fichier du cache) pouvait être enregistrée, puis perdue au redémarrage ou sur un autre appareil. Même traitement pour la photo du persona et l'icône du monde.
 - Une photo importée pendant une mise à jour automatique de la mémoire n'est plus écrasée quand cette mise à jour se termine. Les modifications de la mémoire (photo comprise) s'appliquent toujours à l'état le plus récent.

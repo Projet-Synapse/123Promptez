@@ -73,6 +73,8 @@ import { isTenseScene, selectPresentCharacters, narrationLanguageName } from '@/
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
 import { parseEnding } from '@/types/simulationEnding';
+import { sortConversationsForHistory, moveItem, dropIndexForPointer } from '@/services/conversationOrder';
+import { DragHandle, DropTarget, conversationDragIsWeb, type DragItem, type RowLayout } from '@/components/feature/ConversationDrag';
 import { generateContinuationSummary ,
   generateOrRefreshMemory,
   applyManualMemoryEdit,
@@ -786,6 +788,7 @@ function SideDrawer({
   removeConversation,
   renameConversation,
   toggleConversationPinned,
+  reorderConversations,
   onNavigate,
 }: {
   open: boolean;
@@ -799,6 +802,7 @@ function SideDrawer({
   removeConversation: (wsId: string, convId: string) => void;
   renameConversation: (wsId: string, convId: string, name: string) => void;
   toggleConversationPinned: (wsId: string, convId: string, pinned: boolean) => void;
+  reorderConversations: (wsId: string, pinnedGroup: boolean, orderedIds: string[]) => void;
   onNavigate: (wsId: string, convId?: string) => void;
 }) {
   const C = useThemeColors();
@@ -822,6 +826,48 @@ function SideDrawer({
   // Renaming
   const [renamingConvKey, setRenamingConvKey] = useState<{ wsId: string; convId: string } | null>(null);
   const [renameVal, setRenameVal] = useState('');
+
+  // ── Glisser-déposer des conversations ──
+  const [dragItem, setDragItem] = useState<DragItem | null>(null);
+  const dragItemRef = useRef<DragItem | null>(null);
+  /** Position d'insertion visée : index de ligne du groupe + avant/après */
+  const [dropHint, setDropHint] = useState<{ index: number; after: boolean } | null>(null);
+  const dropHintRef = useRef<{ index: number; after: boolean } | null>(null);
+  const groupRowsRef = useRef<Record<string, RowLayout[]>>({});
+  const groupNodeRef = useRef<Record<string, any>>({});
+  const groupPageYRef = useRef<Record<string, number>>({});
+  const [listScrollLocked, setListScrollLocked] = useState(false);
+  const groupKey = (wsId: string, pinned: boolean) => wsId + (pinned ? '::pin' : '::rest');
+  const setHint = (h: { index: number; after: boolean } | null) => {
+    const cur = dropHintRef.current;
+    if ((cur?.index ?? -1) === (h?.index ?? -1) && (cur?.after ?? false) === (h?.after ?? false)) return;
+    dropHintRef.current = h;
+    setDropHint(h);
+  };
+  const beginDrag = (item: DragItem) => {
+    dragItemRef.current = item;
+    setDragItem(item);
+    setHint(null);
+  };
+  const finishDrag = (commit: boolean) => {
+    const item = dragItemRef.current;
+    const hint = dropHintRef.current;
+    dragItemRef.current = null;
+    dropHintRef.current = null;
+    setDragItem(null);
+    setDropHint(null);
+    setListScrollLocked(false);
+    if (!commit || !item || !hint) return;
+    const rows = displayedGroupsRef.current[groupKey(item.wsId, item.pinned)] ?? [];
+    const ids = rows.map((c: any) => c.id);
+    const from = ids.indexOf(item.convId);
+    if (from < 0) return;
+    let insertAt = hint.index + (hint.after ? 1 : 0);
+    if (from < insertAt) insertAt -= 1;
+    const next = moveItem(ids, from, insertAt);
+    if (next !== ids) reorderConversations(item.wsId, item.pinned, next);
+  };
+  const displayedGroupsRef = useRef<Record<string, any[]>>({});
 
   // Filtre de l'historique (titre + contenu des messages)
   const [drawerQuery, setDrawerQuery] = useState('');
@@ -968,7 +1014,7 @@ function SideDrawer({
             </View>
           ) : null}
 
-          <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}>
+          <ScrollView scrollEnabled={!listScrollLocked} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}>
             {/* Recherche dans l'historique : filtre les conversations par
                 titre ou contenu des messages, tous workspaces confondus */}
             <View style={{ paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, paddingBottom: Spacing.xs }}>
@@ -994,12 +1040,8 @@ function SideDrawer({
               const isCurrentWs = ws.id === activeWorkspace.id;
               // Conversations récentes d'abord ; les épinglées passent en tête
               // (par ordre de récence à l'intérieur de chaque groupe).
-              const byRecency = [...ws.conversations]
-                .sort((a: any, b: any) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-              const sortedConvs = [
-                ...byRecency.filter((c: any) => c.pinned),
-                ...byRecency.filter((c: any) => !c.pinned),
-              ].filter((conv: any) =>
+              const orderedConvs = sortConversationsForHistory<any>(ws.conversations);
+              const sortedConvs = orderedConvs.filter((conv: any) =>
                 !q ||
                 conv.title.toLowerCase().includes(q) ||
                 conv.messages.some((m: any) => m.content.toLowerCase().includes(q))
@@ -1041,7 +1083,10 @@ function SideDrawer({
 
                   {/* Conversations */}
                   {isExpanded ? (
-                    <View style={{ backgroundColor: C.bgCardAlt }}>
+                    <View
+                      ref={(n) => { groupNodeRef.current[groupKey(ws.id, true)] = n; groupNodeRef.current[groupKey(ws.id, false)] = n; }}
+                      style={{ backgroundColor: C.bgCardAlt }}
+                    >
                       {sortedConvs.length === 0 ? (
                         <View style={{ paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm }}>
                           <Text style={{ fontSize: FontSize.xs, color: C.textMuted, fontStyle: 'italic' }}>Aucune conversation</Text>
@@ -1050,12 +1095,32 @@ function SideDrawer({
                       {sortedConvs.map((conv: any) => {
                         const isActiveConv = conv.id === ws.activeConversationId && isCurrentWs;
                         const isPinned = !!conv.pinned;
+                        // Réordonnancement : désactivé pendant une recherche ou une sélection multiple.
+                        const canDrag = !searchMode && !selectMode && sortedConvs.length > 1;
+                        const gk = groupKey(ws.id, isPinned);
+                        const groupConvs = sortedConvs.filter((c: any) => !!c.pinned === isPinned);
+                        displayedGroupsRef.current[gk] = groupConvs;
+                        const groupIndex = groupConvs.findIndex((c: any) => c.id === conv.id);
+                        const dragHere = !!dragItem && dragItem.wsId === ws.id && dragItem.pinned === isPinned;
+                        const isDragged = !!dragItem && dragItem.convId === conv.id && dragItem.wsId === ws.id;
+                        const hintHere = dragHere && dropHint && dropHint.index === groupIndex ? dropHint : null;
+                        const thisItem: DragItem = { wsId: ws.id, convId: conv.id, pinned: isPinned, index: groupIndex };
                         const isRenaming = renamingConvKey?.wsId === ws.id && renamingConvKey?.convId === conv.id;
                         const lastMsg = conv.messages[conv.messages.length - 1];
                         return (
-                          <Pressable
+                          <DropTarget
                             key={conv.id}
+                            enabled={canDrag && dragHere}
+                            onOver={(after) => setHint({ index: groupIndex, after })}
+                            onDrop={() => finishDrag(true)}
+                            onLayout={(e) => {
+                              const rows = groupRowsRef.current[gk] ?? (groupRowsRef.current[gk] = []);
+                              rows[groupIndex] = { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height };
+                            }}
+                          >
+                          <Pressable
                             onPress={() => {
+                              if (dragItemRef.current) return;
                               if (isRenaming) return;
                               if (selectMode) { toggleSelectConv(ws.id, conv.id); return; }
                               onNavigate(ws.id, conv.id); onClose();
@@ -1071,8 +1136,42 @@ function SideDrawer({
                               paddingLeft: Spacing.lg,
                               backgroundColor: selectedConvKeys.has(convKey(ws.id, conv.id)) ? C.primary + '18' : (isActiveConv ? ws.color + '18' : 'transparent'),
                               borderLeftWidth: 2, borderLeftColor: isPinned ? ws.color + '88' : 'transparent',
-                            }, pressed && !isRenaming && { opacity: 0.75 }]}
+                              ...(isDragged ? { opacity: 0.45, backgroundColor: ws.color + '22' } : {}),
+                              ...(hintHere && !hintHere.after ? { borderTopWidth: 2, borderTopColor: ws.color } : {}),
+                              ...(hintHere && hintHere.after ? { borderBottomWidth: 2, borderBottomColor: ws.color } : {}),
+                            }, pressed && !isRenaming && { opacity: 0.75 },
+                            // @ts-ignore style web
+                            canDrag && conversationDragIsWeb ? { cursor: 'grab' } : null,
+                            ] as any}
                           >
+                            {canDrag && !isRenaming ? (
+                              <DragHandle
+                                item={thisItem}
+                                color={C.textMuted}
+                                active={isDragged}
+                                onTouchStart={(item, pageY) => {
+                                  beginDrag(item);
+                                  setListScrollLocked(true);
+                                  const node = groupNodeRef.current[gk];
+                                  node?.measureInWindow?.((_x: number, y: number) => { groupPageYRef.current[gk] = y; });
+                                  void pageY;
+                                }}
+                                onTouchMove={(pageY) => {
+                                  const item = dragItemRef.current;
+                                  if (!item) return;
+                                  const k = groupKey(item.wsId, item.pinned);
+                                  const rows = (groupRowsRef.current[k] ?? []).filter(Boolean);
+                                  if (!rows.length) return;
+                                  const localY = pageY - (groupPageYRef.current[k] ?? 0);
+                                  const idx = dropIndexForPointer(rows, localY);
+                                  const r = rows[idx];
+                                  setHint({ index: idx, after: !!r && localY > r.y + r.height / 2 });
+                                }}
+                                onTouchEnd={(commit) => finishDrag(commit)}
+                                onWebDragStart={(item) => beginDrag(item)}
+                                onWebDragEnd={() => finishDrag(false)}
+                              />
+                            ) : null}
                             {selectMode ? (
                               <MaterialIcons
                                 name={selectedConvKeys.has(convKey(ws.id, conv.id)) ? 'check-box' : 'check-box-outline-blank'}
@@ -1128,6 +1227,7 @@ function SideDrawer({
                               </Pressable>
                             )}
                           </Pressable>
+                          </DropTarget>
                         );
                       })}
                     </View>
@@ -1155,7 +1255,7 @@ export default function ChatScreen() {
   const { bot, toggleAgentTool, updateConnectedApp } = useBot();
   const {
     workspaces, activeWorkspace, toggleMode, addConversation, removeConversation,
-    renameConversation, setActiveConversation, setActiveWorkspace, setConversationPinned,
+    renameConversation, setActiveConversation, setActiveWorkspace, setConversationPinned, reorderConversations,
     addMessageToConversation, clearConversation, truncateMessagesAfter, keepMessagesThrough,
     updateMessageContent, deleteMessage, updateSimulation, updateSimulationWith, pushSystemIndicatorLines, getActiveConversation,
     forkSimulationConversation, replaceConversationMessages,
@@ -3679,6 +3779,7 @@ export default function ChatScreen() {
         removeConversation={removeConversation}
         renameConversation={renameConversation}
         toggleConversationPinned={setConversationPinned}
+        reorderConversations={reorderConversations}
         onNavigate={handleNavigate}
       />
 
