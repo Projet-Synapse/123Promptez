@@ -2,6 +2,7 @@
 // Retirées de l'affichage (pendant le flux et à l'enregistrement) ; seules les
 // commandes connues, aux arguments valides, d'un module actif sont exécutées par
 // l'application (source « tag ») — le reste est ignoré sans casser l'affichage.
+import { isSwitchInner } from '@/services/roleplaySwitches';
 import { SCENE_COMMANDS, parseSceneCommandLine, type ParsedSceneCommand, type SceneModule } from '@/services/sceneCommands';
 
 /** Le temps qui passe a déjà son marqueur [TEMPS: …] (garde-fou scène tendue) : pas de double. */
@@ -32,7 +33,10 @@ export function extractCommandTags(text: string): { text: string; commands: Pars
   const commands: ParsedSceneCommand[] = [];
   let ignored = 0;
   let had = false;
-  const cleaned = String(text ?? '').replace(TAG_RE, (_m, inner: string) => {
+  const cleaned = String(text ?? '').replace(TAG_RE, (m, inner: string) => {
+    // Interrupteurs de format [/narration] / [/personnage Nom] : conservés dans le
+    // texte enregistré (l'affichage des bulles s'en sert), jamais des commandes.
+    if (isSwitchInner(inner)) return m;
     had = true;
     const cmd = parseSceneCommandLine('/' + inner.trim());
     if (cmd && !AI_EXCLUDED_COMMANDS.has(cmd.name)) commands.push(cmd);

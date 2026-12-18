@@ -1,3 +1,4 @@
+import { normalizeSwitches } from '@/services/roleplaySwitches';
 // deathDetection — repère dans le récit la mort d'un personnage connu (lot MJ-2).
 //
 // Principe : détecter peu, mais sûr. Une phrase ne compte que si :
@@ -41,7 +42,7 @@ const STOP = new Set(['dans', 'avec', 'pour', 'sous', 'vers', 'chez', 'sans', 'l
 
 /** Retire répliques et marqueurs : seule la narration est analysée. */
 export function narrationOnly(text: string): string {
-  return String(text ?? '')
+  return normalizeSwitches(String(text ?? ''))
     .replace(/<<<[^>]*>>>/g, '\n')
     .replace(/«[^»]*»/g, ' ')
     .replace(/“[^”]*”/g, ' ')

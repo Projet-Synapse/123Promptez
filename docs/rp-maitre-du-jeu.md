@@ -667,3 +667,12 @@ Demande de Marianne : « Tu peux enlever les prompts sur la langue parlée, du c
 - Correctif : mergeSameSpeaker regroupe tous les segments consécutifs du même personnage nommé (ou du persona), joints par \n\n. Pas de fusion à travers une narration ou un autre locuteur, ni entre bulles sans nom. Didascalie différente d'un segment suivant : gardée en italique *(…)* au début de son paragraphe.
 - Rendu : MarkdownView sépare les paragraphes sur \n\n, aucune limite de taille (pas de maxHeight ni numberOfLines sur les bulles).
 - Test adapté : roleplayBubbles.test.ts, « les quatre lignes dans un même message » attendait deux bulles « Assaillant principal » de suite.
+
+
+## Interrupteurs [/narration] et [/personnage Nom]
+
+- services/roleplaySwitches.ts : normalizeSwitches réécrit [/narration] → <<<narr>>> et [/personnage Nom] / [/personnage: Nom] → <<<char:Nom>>> avant lecture. Appliqué dans layoutRoleplayBubbles, detectUnknownSpeakers, parseSimulationRoleplayContent, deathDetection (narrationOnly) et roleplayRepetition (stripMarkup). La cohérence (#225) et la langue de narration (#229) passent par layoutRoleplayBubbles.
+- Commandes de scène : extractCommandTags conserve les interrupteurs dans le texte enregistré et ne les compte pas comme ignorés ; stripCommandTagsForDisplay les masque pendant le flux, ainsi qu'une balise partielle en fin de flux. sentenceCut retire un interrupteur resté seul ou incomplet en fin de texte coupé.
+- Règles : outputFormat, formatReminder, dialogueFormat et technicalFallback enseignent les interrupteurs ; l'ordre « narration puis personnage » est supprimé. requirements acceptent les deux syntaxes.
+- Instantanés : roleplayPrompt 9/14, promptBlocks 8/35 ; seules les lignes de format changent (anciens marqueurs → interrupteurs, ajout de la phrase sur les interrupteurs indépendants).
+- Tests adaptés : formatReminder.test.ts et roleplayRules.test.ts cherchaient <<<char:…>>> / <<<narr>>> dans les textes par défaut.

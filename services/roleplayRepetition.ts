@@ -1,3 +1,4 @@
+import { normalizeSwitches } from '@/services/roleplaySwitches';
 // roleplayRepetition — lot 2 du mode « maître du jeu » (docs/rp-maitre-du-jeu.md).
 //
 // Détecte, côté appli, les tics du modèle :
@@ -109,7 +110,7 @@ export function words(text: string): string[] {
 
 /** Retire ce qui n'est pas du texte de la scène (marqueurs de format, de temps, de fin, de choix). */
 export function stripMarkup(text: string): string {
-  return String(text ?? '')
+  return normalizeSwitches(String(text ?? ''))
     .replace(/<<<[^>]*>>>/g, '\n')
     .replace(/\[(?:TEMPS|FIN|CHOIX)\s*:[^\]]*\]/gi, ' ')
     .replace(/⟦[^⟧]*⟧/g, ' ')
