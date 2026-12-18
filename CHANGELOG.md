@@ -21,6 +21,8 @@ de la release GitHub (texte auto-généré).
 
 - Correction : la clé de l'IA locale (Open WebUI / xAI) ne disparaît plus après une mise à jour sur Windows et Android. Sur Windows, le coffre Electron refusait cette clé et ne l'enregistrait jamais ; sur Android, une modification faite avant que la clé soit rechargée en mémoire pouvait l'effacer du coffre, et le profil synchronisé ne la contient plus (volontairement). Un effacement volontaire reste possible. Si la clé manque quand même au démarrage, un message propose de la saisir dans Paramètres ▸ Config IA.
 
+- Correction : dans la mémoire (personnages, persona, liens, lieux, factions) et les modules (inventaire, album, compétences, étapes de vie, messages), on peut de nouveau ajouter des espaces et sauter des lignes en cours de frappe, sur Android comme sur PC. Les champs affichaient la valeur enregistrée, nettoyée à chaque frappe (espaces et sauts de ligne en fin de texte retirés, alias re-découpés). Ils gardent maintenant le texte tel qu'il est tapé pendant la saisie ; le nettoyage se fait quand on quitte le champ.
+
 ## 2.0.0
 ### En bref — version 2.0.0 : le roleplay devient un vrai maître du jeu
 - L’application tient l’état de la scène : lieu, personnages présents, morts, objets, téléphone, compétences, besoins, objectifs

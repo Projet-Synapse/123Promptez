@@ -652,3 +652,10 @@ Demande de Marianne : « Tu peux enlever les prompts sur la langue parlée, du c
 - Android : SecureStore accepte xaiKey. Cause commune côté JS : persistSecrets effaçait un secret du coffre dès qu'une modification (notify) survenait alors que la config en mémoire ne le contenait pas encore (clé pas encore relue, IA locale absente de la config par défaut avant hydratation cloud, profil cloud sans secret). Désormais un secret vide n'est effacé que si l'état précédent le contenait (secretWriteAction).
 - Migration : une clé encore présente à l'ancien emplacement est relue au démarrage ; une clé IA locale encore dans le cloud est migrée dans le coffre (comme apiKey). Une clé déjà effacée du coffre doit être ressaisie une fois.
 - Message de démarrage MissingKeyBanner si la clé nécessaire manque (lien vers Config IA).
+
+
+## Saisie des espaces et sauts de ligne dans la mémoire
+
+- Cause : applyManualMemoryEdit (services/simulationMemory.ts) applique trim via pick()/optStr à chaque frappe (physique, personnalité, informations complémentaires, alias via normalizeAliases, etc.), et updateSimulation → normalizeSimulationData → emptyMemoryItem / normalizeFeatureContent (optStr) refait ce trim. Le TextInput contrôlé réaffichait donc la valeur nettoyée : l'espace avant le mot suivant et le saut de ligne en fin de texte disparaissaient.
+- Correctif : components/feature/DraftTextInput.tsx, brouillon local pendant la saisie ; retour à la valeur stockée (nettoyée) au blur ou quand le champ n'est pas actif. Utilisé par Field de SimulationMemoryScreen et SimulationFeatureScreen. blurOnSubmit=false sur les champs multilignes.
+- Répliques modèles : déjà un brouillon local, non touchées.

@@ -36,6 +36,7 @@ import {
   type SimulationMemory,
   type SimulationMemoryItem,
 } from '@/types/simulationMemory';
+import { DraftTextInput } from '@/components/feature/DraftTextInput';
 
 const ACCENT = '#9B59B6';
 
@@ -146,11 +147,12 @@ function Field({
       <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>
         {label.toUpperCase()}
       </Text>
-      <TextInput
+      <DraftTextInput
         value={value}
         onChangeText={numeric ? (v) => onChange(v.replace(/\D+/g, '')) : onChange}
         keyboardType={numeric ? 'number-pad' : undefined}
         multiline={!!multiline}
+        blurOnSubmit={multiline ? false : undefined}
         placeholder={placeholder ?? '…'}
         placeholderTextColor={C.textMuted}
         style={{
@@ -209,6 +211,7 @@ function SampleLinesEditor({ label, value, onChange, C }: {
               placeholder={MEMORY_FIELD_HELP.sampleLine}
               placeholderTextColor={C.textMuted}
               multiline
+              blurOnSubmit={false}
               style={{ fontSize: FontSize.sm, color: C.textPrimary, padding: 0 }}
             />
           </View>
