@@ -31,6 +31,7 @@ import {
   emptyFeatureMessageItem,
   addContactByNumber,
 } from '@/types/simulationFeatureContent';
+import { DraftTextInput } from '@/components/feature/DraftTextInput';
 
 const ACCENT = '#9B59B6';
 
@@ -57,10 +58,11 @@ function Field({
       <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>
         {label.toUpperCase()}
       </Text>
-      <TextInput
+      <DraftTextInput
         value={value}
         onChangeText={onChange}
         multiline={!!multiline}
+        blurOnSubmit={multiline ? false : undefined}
         placeholder={placeholder ?? '…'}
         placeholderTextColor={C.textMuted}
         keyboardType={keyboardType}
