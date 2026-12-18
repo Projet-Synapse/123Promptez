@@ -659,3 +659,11 @@ Demande de Marianne : « Tu peux enlever les prompts sur la langue parlée, du c
 - Cause : applyManualMemoryEdit (services/simulationMemory.ts) applique trim via pick()/optStr à chaque frappe (physique, personnalité, informations complémentaires, alias via normalizeAliases, etc.), et updateSimulation → normalizeSimulationData → emptyMemoryItem / normalizeFeatureContent (optStr) refait ce trim. Le TextInput contrôlé réaffichait donc la valeur nettoyée : l'espace avant le mot suivant et le saut de ligne en fin de texte disparaissaient.
 - Correctif : components/feature/DraftTextInput.tsx, brouillon local pendant la saisie ; retour à la valeur stockée (nettoyée) au blur ou quand le champ n'est pas actif. Utilisé par Field de SimulationMemoryScreen et SimulationFeatureScreen. blurOnSubmit=false sur les champs multilignes.
 - Répliques modèles : déjà un brouillon local, non touchées.
+
+
+## Bulles consécutives d'un même personnage
+
+- Cause : mergeNarr (services/roleplayBubbles.ts) ne fusionnait deux segments consécutifs du même locuteur que si aucun des deux n'était une réplique entre guillemets. Une alternance action / réplique donnait donc une bulle par paragraphe.
+- Correctif : mergeSameSpeaker regroupe tous les segments consécutifs du même personnage nommé (ou du persona), joints par \n\n. Pas de fusion à travers une narration ou un autre locuteur, ni entre bulles sans nom. Didascalie différente d'un segment suivant : gardée en italique *(…)* au début de son paragraphe.
+- Rendu : MarkdownView sépare les paragraphes sur \n\n, aucune limite de taille (pas de maxHeight ni numberOfLines sur les bulles).
+- Test adapté : roleplayBubbles.test.ts, « les quatre lignes dans un même message » attendait deux bulles « Assaillant principal » de suite.
