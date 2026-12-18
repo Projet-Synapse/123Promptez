@@ -32,7 +32,9 @@ describe('lignes de la capture de Marianne', () => {
       "Seconde assaillante (tenant le bras de l'assaillant principal): “That was you !”",
     ].join('\n');
     const s = layoutRoleplayBubbles(t, ctx);
-    expect(chars(s).map((c) => c.name)).toEqual(['Assaillant principal', 'Assaillant principal', 'Homelander', 'Seconde assaillante']);
+    // Adapté : les deux répliques de suite de l'Assaillant principal sont désormais regroupées dans une seule bulle.
+    expect(chars(s).map((c) => c.name)).toEqual(['Assaillant principal', 'Homelander', 'Seconde assaillante']);
+    expect(chars(s)[0].content).toBe('“This thing will fucking explode if I pull the trigger. So, get - the fuck back !”\n\n“No, you idiot, it will expl-… !”');
     expect(s[0]).toEqual({ kind: 'narr', content: 'La scène se fige.' });
   });
   it('mêmes lignes dans un message de la joueuse', () => {

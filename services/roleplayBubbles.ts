@@ -287,21 +287,29 @@ export function layoutRoleplayBubbles(raw: string, ctx: BubbleContext): BubbleSe
     buf.push(line);
   }
   flush();
-  return mergeNarr(out);
+  return mergeSameSpeaker(out);
 }
 
-const isQuotedReply = (t: string) => /^[«“"]/.test(t.trim());
-
-function mergeNarr(segs: BubbleSegment[]): BubbleSegment[] {
+/**
+ * Segments consécutifs du même personnage (actions, paragraphes, répliques)
+ * regroupés dans UNE bulle, séparés par un saut de paragraphe.
+ * - jamais à travers une narration ni un autre locuteur ;
+ * - bulles de personnage SANS nom : jamais fusionnées (peut-être deux personnes) ;
+ * - didascalie : celle du premier segment reste en tête de bulle ; une
+ *   didascalie différente d'un segment suivant est gardée en italique au début
+ *   de son paragraphe.
+ */
+function mergeSameSpeaker(segs: BubbleSegment[]): BubbleSegment[] {
   const out: BubbleSegment[] = [];
   for (const s of segs) {
     const prev = out[out.length - 1];
-    if (prev && prev.kind === 'narr' && s.kind === 'narr') prev.content += '\n\n' + s.content;
-    else if (prev && prev.kind === s.kind && s.kind !== 'narr' && (prev.name ?? '') === (s.name ?? '') && !isQuotedReply(prev.content) && !isQuotedReply(s.content)) {
-      prev.content += '\n' + s.content;
-      if (!prev.stage && s.stage) prev.stage = s.stage;
-    }
-    else out.push({ ...s });
+    if (prev && prev.kind === 'narr' && s.kind === 'narr') { prev.content += '\n\n' + s.content; continue; }
+    const same = !!prev && prev.kind === s.kind && s.kind !== 'narr'
+      && (s.kind === 'persona' || (!!s.name && norm(prev.name ?? '') === norm(s.name)));
+    if (!same) { out.push({ ...s }); continue; }
+    let content = s.content;
+    if (s.stage && norm(s.stage) !== norm(prev.stage ?? '')) content = `*(${s.stage})* ${content}`;
+    prev.content += '\n\n' + content;
   }
   return out;
 }

@@ -23,6 +23,8 @@ de la release GitHub (texte auto-généré).
 
 - Correction : dans la mémoire (personnages, persona, liens, lieux, factions) et les modules (inventaire, album, compétences, étapes de vie, messages), on peut de nouveau ajouter des espaces et sauter des lignes en cours de frappe, sur Android comme sur PC. Les champs affichaient la valeur enregistrée, nettoyée à chaque frappe (espaces et sauts de ligne en fin de texte retirés, alias re-découpés). Ils gardent maintenant le texte tel qu'il est tapé pendant la saisie ; le nettoyage se fait quand on quitte le champ.
 
+- Correction : dans le roleplay, les actions, paragraphes et répliques qui se suivent pour un même personnage sont regroupés dans une seule bulle, séparés par des sauts de paragraphe, au lieu de créer une bulle par paragraphe ou par réplique. Une narration ou un autre locuteur entre deux passages garde les bulles séparées. Les bulles sans nom ne sont pas regroupées. Une didascalie différente d'un passage suivant reste affichée en italique au début de son paragraphe.
+
 ## 2.0.0
 ### En bref — version 2.0.0 : le roleplay devient un vrai maître du jeu
 - L’application tient l’état de la scène : lieu, personnages présents, morts, objets, téléphone, compétences, besoins, objectifs
