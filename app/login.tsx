@@ -10,6 +10,8 @@ import { useRouter } from 'expo-router';
 import { useAuth, useAlert } from '@/template';
 import { Spacing, Radius, FontSize } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { AuthBootScreen } from '@/components/feature/AuthBootScreen';
+import { authBootView } from '@/services/authBoot';
 
 type Step = 'form' | 'otp';
 type AuthMode = 'login' | 'register';
@@ -17,7 +19,7 @@ type AuthMode = 'login' | 'register';
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user, sendOTP, verifyOTPAndLogin, signInWithPassword, signUpWithPassword, requestPasswordReset, signInWithGoogle, operationLoading } = useAuth();
+  const { user, loading: authLoading, initialized: authInitialized, sendOTP, verifyOTPAndLogin, signInWithPassword, signUpWithPassword, requestPasswordReset, signInWithGoogle, operationLoading } = useAuth();
   const { showAlert } = useAlert();
   const C = useThemeColors();
 
@@ -99,6 +101,13 @@ export default function LoginScreen() {
     const { error } = await signInWithGoogle();
     if (error) showAlert('Erreur Google', error);
   };
+
+  // Au démarrage, /login peut être affiché avant la restauration de la session :
+  // on montre un écran d'attente, jamais le formulaire, tant que ce n'est pas tranché.
+  // Un utilisateur déjà connecté est redirigé : pas de formulaire entre-temps.
+  if (authBootView({ initialized: authInitialized, loading: authLoading, hasUser: !!user }) !== 'login') {
+    return <AuthBootScreen />;
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom']}>

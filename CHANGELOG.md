@@ -44,6 +44,8 @@ de la release GitHub (texte auto-généré).
 
 - Nouveau : deux interrupteurs de format, [/narration] et [/personnage Nom] (aussi [/personnage: Nom]), remplacent <<<narr>>> et <<<char:Nom>>> dans les règles de l'IA. Activer l'un désactive l'autre, et l'IA peut les enchaîner librement dans n'importe quel ordre. Les anciens marqueurs restent compris, ainsi que les surcharges existantes des règles. Les commandes de scène ([/lieu …], [/entre …]…) continuent de fonctionner et d'être retirées ; les interrupteurs ne s'affichent jamais en brut.
 
+- Correction : au démarrage, la page de connexion n'apparaît plus brièvement avant l'ouverture de la session. Tant que la restauration de la session n'est pas terminée, un écran de chargement sobre aux couleurs du thème s'affiche. Si aucune session n'existe une fois la vérification terminée, la page de connexion s'affiche normalement. Un délai de sécurité de 8 secondes évite de rester bloqué.
+
 ## 2.0.0
 ### En bref — version 2.0.0 : le roleplay devient un vrai maître du jeu
 - L’application tient l’état de la scène : lieu, personnages présents, morts, objets, téléphone, compétences, besoins, objectifs
