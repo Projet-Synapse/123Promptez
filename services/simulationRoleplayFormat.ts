@@ -16,6 +16,7 @@
  */
 
 import { defaultRules } from '@/services/roleplayRules';
+import { normalizeSwitches } from '@/services/roleplaySwitches';
 
 export type SimRpSegmentKind = 'narr' | 'char';
 
@@ -67,7 +68,7 @@ function splitByKnownSpeakers(text: string, knownNames: string[]): SimRpSegment[
 
 export function parseSimulationRoleplayContent(raw: string, knownNames: string[] = []): SimRpSegment[] {
   // Marqueurs en ligne (« texte <<<char:X>>> réplique ») → forcés sur leur propre ligne
-  const text = String(raw ?? '')
+  const text = normalizeSwitches(String(raw ?? ''))
     .replace(/\r\n/g, '\n')
     .replace(/[ \t]*(<<<\s*(?:narr|char)[^>]*>>>)[ \t]*/gi, '\n$1\n');
   if (!text.trim()) return [];

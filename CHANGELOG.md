@@ -30,6 +30,8 @@ de la release GitHub (texte auto-généré).
 
 - Correction : dans le roleplay, les actions, paragraphes et répliques qui se suivent pour un même personnage sont regroupés dans une seule bulle, séparés par des sauts de paragraphe, au lieu de créer une bulle par paragraphe ou par réplique. Une narration ou un autre locuteur entre deux passages garde les bulles séparées. Les bulles sans nom ne sont pas regroupées. Une didascalie différente d'un passage suivant reste affichée en italique au début de son paragraphe.
 
+- Nouveau : deux interrupteurs de format, [/narration] et [/personnage Nom] (aussi [/personnage: Nom]), remplacent <<<narr>>> et <<<char:Nom>>> dans les règles de l'IA. Activer l'un désactive l'autre, et l'IA peut les enchaîner librement dans n'importe quel ordre. Les anciens marqueurs restent compris, ainsi que les surcharges existantes des règles. Les commandes de scène ([/lieu …], [/entre …]…) continuent de fonctionner et d'être retirées ; les interrupteurs ne s'affichent jamais en brut.
+
 ## 2.0.0
 ### En bref — version 2.0.0 : le roleplay devient un vrai maître du jeu
 - L’application tient l’état de la scène : lieu, personnages présents, morts, objets, téléphone, compétences, besoins, objectifs

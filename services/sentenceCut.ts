@@ -11,7 +11,7 @@
 const SENTENCE_END = /[.!?…]["»”’)\]*_]*(?=\s|$)/g;
 const ENDS_CLEAN = /[.!?…]["»”’)\]*_]*\s*$/;
 /** En-tête de bloc roleplay resté seul en fin de texte (<<<narr>>>, <<<char:Nom>>>). */
-const DANGLING_HEADER = /(?:\n|^)[ \t]*<<<\s*(?:narr|char[^>]*)>>>[ \t]*$/i;
+const DANGLING_HEADER = /(?:\n|^)[ \t]*(?:<<<\s*(?:narr|char[^>]*)>>>|\[\s*\/\s*(?:narration|personnages?)\b[^\]\n]*\]?|\[\s*\/?)[ \t]*$/i;
 
 /** Ferme ce qu'une coupe a laissé ouvert : italique *…*, gras **…**, « … », "…". */
 export function closeOpenFormatting(text: string): string {

@@ -1,3 +1,4 @@
+import { normalizeSwitches } from '@/services/roleplaySwitches';
 // Bulles de roleplay gérées par l'INTERFACE (affichage seulement).
 //
 // Toute réplique entre guillemets devient une bulle, que le modèle ait écrit des
@@ -264,7 +265,7 @@ function layoutText(text: string, c: Ctx, marker: string | undefined, out: Bubbl
 const MARK_RE = /^<<<\s*(narr|char(?:\s*:\s*([^>]*))?)\s*>>>$/i;
 
 export function layoutRoleplayBubbles(raw: string, ctx: BubbleContext): BubbleSegment[] {
-  const text = String(raw ?? '').replace(/\r\n/g, '\n')
+  const text = normalizeSwitches(String(raw ?? '')).replace(/\r\n/g, '\n')
     .replace(/[ \t]*(<<<\s*(?:narr|char)[^>]*>>>)[ \t]*/gi, '\n$1\n');
   if (!text.trim()) return [];
   const personas = named(ctx.personaNames ?? []);
@@ -323,7 +324,7 @@ export function detectUnknownSpeakers(texts: string[], ctx: Pick<BubbleContext, 
   const out: DetectedSpeaker[] = [];
   const seen = new Set<string>();
   for (const t of texts) {
-    for (const line of String(t ?? '').replace(/<<<[^>]*>>>/g, '\n').split('\n')) {
+    for (const line of normalizeSwitches(String(t ?? '')).replace(/<<<[^>]*>>>/g, '\n').split('\n')) {
       const label = readSpeakerLabel(line);
       if (!label) continue;
       const k = norm(label.name);

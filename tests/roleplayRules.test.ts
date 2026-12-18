@@ -78,8 +78,8 @@ describe('surcharges', () => {
     const r = createRuleRenderer({ outputFormat: 'Écris joliment.', dilemmaRule: 'Pas de dilemme sauf tournant.' });
     const t = buildRoleplayTurn(emptySimulationData(), { rules: r });
     expect(t.stable).toContain('Écris joliment.\n' + getRuleDef('outputFormat').technicalFallback);
-    expect(t.stable).toContain('<<<narr>>>');
-    expect(t.stable).toContain('<<<char:');
+    expect(t.stable).toContain('[/narration]');
+    expect(t.stable).toContain('[/personnage ');
     expect(t.stable).toContain('[CHOIX:');
     expect(validateRuleOverride('outputFormat', 'Écris joliment.').warnings.length).toBe(1);
   });

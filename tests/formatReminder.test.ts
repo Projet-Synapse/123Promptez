@@ -22,7 +22,7 @@ describe('rappel du format en fin de prompt', () => {
   });
   it('la phrase de repli « écris uniquement de la narration » a disparu de outputFormat', () => {
     expect(getRuleDef('outputFormat').defaultText).not.toContain('écris uniquement de la narration');
-    expect(getRuleDef('outputFormat').defaultText).toContain('<<<char:NomExactDuPersonnage>>>');
+    expect(getRuleDef('outputFormat').defaultText).toContain('[/personnage NomExactDuPersonnage]');
     expect(buildRoleplayTurn(emptySimulationData(), {}).stable).not.toContain('sans marqueurs');
   });
   it('le registre compte un bloc de plus', () => {
