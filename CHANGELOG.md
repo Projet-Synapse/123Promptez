@@ -9,7 +9,13 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
-## À venir (non publié)
+## 2.1.0 — 2026-12-18
+
+### En bref — version 2.1.0
+- Roleplay : langue de la narration réglable, bulles consécutives d’un même personnage regroupées, nouveaux interrupteurs [/narration] et [/personnage Nom], génération qui ne recommence plus toute seule
+- Mémoire : espaces et sauts de ligne possibles pendant la saisie, photos de profil des personnages conservées
+- Clé de l’IA locale conservée après une mise à jour, plus de flash de la page de connexion au démarrage
+- Historique : conversations réorganisables par glisser-déposer
 
 ### Historique — réorganiser les conversations par glisser-déposer
 - Dans l'historique, chaque conversation a une petite poignée ⋮⋮. Sur PC (web / Electron), on la glisse à la souris ; sur Android, on la fait glisser au doigt. Un trait indique où la conversation sera déposée, et la ligne déplacée est estompée.
@@ -36,14 +42,19 @@ de la release GitHub (texte auto-généré).
 - La règle de langue, la déduction de la langue d'après l'origine et le rappel de langue prioritaire sont retirés. Il reste une seule ligne en fin de prompt, modifiable dans « Règles de l'IA » : la narration et les descriptions sont dans la « Langue de la narration », et chaque personnage parle dans sa « Langue parlée ».
 - Les champs « Langue parlée » et « Nationalité et origines » restent sur les fiches. Une ancienne modification des blocs supprimés est simplement ignorée.
 
+### Connexion — clé API conservée après une mise à jour
 - Correction : la clé de l'IA locale (Open WebUI / xAI) ne disparaît plus après une mise à jour sur Windows et Android. Sur Windows, le coffre Electron refusait cette clé et ne l'enregistrait jamais ; sur Android, une modification faite avant que la clé soit rechargée en mémoire pouvait l'effacer du coffre, et le profil synchronisé ne la contient plus (volontairement). Un effacement volontaire reste possible. Si la clé manque quand même au démarrage, un message propose de la saisir dans Paramètres ▸ Config IA.
 
+### Mémoire — espaces et sauts de ligne pendant la saisie
 - Correction : dans la mémoire (personnages, persona, liens, lieux, factions) et les modules (inventaire, album, compétences, étapes de vie, messages), on peut de nouveau ajouter des espaces et sauter des lignes en cours de frappe, sur Android comme sur PC. Les champs affichaient la valeur enregistrée, nettoyée à chaque frappe (espaces et sauts de ligne en fin de texte retirés, alias re-découpés). Ils gardent maintenant le texte tel qu'il est tapé pendant la saisie ; le nettoyage se fait quand on quitte le champ.
 
+### Roleplay — bulles consécutives d’un même personnage regroupées
 - Correction : dans le roleplay, les actions, paragraphes et répliques qui se suivent pour un même personnage sont regroupés dans une seule bulle, séparés par des sauts de paragraphe, au lieu de créer une bulle par paragraphe ou par réplique. Une narration ou un autre locuteur entre deux passages garde les bulles séparées. Les bulles sans nom ne sont pas regroupées. Une didascalie différente d'un passage suivant reste affichée en italique au début de son paragraphe.
 
+### Roleplay — interrupteurs [/narration] et [/personnage Nom]
 - Nouveau : deux interrupteurs de format, [/narration] et [/personnage Nom] (aussi [/personnage: Nom]), remplacent <<<narr>>> et <<<char:Nom>>> dans les règles de l'IA. Activer l'un désactive l'autre, et l'IA peut les enchaîner librement dans n'importe quel ordre. Les anciens marqueurs restent compris, ainsi que les surcharges existantes des règles. Les commandes de scène ([/lieu …], [/entre …]…) continuent de fonctionner et d'être retirées ; les interrupteurs ne s'affichent jamais en brut.
 
+### Démarrage — plus de flash de la page de connexion
 - Correction : au démarrage, la page de connexion n'apparaît plus brièvement avant l'ouverture de la session. Tant que la restauration de la session n'est pas terminée, un écran de chargement sobre aux couleurs du thème s'affiche. Si aucune session n'existe une fois la vérification terminée, la page de connexion s'affiche normalement. Un délai de sécurité de 8 secondes évite de rester bloqué.
 
 ## 2.0.0
