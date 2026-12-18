@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useRouter, usePathname, type Href } from 'expo-router';
 import { useAuth } from './hook';
+import { AuthBootScreen } from '@/components/feature/AuthBootScreen';
 
 const DefaultLoadingScreen = () => (
   <View style={styles.defaultContainer}>
@@ -19,7 +20,7 @@ interface AuthRouterProps {
 export function AuthRouter({
   children,
   loginRoute = '/login',
-  loadingComponent: LoadingComponent = DefaultLoadingScreen,
+  loadingComponent: LoadingComponent = AuthBootScreen,
   excludeRoutes = []
 }: AuthRouterProps) {
   const { user, loading, initialized } = useAuth();
