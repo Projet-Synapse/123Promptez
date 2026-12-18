@@ -1006,3 +1006,29 @@ export async function generateContinuationSummary(opts: {
   });
   return String(raw ?? '').trim();
 }
+
+/**
+ * Photos de profil : elles n'appartiennent qu'à la joueuse, jamais à l'IA.
+ * Une passe mémoire part de l'état d'AVANT l'appel ; si une photo a été
+ * importée, changée ou retirée pendant la passe, le résultat l'écraserait.
+ * On reprend donc, pour chaque fiche retrouvée (même id), la photo de l'état
+ * le plus récent.
+ */
+export function keepMemoryAvatars(result: SimulationMemory, latest?: SimulationMemory | null): SimulationMemory {
+  if (!latest) return result;
+  const sections = ['persona', 'characters', 'links', 'places', 'factions'] as const;
+  let changed = false;
+  const next: any = { ...result };
+  for (const sec of sections) {
+    const latestById = new Map<string, SimulationMemoryItem>(((latest as any)[sec] ?? []).map((c: SimulationMemoryItem) => [c.id, c]));
+    const list: SimulationMemoryItem[] = ((result as any)[sec] ?? []);
+    next[sec] = list.map((c) => {
+      const l = latestById.get(c.id);
+      if (!l) return c;
+      if (l.avatarUri === c.avatarUri && l.avatarColor === c.avatarColor) return c;
+      changed = true;
+      return { ...c, avatarUri: l.avatarUri, avatarColor: l.avatarColor };
+    });
+  }
+  return changed ? next : result;
+}

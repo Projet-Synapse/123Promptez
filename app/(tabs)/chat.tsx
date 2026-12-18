@@ -79,6 +79,7 @@ import { generateContinuationSummary ,
   addManualMemoryItem,
   removeMemoryItem,
   seedMemoryFromWorld,
+  keepMemoryAvatars,
 } from '@/services/simulationMemory';
 import { SimulationSavesScreen } from '@/components/feature/SimulationSavesScreen';
 import { makeSave, nearestSaveAtOrBefore, snapshotSimulation, SIMULATION_SAVES_MAX, type SimulationSave } from '@/types/simulationSaves';
@@ -2128,12 +2129,19 @@ export default function ChatScreen() {
   const roleplayLimits = getRoleplaySettings(profile);
   const inputMaxLength = isSimulation ? roleplayLimits.maxUserChars : 4000;
 
+  // Toujours sur l'état le plus récent : une modification faite pendant un appel
+  // asynchrone (sélecteur de photo, passe mémoire…) n'écrase plus ce qui a changé entre-temps.
   const persistSimMemory = (nextMemory: import('@/types/simulation').SimulationMemory) => {
+    updateSimMemory(() => nextMemory);
+  };
+  const updateSimMemory = (
+    fn: (memory: import('@/types/simulation').SimulationMemory) => import('@/types/simulation').SimulationMemory,
+  ) => {
     if (!activeConversation || !simData) return;
-    updateSimulation(activeWorkspace.id, activeConversation.id, {
-      ...simData,
-      memory: nextMemory,
-    });
+    updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => ({
+      ...sim,
+      memory: fn(sim.memory ?? emptySimulationMemory()),
+    }));
   };
 
   /** Ajoute un indicateur système en bas de la conversation (regroupé avec le précédent s'il est encore le dernier message). */
@@ -2292,7 +2300,7 @@ export default function ChatScreen() {
       updateSimulation(activeWorkspace.id, activeConversation.id, reconcileChanges({
         ...latestSim,
         world: { ...latestSim.world, clock: clockOverrideRef.current ?? latestSim.world.clock },
-        memory: result.memory,
+        memory: keepMemoryAvatars(result.memory, latestSim.memory),
         featureContent: { ...nextFc, needs: result.needsNext ?? latestSim.featureContent?.needs ?? nextFc.needs },
       }, latestSim.sceneLog, passStartedAt));
       if (!opts?.silentToast) {
@@ -2728,17 +2736,17 @@ export default function ChatScreen() {
           onClose={() => { setShowSimMemory(false); setMemoryFocusItemId(null); }}
           onRefresh={() => void runMemoryGeneration(simData.memory?.initialized ? 'refresh' : 'initial')}
           onAdd={(section, name, opts) => {
-            persistSimMemory(addManualMemoryItem(simData.memory ?? emptySimulationMemory(), section, name, opts));
+            updateSimMemory((m) => addManualMemoryItem(m, section, name, opts));
             if (isSimulation) pushSystemIndicator([manualEditIndicator(section, name, 'add')]);
           }}
           onRemove={(section, id) => {
             const nm = String(((simData.memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id)?.name ?? '');
-            persistSimMemory(removeMemoryItem(simData.memory ?? emptySimulationMemory(), section, id));
+            updateSimMemory((m) => removeMemoryItem(m, section, id));
             if (isSimulation && nm) pushSystemIndicator([manualEditIndicator(section, nm, 'remove')]);
           }}
           onEditItem={(section, id, patch) => {
-            const nm = String(((simData.memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id)?.name ?? '');
-            persistSimMemory(applyManualMemoryEdit(simData.memory ?? emptySimulationMemory(), section, id, patch));
+            const nm = String((((simDataRef.current ?? simData).memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id)?.name ?? '');
+            updateSimMemory((m) => applyManualMemoryEdit(m, section, id, patch));
             const before = ((simData.memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id);
             if (isSimulation && section === 'characters' && patch?.status !== undefined && before) {
               const statusLines = statusChangeIndicatorLines([before], [{ ...before, status: patch.status }], true);
@@ -2746,9 +2754,9 @@ export default function ChatScreen() {
             }
             if (isSimulation && nm) pushSystemIndicator([manualEditIndicator(section, String(patch?.name ?? nm), 'edit')]);
           }}
-          onMarkSeen={(section, id) => persistSimMemory(markMemoryItemSeen(simData.memory ?? emptySimulationMemory(), section, id))}
+          onMarkSeen={(section, id) => updateSimMemory((m) => markMemoryItemSeen(m, section, id))}
           onTogglePin={(section, id) => {
-            const next = toggleMemoryPin(simData.memory ?? emptySimulationMemory(), section, id);
+            const next = toggleMemoryPin((simDataRef.current ?? simData).memory ?? emptySimulationMemory(), section, id);
             if (!next) {
               showToast(`Maximum ${MEMORY_PIN_MAX} infos épinglées`, { tone: 'error' });
               return false;

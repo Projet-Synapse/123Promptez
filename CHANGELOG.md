@@ -11,6 +11,12 @@ de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
 
+### Mémoire — photos de profil des personnages
+- La photo choisie pour un personnage est désormais recadrée en carré, réduite (256 px, JPEG léger) et enregistrée sous forme de data URL persistante. Avant, sur PC / web (appli Windows), la photo était gardée en pleine taille (plusieurs Mo), ce qui alourdissait fortement la sauvegarde et la synchronisation ; et quand le sélecteur ne fournissait pas de base64, une adresse temporaire (blob:, fichier du cache) pouvait être enregistrée, puis perdue au redémarrage ou sur un autre appareil. Même traitement pour la photo du persona et l'icône du monde.
+- Une photo importée pendant une mise à jour automatique de la mémoire n'est plus écrasée quand cette mise à jour se termine. Les modifications de la mémoire (photo comprise) s'appliquent toujours à l'état le plus récent.
+- Dans les bulles, un personnage du monde sans photo ne masque plus la photo de sa fiche mémoire.
+- Les anciennes photos enregistrées en pleine taille sont réduites une fois à l'ouverture de la mémoire. Une photo déjà perdue (adresse temporaire) doit être réimportée.
+
 ### Roleplay — génération qui recommence toute seule
 - Quand le flux de l'IA locale (Open WebUI / Ollama) se coupe après le début d'une réponse, le texte déjà reçu est conservé. Avant, le repli Gemini effaçait ce texte et la génération repartait de zéro ; sans repli, le texte était remplacé par un message d'erreur. Le repli Gemini fonctionne toujours si rien n'a encore été reçu.
 - La relance après un marqueur « tronqués dans l'historique » et la réécriture anti-répétition ne remplacent plus le texte affiché pendant leur second appel : la première réponse reste visible jusqu'au résultat final.
