@@ -73,7 +73,9 @@ function colorFromName(name: string): string {
 
 function resolveLook(name: string, chars?: SimCharacterLook[]): SimCharacterLook {
   const key = normalizeMemoryKey(name);
-  const hit = (chars ?? []).find((c) => normalizeMemoryKey(c.name) === key);
+  const hits = (chars ?? []).filter((c) => normalizeMemoryKey(c.name) === key);
+  // Un personnage du monde sans photo ne doit pas masquer la photo de sa fiche mémoire (même nom, listée après).
+  const hit = hits.find((c) => !!c.avatarUri) ?? hits[0];
   return {
     name,
     avatarUri: hit?.avatarUri,

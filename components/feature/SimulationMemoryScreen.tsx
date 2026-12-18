@@ -8,6 +8,7 @@ import {
   View, Text, Pressable, ScrollView, TextInput, ActivityIndicator, Modal, Image,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { avatarFromPickedAsset, isOversizedAvatar, isPersistentImageUri, shrinkToAvatar } from '@/services/avatarImage';
 import { useAlert } from '@/template';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -428,9 +429,12 @@ function ItemCard({
       });
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
-      const uri = asset.base64
-        ? `data:${asset.mimeType || 'image/jpeg'};base64,${asset.base64}`
-        : asset.uri;
+      // Toujours une data URL légère et persistante (jamais blob:/file:// temporaire).
+      const uri = await avatarFromPickedAsset(asset);
+      if (!uri) {
+        showAlert('Photo non enregistrée', "Cette image n'a pas pu être lue. Essaie une autre image (JPEG ou PNG).");
+        return;
+      }
       onEditItem(section, it.id, { avatarUri: uri });
     } catch (e: any) {
       showAlert('Erreur', e?.message ?? "Impossible d'importer la photo");
@@ -1024,6 +1028,28 @@ export function SimulationMemoryScreen({
   const [expandedId, setExpandedId] = useState<string | null>(focusItemId ?? null);
   const [tab, setTab] = useState<MemorySectionId | 'all'>('all');
   const [linkFilter, setLinkFilter] = useState<MemoryLinkSubsection | 'all'>('all');
+
+  // Anciennes photos enregistrées en pleine taille (plusieurs Mo) : réduites une
+  // fois à l'ouverture, pour alléger la sauvegarde et la synchronisation.
+  const shrunkRef = React.useRef<Set<string>>(new Set());
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      for (const section of ['persona', 'characters'] as MemorySectionId[]) {
+        for (const it of memory[section] ?? []) {
+          const uri = it.avatarUri;
+          if (!uri || shrunkRef.current.has(it.id)) continue;
+          if (!isOversizedAvatar(uri) && isPersistentImageUri(uri)) continue;
+          shrunkRef.current.add(it.id);
+          const small = await shrinkToAvatar(uri);
+          if (cancelled) return;
+          if (small && small.length < uri.length) onEditItem(section, it.id, { avatarUri: small });
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [memory]);
 
   useEffect(() => {
     if (!focusItemId) return;

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { avatarFromPickedAsset } from '@/services/avatarImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spacing, Radius, FontSize } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -151,9 +152,11 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
       });
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
-      const uri = asset.base64
-        ? `data:${asset.mimeType || 'image/jpeg'};base64,${asset.base64}`
-        : asset.uri;
+      const uri = await avatarFromPickedAsset(asset);
+      if (!uri) {
+        showAlert('Image non enregistrée', "Cette image n'a pas pu être lue. Essaie une autre image (JPEG ou PNG).");
+        return;
+      }
       if (target === 'world') setIconUri(uri);
       else if (activePersona) patchPersona(activePersona.id, { avatarUri: uri });
     } catch (e: any) {
