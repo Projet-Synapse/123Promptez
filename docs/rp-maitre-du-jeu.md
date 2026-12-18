@@ -676,3 +676,9 @@ Demande de Marianne : « Tu peux enlever les prompts sur la langue parlée, du c
 - Règles : outputFormat, formatReminder, dialogueFormat et technicalFallback enseignent les interrupteurs ; l'ordre « narration puis personnage » est supprimé. requirements acceptent les deux syntaxes.
 - Instantanés : roleplayPrompt 9/14, promptBlocks 8/35 ; seules les lignes de format changent (anciens marqueurs → interrupteurs, ajout de la phrase sur les interrupteurs indépendants).
 - Tests adaptés : formatReminder.test.ts et roleplayRules.test.ts cherchaient <<<char:…>>> / <<<narr>>> dans les textes par défaut.
+
+
+## Flash de la page de connexion au démarrage
+
+- Cause : l'écran /login (app/login.tsx) affichait toujours le formulaire, sans regarder loading / initialized. Au démarrage, tant que la session n'était pas restaurée, le formulaire pouvait donc apparaître, puis la redirection vers l'application se faisait une fois l'utilisateur connu. De plus, AuthProvider (template/auth/supabase/context.tsx) branchait onAuthStateChange seulement APRÈS getCurrentUser, et concluait « déconnecté » même quand la lecture avait échoué après ses essais.
+- Correctif : services/authBoot.ts (authBootView) ; /login affiche AuthBootScreen tant que la vue n'est pas « login » ; AuthRouter utilise aussi AuthBootScreen ; l'écoute est branchée avant la lecture, une lecture en échec ne conclut pas « déconnecté », délai de sécurité de 8 s.

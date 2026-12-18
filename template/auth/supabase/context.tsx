@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo } from 'react';
 import { AuthUser } from '../types';
 import { authService } from './service';
+import { AUTH_BOOT_TIMEOUT_MS } from '@/services/authBoot';
 
 interface AuthContextState {
   user: AuthUser | null;
@@ -43,12 +44,33 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     let isMounted = true;
     let authSubscription: any = null;
+    let settled = false;
+
+    // Débloque l'interface une seule fois, avec l'utilisateur connu (ou null).
+    const settle = (user: AuthUser | null | undefined) => {
+      if (!isMounted || settled) return;
+      settled = true;
+      clearTimeout(safety);
+      updateState(user === undefined ? { loading: false, initialized: true } : { user, loading: false, initialized: true });
+    };
+
+    // Sécurité : jamais bloqué indéfiniment (stockage lent, hors ligne…).
+    const safety = setTimeout(() => settle(undefined), AUTH_BOOT_TIMEOUT_MS);
+
+    // Écoute branchée AVANT la lecture : l'évènement INITIAL_SESSION de Supabase
+    // (émis une fois la session restaurée) n'est plus manqué.
+    try {
+      authSubscription = authService.onAuthStateChange((authUser) => {
+        if (!isMounted) return;
+        if (!settled) { settle(authUser); return; }
+        updateState({ user: authUser });
+      });
+    } catch {
+      /* client indisponible */
+    }
 
     const initializeAuth = async () => {
       try {
-        // On web OAuth return, URL may contain `code=` while PKCE exchange is
-        // still in flight. Poll briefly so we don't mark initialized with null
-        // and leave the user stuck on /login before onAuthStateChange fires.
         const urlHasOAuthCode =
           typeof window !== 'undefined' &&
           (window.location.search.includes('code=') ||
@@ -83,36 +105,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
           }
         }
 
-        if (isMounted) {
-          updateState({
-            user: currentUser,
-            loading: false,
-            initialized: true,
-          });
-        }
-
-        authSubscription = authService.onAuthStateChange((authUser) => {
-          if (isMounted) {
-            updateState({ user: authUser });
-          }
-        });
+        // Lecture en échec : ne pas conclure « déconnecté », INITIAL_SESSION ou le délai trancheront.
+        if (lastError && !currentUser) return;
+        settle(currentUser);
       } catch (error) {
         console.warn('[Template:AuthProvider] Auth initialization failed:', error);
-        // Ne pas forcer user:null ici : onAuthStateChange (INITIAL_SESSION)
-        // tranchera. On marque juste initialized pour débloquer l'UI.
-        if (isMounted) {
-          updateState({
-            loading: false,
-            initialized: true,
-          });
-        }
-        try {
-          authSubscription = authService.onAuthStateChange((authUser) => {
-            if (isMounted) updateState({ user: authUser });
-          });
-        } catch {
-          /* client indisponible */
-        }
       }
     };
 
@@ -120,11 +117,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     return () => {
       isMounted = false;
+      clearTimeout(safety);
       if (authSubscription?.unsubscribe) {
         authSubscription.unsubscribe();
       }
     };
-  }, []); // Empty dependency array ensures single execution
+  }, []);
+
   const contextValue: AuthContextType = {
     ...state,
     setOperationLoading,
