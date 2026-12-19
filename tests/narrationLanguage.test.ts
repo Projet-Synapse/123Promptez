@@ -14,11 +14,16 @@ describe('langue de la narration (champ du roleplay)', () => {
     expect(s.world.introduction).toBe('Intro');
     expect(normalizeSimulationData({ world: { narrationLanguage: 'klingon' } }).world.narrationLanguage).toBe('fr');
   });
-  it('choix conservé et injecté dans le prompt', () => {
+  it('choix conservé ; injecté dans le prompt seulement si la joueuse active le bloc', () => {
     const s = normalizeSimulationData({ world: { title: 'T', narrationLanguage: 'es' } });
     expect(normalizeSimulationData(JSON.parse(JSON.stringify(s))).world.narrationLanguage).toBe('es');
-    const t = buildRoleplayTurn(s, { narrationLanguage: s.world.narrationLanguage });
-    expect(t.stable + t.volatile).toContain('espagnol');
+    const blank = buildRoleplayTurn(s, { narrationLanguage: s.world.narrationLanguage });
+    expect(blank.volatile).not.toContain('espagnol');
+    const custom = buildRoleplayTurn(s, {
+      narrationLanguage: s.world.narrationLanguage,
+      ruleOverrides: { narrationLanguageLine: 'Narration en {langue}.' },
+    });
+    expect(custom.volatile).toContain('espagnol');
   });
 });
 

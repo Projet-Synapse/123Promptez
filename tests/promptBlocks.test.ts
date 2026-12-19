@@ -21,10 +21,10 @@ describe('blocs rendus modifiables : sans surcharge, identiques au code d’avan
     for (const k of Object.keys(snapshot)) expect(now[k], k).toBe(snapshot[k]);
   });
 
-  it('chaque style de narration a son bloc, avec le texte du style', () => {
+  it('chaque style de narration a son bloc, vide par défaut (page blanche)', () => {
     for (const s of NARRATION_STYLES) {
       const id = ('style' + s.id[0].toUpperCase() + s.id.slice(1)) as any;
-      expect(getRuleDef(id).defaultText).toBe(s.prompt);
+      expect(getRuleDef(id).defaultText).toBe('');
     }
   });
 });
@@ -34,11 +34,9 @@ describe('surcharges des nouveaux blocs', () => {
     const rules = createRuleRenderer({ styleIntrigue: 'Style perso.', memoryHeader: '### MÉMOIRE (perso)', featuresHeader: '### MODULES (perso)', inventoryRule: 'Inventaire perso.' });
     const p = buildSimulationPromptInjection(fullSim('intrigue'), { rules });
     expect(p).toContain('Style perso.');
-    expect(p).not.toContain(getRuleDef('styleIntrigue').defaultText);
     expect(p).toContain('### MÉMOIRE (perso)');
     expect(p).toContain('### MODULES (perso)');
     expect(p).toContain('Inventaire perso.');
-    expect(p).not.toContain(getRuleDef('inventoryRule').defaultText);
   });
 
   it('mémoire automatique : les consignes changent, le schéma JSON reste', () => {

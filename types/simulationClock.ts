@@ -87,9 +87,10 @@ export function advanceClock(clock: string | undefined, minutes: number): string
 export const CLOCK_MARKER_RULE = defaultRules('clock');
 
 export function clockPromptBlock(clock?: string, rules: RuleRender = defaultRules): string {
-  const c = normalizeClock(clock) ?? defaultClock();
-  return [
-    rules('clock'),
-    `Date et heure actuelles dans l’histoire : ${formatClockFr(c)}.`,
-  ].join('\n');
+  const c = clock ? normalizeClock(clock) : null;
+  const clockRule = rules('clock').trim();
+  const out: string[] = [];
+  if (clockRule) out.push(clockRule);
+  if (c) out.push(`Date et heure actuelles dans l’histoire : ${formatClockFr(c)}.`);
+  return out.join('\n');
 }

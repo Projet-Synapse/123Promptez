@@ -8,16 +8,18 @@ import { emptySimulationData } from '@/types/simulation';
 const para = 'Il avance dans le couloir. La lumière tremble sur les murs. Personne ne répond.';
 
 describe('consigne de longueur', () => {
-  it('annonce le nombre exact, la fourchette et l’obligation de finir ses phrases', () => {
-    const r = buildLengthRule(2000);
-    expect(r).toContain('2000 caractères AU MAXIMUM');
-    expect(r).toContain('entre 1200 et 1800 caractères');
-    expect(r).toMatch(/Termine TOUJOURS ta dernière phrase/);
-  });
-  it('est dans le prompt stable ET rappelée en fin de prompt', () => {
-    const turn = buildRoleplayTurn(emptySimulationData(), { maxBotChars: 2000 });
-    expect(turn.stable).toContain('2000 caractères AU MAXIMUM');
-    expect(turn.volatile).toContain(buildLengthReminder(2000));
+  it('est vide par défaut (page blanche) et personnalisable via surcharges', () => {
+    expect(buildLengthRule(2000)).toBe('');
+    expect(buildLengthReminder(2000)).toBe('');
+    const turn = buildRoleplayTurn(emptySimulationData(), {
+      maxBotChars: 2000,
+      ruleOverrides: {
+        lengthRule: 'Max {limite} car. ({min}–{max}).',
+        lengthReminder: 'Rappel {limite} car.',
+      },
+    });
+    expect(turn.stable).toContain('Max 2000 car. (1200–1800).');
+    expect(turn.volatile).toContain('Rappel 2000 car.');
   });
   it('sans limite : pas de consigne', () => {
     const turn = buildRoleplayTurn(emptySimulationData(), {});

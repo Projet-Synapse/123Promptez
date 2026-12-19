@@ -1116,8 +1116,10 @@ export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 
         if (it.physique) bits.push(`physique: ${it.physique}`);
         if (it.personality) bits.push(`personnalité: ${it.personality}`);
         if (it.extraInfo) bits.push(`infos: ${it.extraInfo}`);
+        if (it.spokenLanguage) bits.push(`langue parlée: ${it.spokenLanguage}`);
         if (it.nationality) bits.push(`nationalité et origines: ${it.nationality}`);
         bits.push(`statut: ${normalizeLifeStatus(it.status)}`);
+        if (it.sampleLines?.length) bits.push(`répliques: ${it.sampleLines.join(' ; ')}`);
         if (it.summary) bits.push(it.summary);
       } else if (title === 'Liens' && sub === 'evenements') {
         if (it.participants) bits.push(`participants: ${it.participants}`);
@@ -1179,7 +1181,7 @@ export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 
   return [
     rules('memoryHeader'),
     ...blocks,
-  ].join('\n');
+  ].map((s) => s.trim()).filter(Boolean).join('\n');
 }
 
 /** Résout un [[cible]] vers une entrée mémoire (prépare le clic futur). */

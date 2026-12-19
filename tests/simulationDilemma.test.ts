@@ -65,35 +65,33 @@ describe('dilemmes durables — prompt', () => {
     expect(withDilemmaCard('Suite.', undefined)).toBe('Suite.');
   });
 
-  it('rappelle les 5 derniers choix, une ligne chacun, et le choix de ce tour', () => {
+  it('rappelle les 5 derniers choix, une ligne chacun, et le choix de ce tour sous un en-tête neutre', () => {
     const list = Array.from({ length: 7 }, (_, i) => ({ question: 'Q' + i, choice: 'c' + i, turn: i * 2 + 1 }));
     const block = buildDilemmaChoicesBlock(list, { question: 'Q7', choice: 'c7' });
-    expect(block).toContain('CHOIX DÉJÀ FAITS ET LEURS CONSÉQUENCES');
+    expect(block).toContain('### Choix précédents');
     expect(block.match(/^- /gm)?.length).toBe(DILEMMA_CHOICES_IN_PROMPT);
     expect(block).not.toContain('« Q0 »');
     expect(block).toContain('- « Q6 » → c6');
-    expect(block).toContain('Choix de CE tour (dilemme « Q7 ») : c7.');
+    expect(block).toContain('Choix actuel (dilemme « Q7 ») : c7.');
     expect(buildDilemmaChoicesBlock([], null)).toBe('');
   });
 
-  it('le bloc est dans le volatile, après le rappel de scène et avant la fiche', () => {
+  it('le bloc est dans le volatile, après la scène en cours', () => {
     const sim = emptySimulationData();
     sim.world.currentScene = 'Scène.';
     const { volatile, stable } = buildRoleplayTurn(sim, {
       recentTexts: ['a'],
       dilemmaChoices: [{ question: 'Q', choice: 'Option B', turn: 3 }],
     });
-    const iScene = volatile.indexOf('RAPPEL DE SCÈNE');
-    const iChoices = volatile.indexOf('CHOIX DÉJÀ FAITS');
-    const iGuard = volatile.indexOf('RAPPEL DE NARRATION');
+    const iScene = volatile.indexOf('### Scène en cours');
+    const iChoices = volatile.indexOf('### Choix précédents');
+    expect(iScene).toBeGreaterThan(-1);
     expect(iChoices).toBeGreaterThan(iScene);
-    expect(iGuard).toBeGreaterThan(iChoices);
-    expect(stable).not.toContain('CHOIX DÉJÀ FAITS');
+    expect(stable).not.toContain('### Choix précédents');
   });
 
-  it('plus de conflit entre la règle 2 et « joue-en les conséquences »', () => {
-    expect(NARRATION_RULES).toContain('Exception : une option de dilemme qu’elle a choisie');
-    expect(DILEMMA_PROMPT_RULE).toContain('c’est SON action');
-    expect(DILEMMA_PROMPT_RULE).toContain('Un choix fait est définitif');
+  it('règles de narration et de dilemme vides par défaut (page blanche)', () => {
+    expect(NARRATION_RULES).toBe('');
+    expect(DILEMMA_PROMPT_RULE).toBe('');
   });
 });

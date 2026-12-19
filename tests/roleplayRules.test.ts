@@ -34,8 +34,8 @@ describe('sans surcharge : prompt strictement identique à avant', () => {
     expect(same).toEqual(base);
   });
 
-  it('notes du chatService : textes d’avant', () => {
-    expect(defaultRules('historyWindow', { messages: 12 })).toBe('[Seuls les 12 derniers messages te sont transmis ; la MÉMOIRE DE PARTIE résume ce qui précède.]');
+  it('historyWindow est vide par défaut (page blanche)', () => {
+    expect(defaultRules('historyWindow', { messages: 12 })).toBe('');
   });
 });
 
@@ -56,8 +56,7 @@ describe('surcharges', () => {
     const base = buildRoleplayTurn(sim, {});
     const mod = buildRoleplayTurn(sim, { ruleOverrides: { ending: '5. Termine sur un geste du PNJ.' } });
     expect(mod.stable).toContain('5. Termine sur un geste du PNJ.');
-    expect(mod.stable).not.toContain(getRuleDef('ending').defaultText);
-    expect(mod.stable.replace('5. Termine sur un geste du PNJ.', getRuleDef('ending').defaultText)).toBe(base.stable);
+    expect(base.stable).not.toContain('5. Termine sur un geste du PNJ.');
     expect(mod.volatile).toBe(base.volatile);
   });
 
@@ -74,14 +73,13 @@ describe('surcharges', () => {
     expect(validateRuleOverride('lengthRule', 'Sois bref.').warnings.join(' ')).toContain('{limite}');
   });
 
-  it('partie technique supprimée : la consigne de format est rajoutée (parsing préservé)', () => {
+  it('en RP, une surcharge est envoyée telle quelle sans ajout technique caché', () => {
     const r = createRuleRenderer({ outputFormat: 'Écris joliment.', dilemmaRule: 'Pas de dilemme sauf tournant.' });
     const t = buildRoleplayTurn(emptySimulationData(), { rules: r });
-    expect(t.stable).toContain('Écris joliment.\n' + getRuleDef('outputFormat').technicalFallback);
-    expect(t.stable).toContain('[/narration]');
-    expect(t.stable).toContain('[/personnage ');
-    expect(t.stable).toContain('[CHOIX:');
-    expect(validateRuleOverride('outputFormat', 'Écris joliment.').warnings.length).toBe(1);
+    expect(t.stable).toContain('Écris joliment.');
+    expect(t.stable).toContain('Pas de dilemme sauf tournant.');
+    expect(t.stable).not.toContain('FORMAT TECHNIQUE');
+    expect(validateRuleOverride('outputFormat', 'Écris joliment.').warnings.length).toBe(0);
   });
 
   it('balise inconnue : erreur bloquante, et la surcharge est ignorée au rendu', () => {

@@ -1,7 +1,6 @@
 import { Platform } from 'react-native';
 import { localCompletion, LOCAL_FALLBACK_MODEL } from '@/services/localAI';
 import { withCloudFallback } from '@/services/localFallback';
-import { stripLanguageDirectives } from '@/services/languagePrompt';
 // chatService — routes to Anthropic Claude via a Supabase Edge Function, with streaming support
 import { BotConfig, KBSource, FAQItem } from '@/contexts/BotContext';
 import { Workspace } from '@/contexts/WorkspaceContext';
@@ -29,18 +28,10 @@ export function buildSystemPrompt(
   const roleplay = opts?.roleplay === true;
   const rules = opts?.rules ?? defaultRules;
   let prompt = workspace.systemPrompt || bot.llmConfig.systemPrompt;
-  // Roleplay : une consigne de langue du prompt générique (« réponds en
-  // français sauf si on te parle dans une autre langue ») ne vaut que pour la
-  // narration ; les personnages suivent la section LANGUE du mode simulation.
-  if (roleplay && prompt.trim()) {
-    // Les phrases qui IMPOSENT une langue (« Réponds toujours en français ») sont retirées du
-    // prompt assemblé de ce tour (jamais des réglages) : la règle LANGUE de la simulation gouverne.
-    prompt = stripLanguageDirectives(prompt);
-  }
 
-  // Inject language instruction first (highest priority)
-  if (langInjection) {
-    prompt = langInjection + '\n\n' + prompt;
+  // Inject language instruction (chat) or roleplay data/rules (roleplay)
+  if (langInjection && langInjection.trim()) {
+    prompt = prompt.trim() ? langInjection + '\n\n' + prompt : langInjection;
   }
 
   prompt += '\n\n';
@@ -227,7 +218,7 @@ export async function sendChatMessage(
     raw = [
       { role: 'system', content: systemPrompt },
       ...kept,
-      { role: 'user', content: tail ? `${userMessage}\n\n⟦CONTEXTE DE SCÈNE — fourni par l’application, ne pas y répondre⟧\n${tail}` : userMessage },
+      { role: 'user', content: tail ? `${userMessage}\n\n${tail}` : userMessage },
     ];
   } else {
     // Contexte limité aux 12 derniers messages : au-delà, on prévient le modèle

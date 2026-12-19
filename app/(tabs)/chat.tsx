@@ -72,7 +72,6 @@ import {
   memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef, countStoryMessages, lineWithRegenRef,
 } from '@/services/systemIndicators';
 import { isTenseScene, selectPresentCharacters, narrationLanguageName } from '@/services/roleplayNarration';
-import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
 import { planRegeneration, isStaleGenerationLock, CONTINUE_INSTRUCTION } from '@/services/regeneration';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
 import { parseEnding } from '@/types/simulationEnding';
@@ -1615,7 +1614,7 @@ export default function ChatScreen() {
             // Langue de la narration choisie dans les infos du roleplay (français par défaut)
             narrationLanguage: activeConversation.simulation.world?.narrationLanguage,
             writingGuides: getRoleplaySettings(profile).writingGuides,
-            turnInjections: [modeInjection, ...autoInjections],
+            turnInjections: [...autoInjections],
             recentTexts: [...history.map((h) => h.content), msg],
             // Dilemmes durables : choix de l'état recoupés avec les messages
             // (branche affichée), + celui de ce tour s'il y en a un.
@@ -1676,12 +1675,13 @@ export default function ChatScreen() {
         full = c1.text;
         if (c1.hadMarker) {
           recordDiag('rp.marqueurHistorique', 'réponse coupée sur le marqueur (' + c1.text.length + ' car. conservés)');
-          if (rpTurn && !controller.signal.aborted) {
+          const retryNote = rpRules('retryAfterMarker').trim();
+          if (rpTurn && retryNote && !controller.signal.aborted) {
             pushActivity('regen', 'Réponse interrompue : relance…', 'autorenew');
             showStream = false;
             try {
               full = '';
-              await callModel(rpRules('retryAfterMarker'));
+              await callModel(retryNote);
               const c2 = cleanModelReply(full);
               full = c2.text.trim().length >= c1.text.trim().length ? c2.text : c1.text;
             } catch (e: any) {
@@ -1691,36 +1691,8 @@ export default function ChatScreen() {
           }
         }
       }
-      // ── Anti-répétition (Simulation) : au plus UNE réécriture automatique ──
-      // Compare la réponse aux 3 précédentes et à la liste noire de clichés ; si
-      // elle répète, on relance une fois avec « évite : … » et on garde la
-      // meilleure des deux versions (jamais pire que la première).
-      const rpSettings = getRoleplaySettings(profile);
-      if (rpTurn && rpSettings.antiRepeat && full.trim() && !controller.signal.aborted) {
-        const previous = history
-          .filter((h) => h.role === 'assistant' && !h.content.startsWith(TIME_MARKER_PREFIX))
-          .map((h) => h.content)
-          .slice(-3);
-        const firstReport = analyzeRepetition(full, previous, rpSettings.bannedPhrases);
-        if (firstReport.score > 0) {
-          const first = full;
-          recordDiag('rp.antiRépétition', `${firstReport.score} problème(s) : ${firstReport.issues.slice(0, 3).map((i) => i.text).join(' | ').slice(0, 200)}`);
-          pushActivity('regen', 'Réécriture : évite les répétitions et clichés…', 'autorenew');
-          // La 1re version reste affichée jusqu'aux premiers jetons de la réécriture
-          // (un arrêt demandé entre-temps la conserve).
-          showStream = false;
-          full = '';
-          try {
-            await callModel(buildAvoidInstruction(firstReport, rpRules));
-            full = pickBetter(first, full, firstReport, analyzeRepetition(full, previous, rpSettings.bannedPhrases));
-          } catch (e: any) {
-            // Arrêt demandé : on laisse le flux normal d'interruption s'en charger.
-            if (controller.signal.aborted || e?.name === 'AbortError') throw e;
-            recordDiag('rp.antiRépétition.échec', e?.message ?? 'inconnue');
-            full = first;
-          }
-        }
-      }
+      // Anti-répétition automatique désactivée en RP (page blanche : aucune
+      // réécriture silencieuse de la réponse de l'IA dans le dos de la joueuse).
       full = cleanModelReply(full).text; // aussi après la réécriture anti-répétition
       // Limite de caractères (roleplay) : la consigne et max_tokens suffisent d'ordinaire ;
       // si la réponse dépasse nettement ou s'arrête en plein mot, on coupe en fin de phrase.

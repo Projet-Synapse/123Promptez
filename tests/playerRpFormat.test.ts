@@ -36,12 +36,12 @@ describe('messages de la joueuse en roleplay', () => {
 });
 
 describe('conventions de la joueuse dans le prompt', () => {
-  it('bloc modifiable, présent dans la partie stable, sans exemple de réplique', () => {
+  it('bloc vide par défaut (page blanche) et modifiable par la joueuse', () => {
     const def = getRuleDef('playerConventions');
     expect(def.placement).toBe('stable');
-    expect(def.defaultText).toContain('astérisques');
+    expect(def.defaultText).toBe('');
     const { stable } = buildRoleplayTurn(emptySimulationData(), {});
-    expect(stable).toContain('### MESSAGES DE LA JOUEUSE');
+    expect(stable).not.toContain('MESSAGES DE LA JOUEUSE');
     const custom = buildRoleplayTurn(emptySimulationData(), { ruleOverrides: { playerConventions: 'Ma règle.' } });
     expect(custom.stable).toContain('Ma règle.');
   });

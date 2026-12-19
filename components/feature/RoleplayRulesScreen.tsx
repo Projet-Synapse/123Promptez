@@ -134,6 +134,8 @@ export function RoleplayRulesScreen({ visible, onClose, overrides, onChange, onT
             <TextInput
               value={draft}
               onChangeText={setDraft}
+              placeholder={def.defaultText === '' ? 'Vide par défaut (aucune consigne ajoutée par l’application)' : undefined}
+              placeholderTextColor={C.textMuted}
               multiline
               autoCapitalize="none"
               autoCorrect={false}
@@ -181,7 +183,7 @@ export function RoleplayRulesScreen({ visible, onClose, overrides, onChange, onT
         </View>
         <ScrollView contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md, paddingBottom: 80 }}>
           <Text style={{ fontSize: FontSize.xs, color: C.textMuted, lineHeight: 18 }}>
-            Voici chaque bloc de règles que l’application ajoute au prompt en mode Simulation. Modifie un bloc pour l’adapter :
+            En mode Simulation (roleplay), les consignes de réponse sont vides par défaut (page blanche : seuls tes propres prompts et tes données sont envoyés). Tu peux personnaliser n’importe quel bloc ci-dessous :
             seules tes modifications sont enregistrées (avec ton profil, synchronisé). Un bloc non modifié suit le texte de
             l’application, qui peut s’améliorer d’une version à l’autre. Les balises entre accolades, comme {'{limite}'}, sont
             remplacées par l’application au moment de l’envoi (nom, limite de caractères, scène…) : la liste de chaque bloc est

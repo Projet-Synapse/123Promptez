@@ -503,9 +503,12 @@ export function buildSimulationPromptInjection(
   // Champs de la joueuse et scène établie > consignes générales (toujours envoyé).
   lines.push(rules('fieldsPriority'));
   // Temps in-game : la règle (stable) reste ici ; la date/heure actuelle part
-  // dans l'état de scène si découpé.
-  if (!split) lines.push(clockPromptBlock(w.clock, rules));
-  else lines.push(rules('clock'));
+  // dans l'état de scène si découpé (uniquement si l'horloge ou la règle est renseignée).
+  if (!split) {
+    if (w.clock?.trim() || rules('clock').trim()) lines.push(clockPromptBlock(w.clock, rules));
+  } else {
+    lines.push(rules('clock'));
+  }
   // Style de narration (après les règles prioritaires)
   lines.push(rules('dilemmaRule'));
   // Commandes de scène de l'IA (balises retirées de l'affichage) — modules actifs seulement.
@@ -539,11 +542,12 @@ export function buildSimulationPromptInjection(
     }
   }
   if (sim.notes.trim()) lines.push(`### Notes\n${sim.notes.trim()}`);
-  if (!split) return `\n\n${lines.join('\n')}`;
+  const cleanLines = lines.map((s) => s.trim()).filter(Boolean);
+  if (!split) return cleanLines.length ? `\n\n${cleanLines.join('\n\n')}` : '';
 
   const scene: SceneState = {
     clock: w.clock,
-    needs: sim.featureContent?.needs ? emptyNeeds(sim.featureContent.needs) : undefined,
+    needs: features.needs && sim.featureContent?.needs ? emptyNeeds(sim.featureContent.needs) : undefined,
     inventory: (sim.featureContent?.inventory ?? []).filter((i) => !i.isNew).map((i) => (i.quantity > 1 ? `${i.name} ×${i.quantity}` : i.name)),
     newInventory: (sim.featureContent?.inventory ?? []).filter((i) => i.isNew).map((i) => (i.quantity > 1 ? `${i.name} ×${i.quantity} (nouveau)` : i.name)),
     objective: sim.world.objectives?.trim().split('\n')[0] || undefined,
@@ -552,5 +556,5 @@ export function buildSimulationPromptInjection(
     place: sim.liveScene?.place || undefined,
     present: sim.liveScene?.present?.length ? sim.liveScene.present : undefined,
   };
-  return { stable: `\n\n${lines.join('\n')}`, scene };
+  return { stable: cleanLines.length ? cleanLines.join('\n\n') : '', scene };
 }

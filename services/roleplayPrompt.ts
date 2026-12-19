@@ -25,8 +25,10 @@ export interface RoleplayTurn {
 /** État du monde consolidé — recalculé par l'application, pas par le modèle. */
 export function buildWorldStateBlock(sim: SimulationData, scene: SceneState, rules: RuleRender = defaultRules): string {
   const lines: string[] = [];
-  const c = normalizeClock(scene.clock) ?? defaultClock();
-  lines.push(`Date et heure actuelles dans l’histoire : ${formatClockFr(c)}.`);
+  const c = scene.clock ? normalizeClock(scene.clock) : null;
+  if (c) {
+    lines.push(`Date et heure actuelles dans l’histoire : ${formatClockFr(c)}.`);
+  }
   const needs = scene.needs;
   if (needs) {
     lines.push(`Besoins du persona : ${Object.entries(needs).map(([k, v]) => `${k} ${v}/100`).join(', ')}.`);
@@ -38,22 +40,30 @@ export function buildWorldStateBlock(sim: SimulationData, scene: SceneState, rul
     lines.push(`Objets récemment acquis : ${scene.newInventory.join(', ')}.`);
   }
   if (scene.place) {
-    lines.push(rules('scenePlaceLine', { lieu: scene.place }));
+    const placeLine = rules('scenePlaceLine', { lieu: scene.place }).trim();
+    if (placeLine) lines.push(placeLine);
     const pk = normalizeMemoryKey(scene.place);
     const fiche = sim.memory?.initialized
       ? (sim.memory.places ?? []).find((p) => p.key === pk || normalizeMemoryKey(p.name) === pk)
       : undefined;
     const infos = (fiche?.summary ?? '').trim().replace(/\s+/g, ' ');
-    if (infos) lines.push(rules('scenePlaceInfo', { lieu: fiche!.name, infos: infos.length > 300 ? infos.slice(0, 299) + '…' : infos }));
+    if (infos) {
+      const infoLine = rules('scenePlaceInfo', { lieu: fiche!.name, infos: infos.length > 300 ? infos.slice(0, 299) + '…' : infos }).trim();
+      if (infoLine) lines.push(infoLine);
+    }
   }
-  if (scene.present?.length) lines.push(rules('scenePresentLine', { presents: scene.present.join(', ') }));
+  if (scene.present?.length) {
+    const presentLine = rules('scenePresentLine', { presents: scene.present.join(', ') }).trim();
+    if (presentLine) lines.push(presentLine);
+  }
   if (scene.objective) {
     lines.push(`Objectif en cours : ${scene.objective}`);
   }
   if (scene.latestStage) {
     lines.push(`Dernier fait établi : ${scene.latestStage}`);
   }
-  return rules('worldState', { etat: lines.join('\n') });
+  if (!lines.length) return '';
+  return rules('worldState', { etat: lines.join('\n') }).trim();
 }
 
 export function buildRoleplayTurn(
@@ -109,7 +119,7 @@ export function buildRoleplayTurn(
   const guard = buildCharacterGuardBlock(sim.memory?.characters ?? [], recent, rules, scene.present ?? []);
   const tense = isTenseScene(recent) ? rules('tenseScene') : '';
   return {
-    stable: `${stable}${kb ? `\n\n${kb}` : ''}${guides ? `\n\n${guides}` : ''}`,
+    stable: [stable, kb, guides].map((s) => s.trim()).filter(Boolean).join('\n\n'),
     volatile: [
       buildWorldStateBlock(sim, scene, rules),
       ...(opts.turnInjections ?? []).map((s) => s.trim()),
@@ -118,11 +128,9 @@ export function buildRoleplayTurn(
       sceneRecall,
       choices,
       guard,
-      // Rappel du format tout près de la fin : un modèle qui ne suit pas la consigne de tête écrit sinon tout en narration.
       rules('formatReminder'),
-      // Une seule ligne factuelle de langue, en fin de prompt.
       buildLanguageLine(opts.narrationLanguage, rules),
       tense,
-    ].filter(Boolean).join('\n\n'),
+    ].map((s) => s.trim()).filter(Boolean).join('\n\n'),
   };
 }

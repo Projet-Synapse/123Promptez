@@ -43,7 +43,17 @@ export const NARRATION_REMINDER = defaultRules('narrationReminder').split('\n').
  * contient aucune réplique d’exemple.
  */
 export function buildNarrationRules(rules: RuleRender = defaultRules): string {
-  return `${[rules('narrationCore'), rules('ending'), rules('dialogueFormat'), rules('playerConventions'), rules('tone'), rules('continuity'), rules('deadCharacters')].join('\n')}\n\n${rules('techniques')}`;
+  const core = [
+    rules('narrationCore'),
+    rules('ending'),
+    rules('dialogueFormat'),
+    rules('playerConventions'),
+    rules('tone'),
+    rules('continuity'),
+    rules('deadCharacters'),
+  ].map((s) => s.trim()).filter(Boolean).join('\n');
+  const tech = rules('techniques').trim();
+  return [core, tech].filter(Boolean).join('\n\n');
 }
 
 /** Textes par défaut (sans surcharge) — voir services/roleplayRules.ts. */
@@ -170,13 +180,22 @@ export function buildCharacterGuardBlock(characters: GuardSource[], recentTexts:
     const nationality = clip(c.nationality ?? '', 80).replace(/[.\s]+$/, '');
     if (!traits && samples.length === 0 && !spoken && !nationality) continue;
     lines.push(`- ${c.name.trim()}${traits ? ` — ${traits}` : ''}`);
-    if (spoken) lines.push(`  ${rules('guardLanguage', { langue_parlee: spoken })}`);
+    if (spoken) {
+      const langLine = rules('guardLanguage', { langue_parlee: spoken }).trim();
+      if (langLine) lines.push(`  ${langLine}`);
+    }
     if (nationality) lines.push(`  Nationalité et origines : ${nationality}`);
     if (normalizeLifeStatus(c.status) === 'mort') lines.push('  Statut : mort');
-    if (samples.length) lines.push(`  ${rules('guardSamples', { repliques: samples.map((s) => `« ${s} »`).join(' ; ') })}`);
+    if (samples.length) {
+      const sampleLine = rules('guardSamples', { repliques: samples.map((s) => `« ${s} »`).join(' ; ') }).trim();
+      if (sampleLine) lines.push(`  ${sampleLine}`);
+    }
   }
-  const out = [rules('narrationReminder')];
-  if (lines.length) out.push(rules('guardIntro'), ...lines);
+  const reminder = rules('narrationReminder').trim();
+  const intro = rules('guardIntro').trim();
+  const out: string[] = [];
+  if (reminder) out.push(reminder);
+  if (lines.length && intro) out.push(intro, ...lines);
   return out.join('\n');
 }
 
@@ -226,8 +245,8 @@ export function buildSceneRecallBlock(opts: {
   } else if (opts.introduction?.trim() && opts.messageCount <= SCENE_RECALL_LIMITS.introMaxMessages) {
     line = rules('introLine', { intro: textTail(opts.introduction, SCENE_RECALL_LIMITS.introTail) });
   }
-  if (!line) return '';
-  return [rules('sceneRecall', { situation: line }), rules('knowledge')].join('\n');
+  if (!line.trim()) return '';
+  return [rules('sceneRecall', { situation: line }), rules('knowledge')].map((s) => s.trim()).filter(Boolean).join('\n');
 }
 
 // ── 3. Scène tendue : pas de saut de temps ────────────────────────────────

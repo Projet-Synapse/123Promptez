@@ -4,13 +4,21 @@ import { ROLEPLAY_RULES, getRuleDef } from '@/services/roleplayRules';
 import { emptySimulationData } from '@/types/simulation';
 
 describe('rappel du format en fin de prompt', () => {
-  it('le bloc existe, est modifiable et placé juste avant la ligne de langue', () => {
+  it('le bloc existe, est vide par défaut (page blanche) et placé juste avant la ligne de langue si surchargé', () => {
     const def = getRuleDef('formatReminder');
     expect(def.placement).toBe('volatile');
-    const { volatile } = buildRoleplayTurn(emptySimulationData(), { narrationLanguage: 'fr' });
-    const f = volatile.indexOf('FORMAT (rappel)');
-    expect(f).toBeGreaterThan(volatile.indexOf('RAPPEL DE NARRATION'));
-    expect(volatile.indexOf('Langue : la narration')).toBeGreaterThan(f);
+    expect(def.defaultText).toBe('');
+    const { volatile } = buildRoleplayTurn(emptySimulationData(), {
+      narrationLanguage: 'fr',
+      ruleOverrides: {
+        narrationReminder: 'RAPPEL PERSO',
+        formatReminder: 'FORMAT PERSO',
+        narrationLanguageLine: 'Langue : {langue}',
+      },
+    });
+    const f = volatile.indexOf('FORMAT PERSO');
+    expect(f).toBeGreaterThan(volatile.indexOf('RAPPEL PERSO'));
+    expect(volatile.indexOf('Langue : français')).toBeGreaterThan(f);
   });
   it('sans exemple de réplique', () => {
     expect(getRuleDef('formatReminder').defaultText).not.toMatch(/«[^»]*»/);
@@ -20,9 +28,8 @@ describe('rappel du format en fin de prompt', () => {
     expect(volatile).toContain('FORMAT : ma consigne.');
     expect(volatile).not.toContain('FORMAT (rappel)');
   });
-  it('la phrase de repli « écris uniquement de la narration » a disparu de outputFormat', () => {
-    expect(getRuleDef('outputFormat').defaultText).not.toContain('écris uniquement de la narration');
-    expect(getRuleDef('outputFormat').defaultText).toContain('[/personnage NomExactDuPersonnage]');
+  it('outputFormat est vide par défaut (page blanche)', () => {
+    expect(getRuleDef('outputFormat').defaultText).toBe('');
     expect(buildRoleplayTurn(emptySimulationData(), {}).stable).not.toContain('sans marqueurs');
   });
   it('le registre compte un bloc de plus', () => {

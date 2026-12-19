@@ -24,31 +24,17 @@ const stillwell = emptyMemoryItem({ name: 'Madelyn Stillwell', personality: 'Fig
 const kyani = emptyMemoryItem({ name: 'Kyani Larsson', isPlayerPersona: true, personality: 'La protagoniste.' });
 
 describe('règles de narration', () => {
-  it('contiennent les règles fixes et les techniques d’écriture', () => {
-    for (const k of ['Ne reformule', 'pensées, les émotions, les sensations, les gestes, les paroles', 'Fais vivre le monde', 'Ne répète aucune phrase', 'ouverture', 'italique', 'Ton :', 'Continuité', 'TECHNIQUES D’ÉCRITURE', 'Ponctuation expressive', 'Rythme', 'Registre']) {
-      expect(NARRATION_RULES).toContain(k);
-    }
-  });
-
-  it('ne contiennent AUCUN exemple de scène ni de réplique (le modèle les recopiait)', () => {
-    expect(NARRATION_RULES).not.toMatch(/exemple de (bonne )?réponse/i);
-    expect(NARRATION_RULES).not.toMatch(/<<<narr>>>/);
-    expect(NARRATION_RULES).not.toMatch(/<<<char:(?!Nom>>>)/);
-    expect(NARRATION_RULES).not.toMatch(/dernière chance|montrez-vous|mira|homelander|prédateur/i);
-  });
-
-  it('l’ouverture n’impose plus de menace et la tension n’est pas obligatoire', () => {
-    expect(NARRATION_RULES).not.toMatch(/menace qui approche/i);
-    expect(NARRATION_RULES).toContain('La tension n’est pas obligatoire');
-    expect(NARRATION_REMINDER).not.toMatch(/menace/i);
+  it('sont vides par défaut (page blanche : aucune consigne ajoutée par l’application)', () => {
+    expect(NARRATION_RULES).toBe('');
+    expect(NARRATION_REMINDER).toBe('');
   });
 });
 
 describe('ligne de langue', () => {
-  it('narration dans la langue du roleplay, répliques dans la langue parlée de chaque personnage', () => {
-    expect(buildLanguageLine('fr')).toBe('Langue : la narration et les descriptions sont en français ; chaque personnage parle dans sa « Langue parlée ».');
-    expect(buildLanguageLine('en')).toContain('en anglais');
-    expect(buildLanguageLine(undefined)).toContain('en français');
+  it('est vide par défaut (page blanche)', () => {
+    expect(buildLanguageLine('fr')).toBe('');
+    expect(buildLanguageLine('en')).toBe('');
+    expect(buildLanguageLine(undefined)).toBe('');
   });
 });
 
@@ -123,26 +109,30 @@ describe('PNJ présents', () => {
 });
 
 describe('bloc de garde-fou injecté à chaque tour', () => {
-  it('contient l’âge, la personnalité et les répliques modèles du PNJ présent', () => {
-    const block = buildCharacterGuardBlock([homelander, stillwell], ['Homelander cherche dans la pièce.']);
+  const activeGuard = (id: any, vars: any = {}) =>
+    id === 'guardIntro' ? 'Personnages présents :'
+    : id === 'guardSamples' ? `Répliques : ${vars.repliques}`
+    : id === 'narrationReminder' ? 'Rappel.'
+    : '';
+
+  it('vide par défaut ; contient l’âge, la personnalité et les répliques modèles si activé par surcharge', () => {
+    expect(buildCharacterGuardBlock([homelander, stillwell], ['Homelander cherche dans la pièce.'])).toBe('');
+    const block = buildCharacterGuardBlock([homelander, stillwell], ['Homelander cherche dans la pièce.'], activeGuard);
     expect(block).toContain('Homelander — 18 ans.');
     expect(block).toContain('« Je ne voulais pas que ça arrive… »');
     expect(block).not.toContain('n’est PAS');
     expect(block).not.toContain('Stillwell');
-    expect(block).toContain(NARRATION_REMINDER);
   });
 
-  it('rappelle toujours la narration, même sans aucune fiche', () => {
-    const block = buildCharacterGuardBlock([], ['bonjour']);
-    expect(block).toContain(NARRATION_REMINDER);
-    expect(block).not.toContain('Personnages présents');
+  it('sans aucune fiche : vide par défaut', () => {
+    expect(buildCharacterGuardBlock([], ['bonjour'])).toBe('');
   });
 
-  it('reste court : 3 PNJ au maximum, fiche bornée (petit modèle, contexte de 8 192 jetons)', () => {
+  it('reste court quand activé : 3 PNJ au maximum, fiche bornée', () => {
     const big = (n: string) => emptyMemoryItem({ name: n, personality: 'mot '.repeat(400), sampleLines: ['ligne '.repeat(200), 'autre '.repeat(200)] });
     const chars = ['Alice', 'Bruno', 'Chloe', 'Denis'].map(big);
-    const block = buildCharacterGuardBlock(chars, ['Alice Bruno Chloe Denis']);
-    expect(block.length).toBeLessThan(3600); // ~900 jetons au pire
+    const block = buildCharacterGuardBlock(chars, ['Alice Bruno Chloe Denis'], activeGuard);
+    expect(block.length).toBeLessThan(3600);
     expect(block.match(/^- /gm)?.length).toBe(3);
   });
 });

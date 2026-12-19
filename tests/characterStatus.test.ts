@@ -47,17 +47,18 @@ describe('statut vivant / mort', () => {
     expect(txt).toContain('statut: vivant');
     expect(txt).toContain('statut: mort');
   });
-  it('la fiche condensée signale un personnage mort présent', () => {
+  it('la fiche condensée est vide par défaut et signale un personnage mort si la joueuse active le bloc', () => {
     const chars = [emptyMemoryItem({ name: 'B', status: 'mort', personality: 'Calme' })];
-    expect(buildCharacterGuardBlock(chars, ['B arrive.'])).toContain('Statut : mort');
+    expect(buildCharacterGuardBlock(chars, ['B arrive.'])).toBe('');
+    const customRules: typeof defaultRules = (id, vars) => (id === 'guardIntro' ? 'Personnages :' : defaultRules(id, vars));
+    expect(buildCharacterGuardBlock(chars, ['B arrive.'], customRules)).toContain('Statut : mort');
     const alive = [emptyMemoryItem({ name: 'B', personality: 'Calme' })];
-    expect(buildCharacterGuardBlock(alive, ['B arrive.'])).not.toContain('Statut : mort');
+    expect(buildCharacterGuardBlock(alive, ['B arrive.'], customRules)).not.toContain('Statut : mort');
   });
-  it('règle « Personnages morts » modifiable, sans exemple', () => {
+  it('règle « Personnages morts » vide par défaut (page blanche) et modifiable', () => {
     const rule = ROLEPLAY_RULES.find((r) => r.id === 'deadCharacters')!;
     expect(rule).toBeTruthy();
-    for (const w of ['souvenir', 'flashback', 'vision', 'résurrection']) expect(defaultRules('deadCharacters')).toContain(w);
-    expect(defaultRules('deadCharacters')).not.toMatch(/exemple|ex\.|« [^»]*[!?] »/i);
+    expect(defaultRules('deadCharacters')).toBe('');
   });
   it('indicateurs de changement de statut', () => {
     const before = [{ name: 'B', key: 'b', status: 'vivant' }];

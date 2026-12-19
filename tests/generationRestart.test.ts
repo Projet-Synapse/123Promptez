@@ -9,10 +9,10 @@ const src = readFileSync(path.resolve(__dirname, '../app/(tabs)/chat.tsx'), 'utf
 
 describe('génération qui redémarre toute seule',
   () => {
-    it('relance « marqueur » et réécriture anti-répétition : la 1re réponse reste affichée pendant le 2e appel', () => {
+    it('relance « marqueur » : la 1re réponse reste affichée pendant le 2e appel (anti-répétition désactivée)', () => {
       const calls = src.match(/\(token\) => \{\s*full = token;([^\n]*)/);
       expect(calls?.[1]).toContain('if (showStream) setStreamingText');
-      expect(src.match(/showStream = false;/g)?.length).toBe(2);
+      expect(src.match(/showStream = false;/g)?.length).toBe(1);
     });
     it('anti-double-envoi synchrone (envoi, Régénérer, Continuer)', () => {
       expect(src).toContain('if (isLoading || generationBusyRef.current) {');
