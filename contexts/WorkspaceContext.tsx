@@ -218,6 +218,8 @@ interface WorkspaceContextType {
   /** Ajoute des lignes d'indicateur système en bas de la conversation (regroupées avec le dernier message s'il en est un) — à jour même si plusieurs mises à jour arrivent ensemble. */
   pushSystemIndicatorLines: (workspaceId: string, conversationId: string, lines: string[]) => void;
   clearConversation: (workspaceId: string, conversationId: string) => void;
+  /** Remplace les messages à partir de l'état le plus récent (fn renvoie null = rien à changer). */
+  updateMessagesWith: (workspaceId: string, conversationId: string, fn: (messages: ChatMessage[]) => ChatMessage[] | null) => void;
   /** Keep messages strictly before messageId (drops that message and everything after). */
   truncateMessagesAfter: (workspaceId: string, conversationId: string, messageId: string) => void;
   /** Garde ce message et tout ce qui précède ; supprime la suite (« repartir d'ici »). */
@@ -695,6 +697,15 @@ export function WorkspaceProvider({ children, onDataChange }: Props) {
   const clearConversation = (wid: string, cid: string) =>
     setWorkspaces(prev => prev.map(w => w.id === wid ? { ...w, conversations: w.conversations.map(c => c.id === cid ? { ...c, messages: [], updatedAt: new Date() } : c) } : w));
 
+  const updateMessagesWith = (wid: string, cid: string, fn: (messages: ChatMessage[]) => ChatMessage[] | null) =>
+    setWorkspaces(prev => prev.map(w => w.id !== wid ? w : {
+      ...w, conversations: w.conversations.map(c => {
+        if (c.id !== cid) return c;
+        const next = fn(c.messages);
+        return next ? { ...c, messages: next, updatedAt: new Date() } : c;
+      }),
+    }));
+
   const truncateMessagesAfter = (wid: string, cid: string, messageId: string) =>
     setWorkspaces(prev => prev.map(w => {
       if (w.id !== wid) return w;
@@ -1060,7 +1071,7 @@ export function WorkspaceProvider({ children, onDataChange }: Props) {
       addTask, updateTask, removeTask, toggleTask, completeTask, getDueTasks,
       addAutomation, updateAutomation, removeAutomation, toggleAutomation, recordAutomationRun, getActiveAutomations,
       addUnassignedConversation, addConversation, forkSimulationConversation, replaceConversationMessages, removeConversation, renameConversation, setActiveConversation, setConversationPinned, reorderConversations,
-      addMessageToConversation, clearConversation, truncateMessagesAfter, keepMessagesThrough, updateMessageContent, deleteMessage, updateSimulation, updateSimulationWith, pushSystemIndicatorLines, getActiveConversation,
+      addMessageToConversation, clearConversation, updateMessagesWith, truncateMessagesAfter, keepMessagesThrough, updateMessageContent, deleteMessage, updateSimulation, updateSimulationWith, pushSystemIndicatorLines, getActiveConversation,
       addFolder, addVaultFolder, updateFolder, removeFolder,
       syncFolderFromDisk, moveFolderIntoFolder, promoteSubFolder,
       addSubFolder, updateSubFolder, removeSubFolder,
