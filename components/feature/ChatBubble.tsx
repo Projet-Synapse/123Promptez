@@ -12,7 +12,7 @@ import { layoutRoleplayBubbles } from '@/services/roleplayBubbles';
 import { stripHistoryMarkers } from '@/services/historyMarker';
 import { normalizeMemoryKey } from '@/types/simulationMemory';
 import { TIME_MARKER_PREFIX } from '@/types/simulationClock';
-import { isSystemIndicator, readSystemIndicator, parseIndicatorLine } from '@/services/systemIndicators';
+import { isSystemIndicator, readSystemIndicator, parseIndicatorLine, compactIndicatorLines, summarizeIndicatorLines } from '@/services/systemIndicators';
 
 const RP_ACCENT = '#9B59B6';
 
@@ -130,6 +130,7 @@ export function ChatBubble({
   const charBubbleBg = simThemeColors?.assistantBubble || C.bgCard;
   const themeAccent = simThemeColors?.accent || RP_ACCENT;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [indicatorExpanded, setIndicatorExpanded] = useState(false);
   const isUser = message.role === 'user';
   const isToolResults = isUser && message.content.startsWith('[RÉSULTATS D\'OUTILS');
   const isQuestionnaireAnswers = isUser && message.content.startsWith('[RÉPONSES AU QUESTIONNAIRE]');
@@ -165,10 +166,34 @@ export function ChatBubble({
   }, [roleplayMode, isUser, isSyntheticCard, message.content, rpNames, rpPersonaNames, presentNpcNames]);
 
   if (isSystemIndicator(message.content)) {
-    const lines = readSystemIndicator(message.content).map(parseIndicatorLine);
+    const rawLines = compactIndicatorLines(readSystemIndicator(message.content));
+    const lines = rawLines.map(parseIndicatorLine);
+    const { collapsible, summary } = summarizeIndicatorLines(rawLines);
+    const hasAction = (line: ReturnType<typeof parseIndicatorLine>) =>
+      (!!line.changeId && !!indicatorChangeState?.(line.changeId) && !!onIndicatorChangeAction)
+      || (!!line.regenFor && line.regenFor === indicatorRegenFor && !!onIndicatorRegenerate);
+    // Replié : seules les lignes avec un bouton (Annuler, Régénérer…) restent visibles.
+    const shown = collapsible && !indicatorExpanded ? lines.filter(hasAction) : lines;
     return (
       <View style={{ alignItems: 'center', marginVertical: Spacing.xs, gap: 2 }}>
-        {lines.map((line, i) => {
+        {collapsible ? (
+          <Pressable
+            onPress={() => setIndicatorExpanded((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={indicatorExpanded ? 'Afficher moins' : 'Afficher plus'}
+            style={({ pressed }) => [{
+              flexDirection: 'row', alignItems: 'center', gap: 5,
+              paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill,
+              backgroundColor: 'rgba(12,12,18,0.35)', borderWidth: 1, borderColor: themeAccent + '33', maxWidth: '96%',
+            }, pressed && { opacity: 0.6 }]}
+          >
+            <MaterialIcons name="info-outline" size={11} color="rgba(255,255,255,0.7)" />
+            <Text style={{ fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.75)', flexShrink: 1 }}>{summary}</Text>
+            <Text style={{ fontSize: 10, fontWeight: '800', color: '#fff' }}>{indicatorExpanded ? 'Afficher moins' : 'Afficher plus'}</Text>
+            <MaterialIcons name={indicatorExpanded ? 'expand-less' : 'expand-more'} size={12} color="#fff" />
+          </Pressable>
+        ) : null}
+        {shown.map((line, i) => {
           const state = line.changeId ? indicatorChangeState?.(line.changeId) : undefined;
           const actionLabel = state === 'applied' ? 'Annuler' : state === 'suggested' ? 'Appliquer' : state === 'undone' ? 'Rétablir' : null;
           return (

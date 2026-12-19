@@ -39,7 +39,7 @@ export function readSystemIndicator(content: string): string[] {
 export function appendSystemIndicator(content: string, lines: string[]): string {
   const all = readSystemIndicator(content);
   for (const l of lines.map((x) => x.trim()).filter(Boolean)) if (!all.includes(l)) all.push(l);
-  return SYSTEM_INDICATOR_PREFIX + all.join('\n');
+  return SYSTEM_INDICATOR_PREFIX + compactIndicatorLines(all).join('\n');
 }
 
 /** Retire les indicateurs d'un historique destiné à l'IA. */
@@ -139,3 +139,66 @@ export function parseIndicatorLine(line: string): { text: string; changeId?: str
   return { text: text.replace(REF_RE, ''), changeId: m[1], ...(regenFor ? { regenFor } : {}) };
 }
 
+
+// ── Regroupement des mises à jour de mémoire ─────────────────────────────────
+
+const MANUAL_EDIT_RE = /^Mémoire mise à jour \(par toi\) : (persona|fiche|lien|lieu|faction|élément)(?: (.*?))?$/;
+
+/** Décompose « Mémoire mise à jour (par toi) : lieu Usine » (modification simple uniquement). */
+export function parseManualEditLine(line: string): { label: string; name: string } | null {
+  const text = parseIndicatorLine(line).text.trim();
+  if (/\((ajoutée|supprimée)\)$/.test(text)) return null;
+  const m = text.match(MANUAL_EDIT_RE);
+  return m ? { label: m[1], name: (m[2] ?? '').trim() } : null;
+}
+
+/**
+ * Supprime doublons et frappes intermédiaires : « lieu », « lieu U », « lieu Us »… « lieu Usine »
+ * consécutifs ne gardent que la dernière version (aussi pour les conversations déjà enregistrées).
+ */
+export function compactIndicatorLines(lines: string[]): string[] {
+  const out: string[] = [];
+  for (const raw of lines.map((l) => String(l ?? '').trim()).filter(Boolean)) {
+    if (out.includes(raw)) continue;
+    const cur = parseManualEditLine(raw);
+    const prevLine = out[out.length - 1];
+    const prev = prevLine !== undefined ? parseManualEditLine(prevLine) : null;
+    if (cur && prev && prev.label === cur.label
+      && (cur.name.startsWith(prev.name) || prev.name.startsWith(cur.name))) {
+      out[out.length - 1] = raw;
+      continue;
+    }
+    out.push(raw);
+  }
+  return out;
+}
+
+export function isMemoryIndicatorLine(line: string): boolean {
+  const t = parseIndicatorLine(line).text;
+  return /^Mémoire (mise à jour|initialisée)/.test(t)
+    || /^(Nouveau personnage|Nouvel objet|Objet retiré|Nouvelle compétence)/.test(t)
+    || /\(par toi\)$/.test(t);
+}
+
+/**
+ * Indicateurs consécutifs fusionnés en un seul bloc d'affichage : null si le message i suit
+ * déjà un indicateur (affiché avec le précédent), sinon le contenu fusionné.
+ */
+export function mergedIndicatorContentAt(messages: { content?: unknown }[], i: number): string | null {
+  const c = String(messages[i]?.content ?? '');
+  if (!isSystemIndicator(c)) return c;
+  if (i > 0 && isSystemIndicator(messages[i - 1]?.content)) return null;
+  const lines: string[] = [];
+  for (let j = i; j < messages.length && isSystemIndicator(messages[j]?.content); j++) {
+    lines.push(...readSystemIndicator(String(messages[j]?.content ?? '')));
+  }
+  return makeSystemIndicator(compactIndicatorLines(lines));
+}
+
+/** Résumé compact d'un bloc (replié par défaut au-delà de 2 lignes). */
+export function summarizeIndicatorLines(lines: string[]): { collapsible: boolean; summary: string } {
+  const n = lines.length;
+  if (n <= 2) return { collapsible: false, summary: '' };
+  const mem = lines.filter(isMemoryIndicatorLine).length;
+  return { collapsible: true, summary: mem > 0 ? `Mémoire mise à jour (${n} modifications)` : `${n} notifications` };
+}
