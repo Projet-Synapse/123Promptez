@@ -30,6 +30,7 @@ import {
   type CharacterLifeStatus,
   normalizeLinkSubsection,
   normalizeKind,
+  normalizePlaceKind,
   normalizeFactionKind,
   normalizeFactionMembers,
   MEMORY_PLACE_KINDS,
@@ -63,7 +64,7 @@ import {
 type ChatMsg = { role: 'user' | 'assistant' | 'system'; content: string };
 
 /** Extrait un objet JSON d'une réponse modèle (tolère ```json). */
-function itemsFromLlmArray(
+export function itemsFromLlmArray(
   arr: any,
   section: 'persona' | 'characters' | 'links' | 'places' | 'factions',
 ): SimulationMemoryItem[] {
@@ -109,7 +110,9 @@ function itemsFromLlmArray(
       );
     }
     if (section === 'places') {
-      base.kind = normalizeKind(r.kind ?? r.type ?? r.placeType, MEMORY_PLACE_KINDS, 'lieux');
+      // Type explicite seulement : sans type reconnu, on laisse vide pour que la
+      // fusion garde le type actuel (sinon chaque passe reforçait « lieux »).
+      base.kind = normalizePlaceKind(r.kind ?? r.type ?? r.placeType ?? r.category);
     }
     if (section === 'factions') {
       base.kind = normalizeFactionKind(r.kind ?? r.type ?? r.factionType, 'populations');
@@ -914,8 +917,13 @@ export function applyManualMemoryEdit(
       to: patch.to !== undefined ? (patch.to || undefined) : it.to,
       characterCategory,
       linkSubsection: patch.linkSubsection ?? it.linkSubsection,
+      // Type choisi dans la fiche (Map / Factions) : il était ignoré jusqu'ici.
       kind: patch.kind !== undefined
-        ? (section === 'factions' ? normalizeFactionKind(patch.kind, it.kind ?? 'populations') : (String(patch.kind).trim() || it.kind))
+        ? (section === 'places'
+          ? (normalizePlaceKind(patch.kind) ?? it.kind)
+          : section === 'factions'
+            ? normalizeFactionKind(patch.kind, it.kind ?? 'populations')
+            : (String(patch.kind ?? '').trim() || it.kind))
         : it.kind,
       members: patch.members !== undefined ? normalizeFactionMembers(patch.members) : it.members,
       aliases: patch.aliases !== undefined ? (patch.aliases.trim() ? patch.aliases : undefined) : it.aliases,
