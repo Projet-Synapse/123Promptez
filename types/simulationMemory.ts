@@ -1216,5 +1216,27 @@ export function normalizeKind(raw: unknown, keys: readonly string[], fallback: s
   return hit ?? fallback;
 }
 
+/** Synonymes (FR/EN, singulier/pluriel) reconnus pour le type d'un lieu de la Map. */
+const PLACE_KIND_SYNONYMS: Record<string, readonly string[]> = {
+  pays: ['pays', 'country', 'countries', 'nation', 'nations', 'royaume', 'royaumes', 'kingdom', 'empire', 'empires', 'etat', 'etats', 'state', 'continent', 'continents', 'monde', 'mondes', 'world', 'planete', 'planetes', 'planet'],
+  villes: ['ville', 'villes', 'city', 'cities', 'town', 'towns', 'village', 'villages', 'cite', 'cites', 'capitale', 'capitales', 'metropole', 'bourg', 'hameau'],
+  zones: ['zone', 'zones', 'area', 'areas', 'quartier', 'quartiers', 'district', 'districts', 'region', 'regions', 'province', 'provinces', 'territoire', 'territoires', 'foret', 'forets', 'forest', 'desert', 'montagne', 'montagnes', 'banlieue', 'secteur', 'secteurs', 'comte', 'contree', 'neighborhood', 'neighbourhood'],
+  lieux: ['lieu', 'lieux', 'place', 'places', 'location', 'batiment', 'batiments', 'building', 'piece', 'pieces', 'room', 'endroit', 'endroits', 'site', 'maison', 'immeuble'],
+};
+
+/** Type d'un lieu (pays / villes / zones / lieux) : accepte synonymes, accents,
+ *  majuscules, singulier/pluriel. Renvoie undefined si la valeur est vide ou
+ *  inconnue, pour que l'appelant garde le type actuel au lieu de forcer « lieux ». */
+export function normalizePlaceKind(raw: unknown): (typeof MEMORY_PLACE_KINDS)[number] | undefined {
+  const v = String(raw ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  if (!v) return undefined;
+  for (const k of MEMORY_PLACE_KINDS) if (v === k) return k;
+  const words = v.split(/[^a-z]+/).filter(Boolean);
+  for (const k of MEMORY_PLACE_KINDS) {
+    if (words.some((w) => PLACE_KIND_SYNONYMS[k].includes(w))) return k;
+  }
+  return undefined;
+}
+
 export const MEMORY_FACTION_KINDS = ['populations', 'institutions', 'teams', 'lignees'] as const;
 export const MEMORY_FACTION_KIND_LABELS: Record<string, string> = { populations: 'Populations', institutions: 'Institutions', teams: 'Teams', lignees: 'Lignées' };
