@@ -9,6 +9,10 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+
+- **Réinitialiser le roleplay efface aussi toute la mémoire de la partie** : personnages, liens, lieux, factions et faits appris, ainsi que la fin de partie, les choix aux dilemmes, la scène suivie, le journal des changements et le contenu des modules rempli par la partie (inventaire, compétences, étapes de vie, messages, numéros, besoins). Les fiches du monde, des personnages et des personas, l’album, les contacts, les réglages et les points de sauvegarde sont conservés. Une mise à jour de mémoire en cours au moment du reset ne peut plus réécrire l’ancienne mémoire. Le message de confirmation le précise.
+
 ## 2.1.0 — 2026-12-18
 
 ### En bref — version 2.1.0
