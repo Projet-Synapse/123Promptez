@@ -9,7 +9,6 @@ import { getSupabaseClient } from '@/template';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { buildCapabilitiesPrompt, buildWorkspaceContextPrompt } from '@/services/agentCapabilities';
 import { isOllamaModel, ollamaModelName, streamOllamaChat } from '@/services/ollamaService';
-import { RP_MIN_TEMPERATURE, RP_REPEAT_PENALTY } from '@/services/roleplayRepetition';
 import { sanitizeHistory } from '@/services/historyMarker';
 import { defaultRules, type RuleRender } from '@/services/roleplayRules';
 import { recordLastPrompt } from '@/services/lastPrompt';
@@ -238,23 +237,18 @@ export async function sendChatMessage(
   // même rôle (ex. résultats d'outils [RÉSULTATS D'OUTILS] suivis du vrai
   // message utilisateur) provoquent une erreur 400 — « réponse vide au 2e
   // message ». On fusionne les doublons consécutifs.
+  // On ne conserve que { role, content } : jamais de champ annexe (thinking, etc.) dans l'historique envoyé.
   const messages: ChatMessage[] = [];
   for (const m of raw) {
     const prev = messages[messages.length - 1];
     if (prev && prev.role === m.role) prev.content += `\n\n${m.content}`;
-    else messages.push({ ...m });
+    else messages.push({ role: m.role, content: m.content });
   }
   // « Voir le prompt envoyé » (Règles de l'IA) : en mémoire seulement.
   recordLastPrompt(messages, !!roleplay);
 
-  // Réglages de roleplay : un peu plus de variété (température plancher) et, sur
-  // les moteurs locaux, une pénalité de répétition. Le moteur xAI/Claude passe
-  // par l'Edge Function, qui ne transmet pas de pénalité : seule la température
-  // s'applique.
-  const temperature = roleplay
-    ? Math.max(bot.llmConfig.temperature, RP_MIN_TEMPERATURE)
-    : bot.llmConfig.temperature;
-  const repeatPenalty = roleplay ? RP_REPEAT_PENALTY : undefined;
+  // Respect strict de la température réglée par l'utilisatrice (sans plancher forcé ni pénalité de répétition forcée).
+  const temperature = bot.llmConfig.temperature;
 
   const local = bot.llmConfig.localAI;
   if (local?.enabled) {
@@ -265,12 +259,14 @@ export async function sendChatMessage(
     let localPartial = '';
     return withCloudFallback({
       local: () => localCompletion({ config: local, purpose: 'narrative', messages,
-        temperature, repeatPenalty, maxTokens: roleplay?.maxTokens ?? bot.llmConfig.maxTokens,
+        temperature, maxTokens: roleplay?.maxTokens ?? bot.llmConfig.maxTokens,
         stream: bot.llmConfig.streaming, android: Platform.OS === 'android', signal,
-        onToken: (t) => { localPartial = t; onToken?.(t); } }),
+        onToken: (t) => { localPartial = t; onToken?.(t); },
+        onThinking: extra?.onThinking }),
       partialText: () => localPartial,
       cloud: () => {
         onToken?.('');
+        extra?.onThinking?.('');
         return sendChatMessage(userMessage, history, {
           ...bot, llmConfig: { ...bot.llmConfig, model: LOCAL_FALLBACK_MODEL,
             localAI: { ...local, enabled: false } },
@@ -296,7 +292,6 @@ export async function sendChatMessage(
         model: ollamaModelName(model),
         messages,
         temperature,
-        repeatPenalty,
         maxTokens: roleplay?.maxTokens,
         truncationNote: (roleplay?.rules ?? extra?.rules ?? defaultRules)('localTruncatedNote'),
         thinking: extra?.thinking === true,
