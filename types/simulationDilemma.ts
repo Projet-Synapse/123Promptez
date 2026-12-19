@@ -133,8 +133,8 @@ export function buildDilemmaChoicesBlock(choices: SimulationDilemmaChoice[], cur
     : '';
   if (!lines.length && !cur) return '';
   // Sans choix passé, seule la 1re ligne du bloc (son titre) précède le choix du tour.
-  const block = rules('dilemmaChoices', { liste: lines.join('\n') });
-  const out = [lines.length ? block : block.split('\n')[0]];
-  if (cur) out.push(cur);
+  const block = rules('dilemmaChoices', { liste: lines.join('\n') }).trim();
+  const out = [lines.length ? block : (block.split('\n')[0] ?? '')].filter(Boolean);
+  if (cur.trim()) out.push(cur.trim());
   return out.join('\n');
 }

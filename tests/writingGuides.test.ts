@@ -67,7 +67,7 @@ describe('guides dans le prompt', () => {
     const b = { ...makeWritingGuide('autre', 'x'.repeat(10) + '\n##### T\n' + 'mot '.repeat(2000)), enabled: true };
     const off = { ...makeWritingGuide('éteint', '##### Off\nNe doit pas apparaître.'), enabled: false };
     const block = buildWritingGuidesBlock([a, b, off]);
-    expect(block).toContain('GUIDES D’ÉCRITURE DE LA JOUEUSE');
+    expect(block).toContain('### Guides d’écriture');
     expect(block).toContain('#### rythme');
     expect(block).not.toContain('Ne doit pas apparaître');
     expect(block.length).toBeLessThan(WRITING_GUIDES_BUDGET + 400);

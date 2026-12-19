@@ -53,27 +53,31 @@ describe('fiche personnage : langue parlée', () => {
 });
 
 describe('fiche condensée de fin de prompt', () => {
-  it('affiche la langue parlée du personnage présent, rien pour les autres', () => {
-    const block = buildCharacterGuardBlock([homelander, stillwell], ['Homelander entre dans la pièce.']);
+  it('vide par défaut (page blanche) et active si la joueuse surcharge guardIntro/guardLanguage', () => {
+    expect(buildCharacterGuardBlock([homelander, stillwell], ['Homelander entre dans la pièce.'])).toBe('');
+    const rules = createRuleRenderer({ guardIntro: 'Personnages :', guardLanguage: 'Langue parlée : {langue_parlee}.' });
+    const block = buildCharacterGuardBlock([homelander, stillwell], ['Homelander entre dans la pièce.'], rules);
     expect(block).toContain('- Homelander');
     expect(block).toContain('Langue parlée : anglais américain.');
     expect(block.match(/Langue parlée/g)?.length).toBe(1);
-    expect(buildCharacterGuardBlock([stillwell], ['Madelyn Stillwell sourit.'])).not.toContain('Langue parlée');
+    expect(buildCharacterGuardBlock([stillwell], ['Madelyn Stillwell sourit.'], rules)).not.toContain('Langue parlée');
   });
-  it('un personnage avec SEULEMENT une langue apparaît quand même', () => {
+  it('un personnage avec SEULEMENT une langue apparaît quand même si le bloc est activé', () => {
     const only = emptyMemoryItem({ name: 'Kimiko', spokenLanguage: 'japonais' });
-    expect(buildCharacterGuardBlock([only], ['Kimiko est là.'])).toContain('Langue parlée : japonais.');
+    const rules = createRuleRenderer({ guardIntro: 'Personnages :', guardLanguage: 'Langue parlée : {langue_parlee}.' });
+    expect(buildCharacterGuardBlock([only], ['Kimiko est là.'], rules)).toContain('Langue parlée : japonais.');
     expect(selectPresentCharacters([only], []).map((c) => c.name)).toEqual(['Kimiko']);
   });
   it('texte de la fiche borné', () => {
     const long = emptyMemoryItem({ name: 'Bavard', spokenLanguage: 'x'.repeat(300) });
-    const line = buildCharacterGuardBlock([long], ['Bavard parle.']).split('\n').find((l) => l.includes('Langue parlée'))!;
+    const rules = createRuleRenderer({ guardIntro: 'Personnages :', guardLanguage: 'Langue parlée : {langue_parlee}.' });
+    const line = buildCharacterGuardBlock([long], ['Bavard parle.'], rules).split('\n').find((l) => l.includes('Langue parlée'))!;
     expect(line.length).toBeLessThan(120);
   });
   it('la phrase est une règle modifiable (Règles de l’IA)', () => {
     expect(ROLEPLAY_RULES.some((r) => r.id === 'guardLanguage')).toBe(true);
     expect(validateRuleOverride('guardLanguage', 'Il parle : {langue_parlee}.').errors).toEqual([]);
-    const rules = createRuleRenderer({ guardLanguage: 'Parle : {langue_parlee}.' });
+    const rules = createRuleRenderer({ guardIntro: 'Personnages :', guardLanguage: 'Parle : {langue_parlee}.' });
     expect(buildCharacterGuardBlock([homelander], ['Homelander'], rules)).toContain('Parle : anglais américain.');
   });
 });
@@ -99,17 +103,15 @@ describe('persona : langue parlée', () => {
 
 describe('une seule ligne de langue', () => {
   const line = getRuleDef('narrationLanguageLine').defaultText;
-  it('relie les champs, sans déduction ni origine', () => {
-    expect(line).toContain('{langue}');
-    expect(line).toContain('Langue parlée');
-    expect(line).not.toMatch(/dédui|origine|nationalit|univers|dernier recours|prime/i);
-    expect(line.split('\n')).toHaveLength(1);
+  it('vide par défaut (page blanche)', () => {
+    expect(line).toBe('');
   });
-  it('placée une seule fois, en fin de prompt, avec la langue du roleplay', () => {
+  it('n’est pas injectée par défaut, mais respecte la surcharge si définie', () => {
     const t = buildRoleplayTurn(emptySimulationData(), { narrationLanguage: 'es' });
     expect(t.stable).not.toContain('### LANGUE');
-    expect((t.volatile.match(/Langue : la narration/g) ?? [])).toHaveLength(1);
-    expect(t.volatile).toContain('sont en espagnol');
+    expect(t.volatile).not.toContain('Langue : la narration');
+    const custom = buildRoleplayTurn(emptySimulationData(), { narrationLanguage: 'es', ruleOverrides: { narrationLanguageLine: 'Narration en {langue}.' } });
+    expect(custom.volatile).toContain('Narration en espagnol.');
   });
   it('aucune ligne d’exemple, aucun nom de personnage ni de langue en dur', () => {
     expect(line).not.toMatch(/Homelander|américain|anglais|japonais|« [^»]*[.!?] »|exemple|ex\./i);
@@ -147,9 +149,9 @@ describe('prompt général neutralisé en roleplay', () => {
   });
   const bot: any = { kbSources: [], faqItems: [], llmConfig: { systemPrompt: 'Tu es un assistant. Réponds toujours en français, quelle que soit la langue de la question. Sois clair.' } };
   const ws: any = { systemPrompt: '', modes: [] };
-  it('buildSystemPrompt : retiré en roleplay, intact hors roleplay', () => {
+  it('buildSystemPrompt : le prompt système de la joueuse est transmis tel quel en roleplay comme en chat', () => {
     const rp = buildSystemPrompt(bot, ws, null, [], 'RÈGLES RP', { roleplay: true });
-    expect(rp).not.toMatch(/Réponds toujours en français/);
+    expect(rp).toContain('Réponds toujours en français');
     expect(rp).toContain('Sois clair.');
     expect(rp).not.toContain('Mode roleplay');
     expect(rp.startsWith('RÈGLES RP')).toBe(true);

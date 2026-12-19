@@ -65,6 +65,6 @@ export function formatNeedsForPrompt(needs: SimulationNeeds, rules: RuleRender =
   return [
     '#### Besoins du persona (0 = au plus bas, 100 = comblé)',
     ...lines,
-    rules('needsRule'),
-  ].join('\n');
+    rules('needsRule').trim(),
+  ].filter(Boolean).join('\n');
 }

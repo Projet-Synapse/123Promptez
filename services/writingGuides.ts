@@ -192,5 +192,5 @@ export function buildWritingGuidesBlock(guides: WritingGuide[] | undefined, rule
     parts.push('#### ' + g.name + '\n' + body);
     room -= g.name.length + body.length + 6;
   }
-  return head + '\n' + parts.join('\n');
+  return [head.trim(), ...parts].filter(Boolean).join('\n');
 }

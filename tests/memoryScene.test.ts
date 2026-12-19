@@ -16,7 +16,7 @@ describe('mémoire selon la scène', () => {
     const out = formatMemoryForPrompt(memory, 3);
     expect(out).toContain('- Perso2:');
     expect(out).not.toContain('- Perso3:');
-    expect(out).toContain('Aussi dans « Personnages », sans détail ici : Perso3, Perso4.');
+    expect(out).toContain('Aussi dans « Personnages » : Perso3, Perso4.');
   });
   it('présents suivis : en tête de la fiche condensée, même non cités', () => {
     const chars = [ch('Murphy'), ch('Ashley'), ch('Homelander')];
@@ -31,11 +31,11 @@ describe('mémoire selon la scène', () => {
       memory: { initialized: true, places: [{ name: 'Le hall', summary: 'Grand, froid, une seule sortie.' }] },
     });
     const t = buildRoleplayTurn(sim, {});
-    expect(t.volatile).toContain('Ce que l’on sait de ce lieu : Grand, froid, une seule sortie.');
-    expect(t.stable).not.toContain('Ce que l’on sait de ce lieu');
+    expect(t.volatile).toContain('À propos de ce lieu : Grand, froid, une seule sortie.');
+    expect(t.stable).not.toContain('À propos de ce lieu');
   });
   it('lieu sans fiche : seulement son nom', () => {
     const sim = normalizeSimulationData({ world: { title: 'T' }, liveScene: { place: 'Ailleurs', present: [] }, memory: { initialized: true } });
-    expect(buildRoleplayTurn(sim, {}).volatile).not.toContain('Ce que l’on sait');
+    expect(buildRoleplayTurn(sim, {}).volatile).not.toContain('À propos de ce lieu');
   });
 });

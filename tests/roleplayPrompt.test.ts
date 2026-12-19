@@ -22,12 +22,12 @@ function sim() {
 }
 
 describe('buildRoleplayTurn — lot 1', () => {
-  it('bloc stable : règles de narration sans exemple, et la règle de temps interdit les sauts en scène tendue', () => {
+  it('bloc stable : page blanche sans règles de narration ni règle de temps ajoutées par l’application', () => {
     const { stable } = buildRoleplayTurn(sim(), {});
-    expect(stable).toContain('RÈGLES DE NARRATION');
-    expect(stable).toContain('TECHNIQUES D’ÉCRITURE');
-    expect(stable).toContain('JAMAIS pendant une scène tendue');
-    expect(CLOCK_MARKER_RULE).toContain('JAMAIS pendant une scène tendue');
+    expect(stable).not.toContain('RÈGLES DE NARRATION');
+    expect(stable).not.toContain('TECHNIQUES D’ÉCRITURE');
+    expect(stable).toContain('Homelander');
+    expect(CLOCK_MARKER_RULE).toBe('');
   });
 
   it('le bloc stable ne dépend pas des messages récents (cache du moteur préservé)', () => {
@@ -36,14 +36,10 @@ describe('buildRoleplayTurn — lot 1', () => {
     expect(a).toBe(b);
   });
 
-  it('bloc volatile : le garde-fou vient EN DERNIER, après les injections du tour', () => {
-    const { volatile } = buildRoleplayTurn(sim(), { turnInjections: ['[MODE: COURT]'], recentTexts: ['Homelander entre.'] });
-    const iMode = volatile.indexOf('[MODE: COURT]');
-    const iGuard = volatile.indexOf('RAPPEL DE NARRATION');
-    expect(iMode).toBeGreaterThan(-1);
-    expect(iGuard).toBeGreaterThan(iMode);
-    expect(volatile).toContain(NARRATION_REMINDER);
-    expect(volatile).toContain('Homelander — 18 ans. Naïf, impulsif, se croit le héros.');
+  it('bloc volatile : les injections du tour passent, sans garde-fou imposé par défaut', () => {
+    const { volatile } = buildRoleplayTurn(sim(), { turnInjections: ['[AUTOMATISATION]'], recentTexts: ['Homelander entre.'] });
+    expect(volatile).toContain('[AUTOMATISATION]');
+    expect(volatile).not.toContain('RAPPEL DE NARRATION');
   });
 
   it('scène tendue : le volatile interdit [TEMPS], placé tout à la fin', () => {
@@ -113,42 +109,37 @@ describe('prompt stable sans exemple à recopier', () => {
     expect(chars.every((c) => c === 'Nom' || c === 'NomExactDuPersonnage' || c === '…')).toBe(true);
   });
 
-  it('langue : une seule ligne en fin de prompt, narration dans la langue du roleplay', () => {
+  it('langue : aucune ligne de langue forcée par défaut', () => {
     const { stable, volatile } = buildRoleplayTurn(sim(), { narrationLanguage: 'fr' });
     expect(stable).not.toContain('### LANGUE');
-    expect(volatile).toContain('Langue : la narration et les descriptions sont en français');
+    expect(volatile).not.toContain('Langue : la narration');
   });
 
-  it('les styles de narration ne valent pas contre la fiche', () => {
+  it('les styles prédéfinis n’ajoutent rien par défaut (page blanche)', () => {
     const s = sim();
     s.narrationStyleId = 'intrigue';
     const { stable } = buildRoleplayTurn(s, {});
-    expect(stable).toContain('la fiche de chaque personnage et l’état établi de la scène restent prioritaires sur ce style');
+    expect(stable).not.toContain('STYLE DE NARRATION');
   });
 });
 
 describe('rappel de scène', () => {
-  it('reprend la scène saisie par la joueuse, avec le principe de cohérence, juste avant la fiche condensée', () => {
+  it('reprend la scène saisie par la joueuse sous un en-tête neutre, sans consigne ajoutée', () => {
     const s = sim();
     s.world.currentScene = 'Il vient de perdre le contrôle et ne sait pas que quelqu’un a survécu.';
     const { volatile } = buildRoleplayTurn(s, { recentTexts: ['Homelander est là.'] });
-    const iScene = volatile.indexOf('RAPPEL DE SCÈNE');
-    const iGuard = volatile.indexOf('RAPPEL DE NARRATION');
-    expect(iScene).toBeGreaterThan(-1);
-    expect(iGuard).toBeGreaterThan(iScene);
+    expect(volatile).toContain('### Scène en cours');
     expect(volatile).toContain('ne sait pas que quelqu’un a survécu');
-    expect(volatile).toContain(KNOWLEDGE_RULE);
-    // Seuls le rappel de narration / la fiche (et éventuellement le temps continu) suivent.
-    expect(volatile.indexOf('Rappel de longueur')).toBeLessThan(iScene);
+    expect(volatile).not.toContain('RAPPEL DE NARRATION');
+    expect(KNOWLEDGE_RULE).toBe('');
   });
 
-  it('sans scène saisie, en début de partie : reprend la fin de l’introduction', () => {
+  it('sans scène saisie : ne duplique pas l’introduction dans le bloc volatile', () => {
     const s = sim();
     s.world.introduction = 'Première phrase du décor. ' + 'Phrase de remplissage. '.repeat(60) + 'Dernière phrase de la situation.';
-    const { volatile } = buildRoleplayTurn(s, { recentTexts: ['bonjour'] });
-    expect(volatile).toContain('Situation de départ (fin de l’introduction)');
-    expect(volatile).toContain('Dernière phrase de la situation.');
-    expect(volatile).not.toContain('Première phrase du décor.');
+    const { stable, volatile } = buildRoleplayTurn(s, { recentTexts: ['bonjour'] });
+    expect(stable).toContain('Première phrase du décor.');
+    expect(volatile).not.toContain('Situation de départ');
   });
 
   it('sans scène saisie, partie avancée : pas de rappel périmé', () => {

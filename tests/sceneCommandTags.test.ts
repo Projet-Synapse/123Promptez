@@ -52,13 +52,12 @@ describe('balises de commandes de l’IA', () => {
     sim = undoChangesForMessages(sim, ['rep1']);
     expect(sim.liveScene?.place).toBeUndefined();
   });
-  it('bloc « Règles de l’IA » dans le prompt, modifiable', () => {
+  it('bloc « Règles de l’IA » vide par défaut (page blanche) et modifiable', () => {
     const sim = normalizeSimulationData({ world: { title: 'T' }, features: { inventory: true } });
     const p = buildSimulationPromptInjection(sim, { split: true }).stable;
-    expect(p).toContain('COMMANDES DE SCÈNE');
-    expect(p).toContain('/objet');
+    expect(p).not.toContain('COMMANDES DE SCÈNE');
     const perso = buildSimulationPromptInjection(sim, { split: true, rules: createRuleRenderer({ sceneCommandTags: 'Initiative : {commandes}' }) }).stable;
     expect(perso).toContain('Initiative : - /');
-    expect(perso).toContain('FORMAT TECHNIQUE');
+    expect(perso).toContain('/objet');
   });
 });

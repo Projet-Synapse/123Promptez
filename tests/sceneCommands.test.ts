@@ -118,8 +118,8 @@ describe('scène dans le prompt', () => {
   it('lieu et présents dans l’état du monde (blocs modifiables)', () => {
     const sim = normalizeSimulationData({ world: { title: 'T', clock: '2026-03-14 21:30' }, liveScene: { place: 'Le hall', present: ['Murphy'] } });
     const v = buildRoleplayTurn(sim, {}).volatile;
-    expect(v).toContain('Lieu actuel de la scène : Le hall.');
-    expect(v).toContain('Personnages présents dans la scène : Murphy.');
+    expect(v).toContain('Lieu actuel : Le hall.');
+    expect(v).toContain('Personnages présents : Murphy.');
     const perso = buildRoleplayTurn(sim, { ruleOverrides: { scenePlaceLine: 'Où : {lieu}' } }).volatile;
     expect(perso).toContain('Où : Le hall');
   });

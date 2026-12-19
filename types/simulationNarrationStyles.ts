@@ -82,5 +82,7 @@ export function narrationStyleRuleId(id: string): RoleplayRuleId {
 
 export function formatNarrationStyleForPrompt(id?: string | null, rules: RuleRender = defaultRules): string {
   const s = getNarrationStyle(id);
-  return [`### STYLE DE NARRATION — ${s.name}`, rules(narrationStyleRuleId(s.id)), rules('styleNote')].join('\n');
+  const body = [rules(narrationStyleRuleId(s.id)), rules('styleNote')].map((x) => x.trim()).filter(Boolean);
+  if (!body.length) return '';
+  return [`### STYLE DE NARRATION — ${s.name}`, ...body].join('\n');
 }

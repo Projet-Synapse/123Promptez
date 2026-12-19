@@ -565,9 +565,12 @@ export function formatFeaturesForPrompt(
   const rules = opts?.rules ?? defaultRules;
   const blocks: string[] = [];
   if (features.needs) {
-    blocks.push(opts?.needsInVolatile
-      ? `#### Besoins du persona\n${rules('needsVolatileNote')}`
-      : formatNeedsForPrompt(emptyNeeds(content.needs), rules));
+    if (opts?.needsInVolatile) {
+      const note = rules('needsVolatileNote').trim();
+      if (note) blocks.push(`#### Besoins du persona\n${note}`);
+    } else {
+      blocks.push(formatNeedsForPrompt(emptyNeeds(content.needs), rules));
+    }
   }
 
   if (features.inventory) {
@@ -575,11 +578,14 @@ export function formatFeaturesForPrompt(
       const desc = it.description ? ` — ${it.description}` : '';
       return `- ${it.name} ×${it.quantity}${desc}`;
     });
-    blocks.push([
-      '#### Inventaire du persona',
-      lines.length ? lines.join('\n') : '(vide pour l’instant)',
-      rules('inventoryRule'),
-    ].join('\n'));
+    const invRule = rules('inventoryRule').trim();
+    if (lines.length || invRule) {
+      blocks.push([
+        '#### Inventaire du persona',
+        lines.length ? lines.join('\n') : '(vide pour l’instant)',
+        invRule,
+      ].filter(Boolean).join('\n'));
+    }
   }
   if (features.skills && content.skills.length) {
     const lines = content.skills.slice(0, maxPer).map((it) => {
@@ -590,13 +596,13 @@ export function formatFeaturesForPrompt(
     blocks.push([
       '#### Compétences du persona (niveaux 0–10)',
       ...lines,
-      rules('skillsRules'),
-    ].join('\n'));
+      rules('skillsRules').trim(),
+    ].filter(Boolean).join('\n'));
   }
   if (features.skills && content.lifeStages?.length) {
     const lines = content.lifeStages.slice(0, maxPer).map((s) =>
       `- ${s.title}${s.when ? ` (${s.when})` : ''}${s.description ? ` — ${s.description}` : ''}${s.impact ? ` → impact : ${s.impact}` : ''}`);
-    blocks.push(`#### Étapes de vie du persona (faits établis, à respecter)\n${lines.join('\n')}`);
+    blocks.push(`#### Étapes de vie du persona\n${lines.join('\n')}`);
   }
   if (features.album && content.album.length) {
     const lines = content.album.slice(0, maxPer).map((it) => {
@@ -608,12 +614,12 @@ export function formatFeaturesForPrompt(
   if (features.messages) {
     if (content.contacts?.length) {
       blocks.push(
-        `#### Contacts (peuvent écrire au persona)\n`
+        `#### Contacts\n`
         + content.contacts.slice(0, maxPer).map((c) => `- ${c.name}${c.number ? ` (${c.number})` : ''}`).join('\n'),
       );
     }
     if (content.personaNumber) {
-      blocks.push(`#### Numéro du persona joueur\n${content.personaNumber} (le joueur peut le donner aux personnages)`);
+      blocks.push(`#### Numéro du persona joueur\n${content.personaNumber}`);
     }
     if (content.messages.length) {
       const lines = content.messages.slice(0, maxPer).map((it) => {
@@ -623,12 +629,13 @@ export function formatFeaturesForPrompt(
       });
       blocks.push(`#### Messages d’interaction\n${lines.join('\n')}`);
     }
-    blocks.push(rules('messagesRule'));
+    const msgRule = rules('messagesRule').trim();
+    if (msgRule) blocks.push(msgRule);
   }
 
   if (!blocks.length) return '';
   return [
-    rules('featuresHeader'),
+    rules('featuresHeader').trim(),
     ...blocks,
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }

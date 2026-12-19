@@ -107,11 +107,9 @@ describe('cohérence', () => {
 });
 
 describe('règles de l’IA', () => {
-  it('les textes par défaut enseignent les interrupteurs, sans ordre imposé', () => {
-    expect(getRuleDef('outputFormat').defaultText).toContain('[/narration]');
-    expect(getRuleDef('outputFormat').defaultText).toContain('indépendants');
-    expect(getRuleDef('formatReminder').defaultText).not.toContain('puis');
-    expect(getRuleDef('formatReminder').defaultText).toContain('[/personnage NomExactDuPersonnage]');
+  it('les blocs de format sont vides par défaut (page blanche) et acceptent des surcharges libres', () => {
+    expect(getRuleDef('outputFormat').defaultText).toBe('');
+    expect(getRuleDef('formatReminder').defaultText).toBe('');
   });
   it('une surcharge avec l’ancienne syntaxe ne déclenche pas d’avertissement', () => {
     expect(validateRuleOverride('outputFormat', '<<<narr>>> narration\n<<<char:Nom>>> perso').warnings).toHaveLength(0);
