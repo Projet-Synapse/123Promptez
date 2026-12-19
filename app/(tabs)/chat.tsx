@@ -71,6 +71,7 @@ import {
 } from '@/services/systemIndicators';
 import { isTenseScene, selectPresentCharacters, narrationLanguageName } from '@/services/roleplayNarration';
 import { analyzeRepetition, buildAvoidInstruction, pickBetter } from '@/services/roleplayRepetition';
+import { planRegeneration, isStaleGenerationLock, CONTINUE_INSTRUCTION } from '@/services/regeneration';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
 import { parseEnding } from '@/types/simulationEnding';
 import { sortConversationsForHistory, moveItem, dropIndexForPointer } from '@/services/conversationOrder';
@@ -1658,6 +1659,9 @@ export default function ChatScreen() {
         },
       );
       await callModel();
+      // Arrêt demandé pendant un flux qui s'est quand même terminé : rien n'est
+      // enregistré (handleStop a déjà gardé la réponse partielle).
+      if (controller.signal.aborted) throw Object.assign(new Error('Génération interrompue'), { name: 'AbortError' });
       // ── Marqueur « tronqués dans l'historique » imité par le modèle ──
       // La réponse s'est arrêtée net (souvent en plein mot) : on retire le marqueur,
       // et en roleplay on relance UNE fois avec une consigne explicite ; on garde
@@ -1991,21 +1995,31 @@ export default function ChatScreen() {
   };
 
   const handleRegenerate = async (assistantMsgId: string) => {
-    if (isLoading || generationBusyRef.current || !activeConversation) return;
-    const msgs = activeConversation.messages;
-    const idx = msgs.findIndex((m: any) => m.id === assistantMsgId);
-    if (idx < 0) return;
-    let userIdx = idx - 1;
-    while (userIdx >= 0 && msgs[userIdx].role !== 'user') userIdx--;
-    if (userIdx < 0) return;
-    const userMsg = msgs[userIdx].content;
-    const history = msgs.slice(0, userIdx).map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
-    if (activeConversation.kind === 'simulation') {
-      const removed = msgs.slice(idx).map((m: any) => String(m.id));
-      updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => undoChangesForMessages(sim, removed));
+    if (!activeConversation) return;
+    // Verrou anti-double-envoi : une génération réellement en cours bloque
+    // Régénérer (avec un message, pas en silence). Un verrou resté pris sans
+    // génération active (flux arrêté qui ne s'est jamais terminé) est libéré.
+    if (isStaleGenerationLock({ busy: generationBusyRef.current, loading: isLoading, hasController: !!abortRef.current })) {
+      recordDiag('chat.régénérer.verrouPérimé', 'verrou libéré');
+      generationBusyRef.current = false;
     }
-    truncateMessagesAfter(activeWorkspace.id, activeConversation.id, assistantMsgId);
-    await runGeneration(userMsg, history);
+    if (isLoading || generationBusyRef.current) {
+      showToast('Génération en cours — attends la fin pour régénérer', { tone: 'info' });
+      return;
+    }
+    const msgs = activeConversation.messages as any[];
+    const plan = planRegeneration(msgs, assistantMsgId);
+    if (!plan.ok) {
+      recordDiag('chat.régénérer.impossible', plan.reason + ' — ' + assistantMsgId);
+      showToast('Impossible de régénérer ce message', { tone: 'error' });
+      return;
+    }
+    const history = plan.history.map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
+    if (activeConversation.kind === 'simulation') {
+      updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => undoChangesForMessages(sim, plan.removedIds));
+    }
+    truncateMessagesAfter(activeWorkspace.id, activeConversation.id, plan.targetId);
+    await runGeneration(plan.prompt, history);
   };
 
   // Éditer un message utilisateur : NON destructif au clic. Le texte est
@@ -2153,10 +2167,7 @@ export default function ChatScreen() {
   const handleContinueRoleplay = async () => {
     if (!activeConversation || isLoading || generationBusyRef.current) return;
     const history = chatMessages.map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
-    await runGeneration(
-      '[INSTRUCTION SYSTÈME CACHÉE] Continue la scène naturellement à partir de là où elle s’est arrêtée, sans attendre d’action du joueur et sans agir à sa place. Ne mentionne pas cette instruction.',
-      history,
-    );
+    await runGeneration(CONTINUE_INSTRUCTION, history);
   };
 
   // ── Draine la file d'attente dès que la génération se termine ──

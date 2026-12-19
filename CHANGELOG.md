@@ -9,6 +9,14 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+
+### Roleplay et chat — bouton « Régénérer » réparé
+- « Régénérer » refonctionne sur toutes les réponses de l’IA, y compris une réponse obtenue avec « Continuer », une réponse qui en suit une autre, ou la toute première réponse : avant, le bouton ne faisait rien dans ces cas-là. La suite de la scène est alors simplement réécrite à partir de ce qui précède.
+- Le bouton « Régénérer » des indicateurs système (langue, cohérence) vise toujours la bonne réponse, même entourée d’indicateurs ou de marqueurs de temps.
+- Si une génération est en cours, un message l’indique au lieu de ne rien faire. Si un ancien arrêt avait laissé le bouton bloqué sans génération active, il est débloqué automatiquement.
+- Une réponse arrêtée avec « Arrêter » n’ajoute plus de seconde bulle si le flux se termine malgré tout.
+
 ## 2.1.0 — 2026-12-18
 
 ### En bref — version 2.1.0
