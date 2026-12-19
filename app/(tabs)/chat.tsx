@@ -1507,7 +1507,7 @@ export default function ChatScreen() {
     if (target) {
       if (streamingText.trim()) {
         // Keep partial response if any
-        addMessageToConversation(target.wsId, target.convId, { role: 'assistant', content: (activeConversation?.kind === 'simulation' ? extractCommandTags(streamingText).text : streamingText) + '\n\n_[Génération interrompue]_', thinking: (activeConversation?.kind === 'simulation' ? undefined : (lastThinkingRef.current || undefined)) });
+        addMessageToConversation(target.wsId, target.convId, { role: 'assistant', content: (activeConversation?.kind === 'simulation' ? extractCommandTags(streamingText).text : streamingText) + '\n\n_[Génération interrompue]_', thinking: lastThinkingRef.current || undefined });
       } else {
         // Arrêt AVANT le premier token : une bulle explicite évite le message
         // utilisateur orphelin (et garde l'affordance « régénérer » visible).
@@ -1765,7 +1765,7 @@ export default function ChatScreen() {
         // le réémettra au tour suivant, après avoir vu les résultats d'outils.
         const cleanContent = stripQuestionnaire(stripToolCalls(finalContent, toolCalls));
         if (cleanContent.trim()) {
-          addMessageToConversation(activeWorkspace.id, activeConversation.id, { role: 'assistant', content: cleanContent, thinking: (activeConversation?.kind === 'simulation' ? undefined : (lastThinkingRef.current || undefined)) });
+          addMessageToConversation(activeWorkspace.id, activeConversation.id, { role: 'assistant', content: cleanContent, thinking: lastThinkingRef.current || undefined });
         }
         try {
           const outcomes: { call: ClientToolCall; outcome: ToolOutcome }[] = [];
@@ -1931,7 +1931,7 @@ export default function ChatScreen() {
       const replyMsgId = addMessageToConversation(activeWorkspace.id, activeConversation.id, {
         role: 'assistant',
         content: finalContent,
-        thinking: (activeConversation?.kind === 'simulation' ? undefined : (lastThinkingRef.current || undefined)),
+        thinking: lastThinkingRef.current || undefined,
         questionnaire: questionnaireData ?? undefined,
         dilemma: dilemmaData ?? undefined,
       });
@@ -3296,11 +3296,14 @@ export default function ChatScreen() {
 
             {streamingText ? (
               isSimulation ? (
-                <View style={{ marginBottom: Spacing.md, paddingHorizontal: Spacing.xs, flexDirection: 'row' }}>
-                  <View style={{ flex: 1 }}>
-                    <MarkdownView content={stripCommandTagsForDisplay(stripTimeMarker(throttledStream))} variant="narration" />
+                <View style={{ marginBottom: Spacing.md, paddingHorizontal: Spacing.xs, gap: Spacing.xs }}>
+                  {thinkingText ? <ThinkingCard text={thinkingText} live={isLoading} /> : null}
+                  <View style={{ flexDirection: 'row' }}>
+                    <View style={{ flex: 1 }}>
+                      <MarkdownView content={stripCommandTagsForDisplay(stripTimeMarker(throttledStream))} variant="narration" />
+                    </View>
+                    <View style={{ width: 2, height: 18, backgroundColor: '#9B59B6', marginLeft: 4, alignSelf: 'center' }} />
                   </View>
-                  <View style={{ width: 2, height: 18, backgroundColor: '#9B59B6', marginLeft: 4, alignSelf: 'center' }} />
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-end', marginBottom: Spacing.md }}>
@@ -3323,8 +3326,8 @@ export default function ChatScreen() {
 
             {isLoading && !streamingText ? (
               isSimulation ? (
-                <View style={{ marginBottom: Spacing.md, paddingHorizontal: Spacing.xs, paddingTop: 4 }}>
-                  <ActivityIndicator size="small" color="#9B59B6" />
+                <View style={{ marginBottom: Spacing.md, paddingHorizontal: Spacing.xs, paddingTop: 4, gap: Spacing.xs }}>
+                  {thinkingText ? <ThinkingCard text={thinkingText} live /> : <ActivityIndicator size="small" color="#9B59B6" />}
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginBottom: Spacing.md }}>

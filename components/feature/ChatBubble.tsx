@@ -41,7 +41,7 @@ interface ChatBubbleProps {
   onAnswerQuestionnaire?: (answers: QuestionnaireAnswer[]) => void;
   onWikilinkPress?: (target: string) => void;
   /**
-   * Simulation : pas de thinking, pas d’avatar LLM / label bot,
+   * Simulation : réflexion repliable hors scène, pas d’avatar LLM / label bot,
    * narration en italique, bulles personnage dédiées.
    */
   roleplayMode?: boolean;
@@ -366,13 +366,13 @@ export function ChatBubble({
   if (roleplayMode && !isUser && rpSegments) {
     return (
       <View style={{ marginBottom: Spacing.md, gap: Spacing.sm }}>
+        {message.thinking ? <ThinkingCard text={message.thinking} /> : null}
         <Pressable
           onLongPress={openMenu}
           delayLongPress={380}
           {...(Platform.OS === 'web' ? { onContextMenu: (e: any) => { e?.preventDefault?.(); openMenu(); } } as any : null)}
         >
           <View style={{ gap: Spacing.sm }}>
-            {/* Pas de ThinkingCard en Simulation */}
             {rpSegments.map((seg, idx) => {
               if (seg.kind === 'persona') {
                 const personaName = personaLook?.name?.trim() || 'Persona';

@@ -1,6 +1,7 @@
 /** Direct local transport: never forwards LAN URLs to Supabase. */
 import { LocalAIError, classifyLocalError, describeLocalError, isMixedContentBlocked } from '@/services/localFallback';
 import { TimeoutWatchdog, resolveTimeouts, timeoutMessage, type LocalTimeoutConfig, type TimeoutKind } from '@/services/localTimeouts';
+import { createThinkStreamParser, extractReasoningDelta } from '@/services/thinkingParser';
 export interface LocalAIConfig extends LocalTimeoutConfig {
   enabled: boolean;
   url: string;
@@ -96,6 +97,7 @@ export async function localCompletion(opts: {
   android?: boolean;
   signal?: AbortSignal;
   onToken?: (full: string) => void;
+  onThinking?: (fullThinking: string) => void;
 }): Promise<string> {
   const c = opts.config;
   const model = opts.purpose === 'memory' ? c.memoryModel : c.narrativeModel;
@@ -129,7 +131,8 @@ export async function localCompletion(opts: {
       ...(typeof opts.repeatPenalty === 'number' ? { frequency_penalty: Math.min(1, Math.max(0, (opts.repeatPenalty - 1) * 2)) } : {}),
       ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
     } : {
-      model, messages: opts.messages, stream, think: false,
+      model, messages: opts.messages, stream,
+      ...(opts.purpose === 'memory' ? { think: false } : {}),
       keep_alive: LOCAL_KEEP_ALIVE,
       options: {
         temperature: opts.temperature ?? 0.2, num_predict: opts.maxTokens ?? 4096,
@@ -160,7 +163,11 @@ export async function localCompletion(opts: {
       if (kind === 'network' || kind === 'timeout') throw new LocalAIError(kind, describeLocalError(e, kind));
       throw e;
     }
-    let full = '';
+    const parser = createThinkStreamParser();
+    const emit = (r: { contentChanged: boolean; thinkingChanged: boolean }) => {
+      if (r.thinkingChanged) opts.onThinking?.(parser.thinking);
+      if (r.contentChanged) opts.onToken?.(parser.content);
+    };
     // Lignes qui ne sont pas du flux (ex. Open WebUI dont « Stream Chat Response »
     // est désactivé renvoie un JSON complet malgré stream:true).
     let rawOther = '';
@@ -170,8 +177,10 @@ export async function localCompletion(opts: {
       if (openai && !line.startsWith('data:')) { rawOther += s + '\n'; return; }
       const j = JSON.parse(openai ? line.slice(5).trim() : line);
       if (j.error) throw new Error(typeof j.error === 'string' ? j.error : j.error.message ?? 'Erreur locale');
+      const reasoning = extractReasoningDelta(j, openai ? 'openai' : 'ollama');
+      if (reasoning) emit(parser.pushReasoning(reasoning));
       const delta = openai ? j.choices?.[0]?.delta?.content : j.message?.content;
-      if (typeof delta === 'string') { full += delta; opts.onToken?.(full); }
+      if (typeof delta === 'string' && delta) emit(parser.pushContent(delta));
     };
     if (stream) {
       const reader = res.body?.getReader();
@@ -194,21 +203,32 @@ export async function localCompletion(opts: {
         // Non-ReadableStream environments can still receive buffered NDJSON/SSE.
         for (const line of (await res.text()).split('\n')) event(line);
       }
-      if (!full && rawOther.trim()) {
+      if (!parser.content && !parser.thinking && rawOther.trim()) {
         try {
           const j = JSON.parse(rawOther);
+          const reasoning = extractReasoningDelta(j, 'openai');
+          if (reasoning) emit(parser.pushReasoning(reasoning));
           const text = j.choices?.[0]?.message?.content;
-          if (typeof text === 'string') { full = text; opts.onToken?.(full); }
+          if (typeof text === 'string' && text) emit(parser.pushContent(text));
         } catch { /* réponse illisible : « réponse vide » plus bas */ }
       }
     } else {
       const j = await res.json();
       if (j.error) throw new Error(typeof j.error === 'string' ? j.error : j.error.message ?? 'Erreur locale');
-      full = openai ? j.choices?.[0]?.message?.content ?? '' : j.message?.content ?? '';
-      opts.onToken?.(full);
+      const reasoning = extractReasoningDelta(j, openai ? 'openai' : 'ollama');
+      if (reasoning) emit(parser.pushReasoning(reasoning));
+      const text = openai ? j.choices?.[0]?.message?.content ?? '' : j.message?.content ?? '';
+      if (typeof text === 'string' && text) emit(parser.pushContent(text));
     }
-    if (!full.trim()) throw new Error('Réponse locale vide (modèle chargé et compatible chat ?).');
-    return full;
+    const finished = parser.finish();
+    emit(finished);
+    if (!finished.content.trim()) {
+      if (finished.thinking.trim()) {
+        throw new Error('Réponse locale vide : le modèle s’est arrêté pendant sa réflexion (augmente le plafond de tokens).');
+      }
+      throw new Error('Réponse locale vide (modèle chargé et compatible chat ?).');
+    }
+    return finished.content;
   } catch (e) {
     // Lecture du flux interrompue par un de nos délais (et non par la joueuse) :
     // message explicite, une seule fois.

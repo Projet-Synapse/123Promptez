@@ -9,6 +9,8 @@
 
 import { getRuleDef } from '@/services/roleplayRules';
 
+import { createThinkStreamParser, extractReasoningDelta } from '@/services/thinkingParser';
+
 export const OLLAMA_URL = 'http://127.0.0.1:11434';
 export const OLLAMA_PREFIX = 'ollama:';
 export const OLLAMA_PROVIDER = 'Ollama (local)';
@@ -98,7 +100,7 @@ export interface OllamaChatOptions {
   model: string;
   messages: { role: 'system' | 'user' | 'assistant'; content: string }[];
   temperature?: number;
-  /** Pénalité de répétition (1 = aucune ; roleplay : 1,15) */
+  /** Pénalité de répétition optionnelle (1 = aucune ; non forcée en roleplay) */
   repeatPenalty?: number;
   /** Plafond de jetons de la réponse (roleplay : déduit de la limite de caractères) */
   maxTokens?: number;
@@ -160,29 +162,28 @@ export async function streamOllamaChat(opts: OllamaChatOptions): Promise<string>
     throw new Error(`Ollama ${res.status} : ${msg}`);
   }
 
-  let fullText = '';
-  let fullThinking = '';
+  const parser = createThinkStreamParser();
+  const emit = (r: { contentChanged: boolean; thinkingChanged: boolean }) => {
+    if (r.thinkingChanged) opts.onThinking?.(parser.thinking);
+    if (r.contentChanged) opts.onToken?.(parser.content);
+  };
   const handleLine = (line: string) => {
     if (!line.trim()) return;
     let obj: any;
     try { obj = JSON.parse(line); } catch { return; }
     if (obj.error) throw new Error(`Ollama : ${obj.error}`);
-    const thinking = obj.message?.thinking;
-    if (typeof thinking === 'string' && thinking) {
-      fullThinking += thinking;
-      opts.onThinking?.(fullThinking);
-    }
+    const thinking = extractReasoningDelta(obj, 'ollama');
+    if (thinking) emit(parser.pushReasoning(thinking));
     const content = obj.message?.content;
-    if (typeof content === 'string' && content) {
-      fullText += content;
-      opts.onToken?.(fullText);
-    }
+    if (typeof content === 'string' && content) emit(parser.pushContent(content));
   };
 
   const reader = res.body?.getReader();
   if (!reader) {
     (await res.text()).split('\n').forEach(handleLine);
-    return fullText;
+    const done = parser.finish();
+    emit(done);
+    return done.content;
   }
   const decoder = new TextDecoder();
   let buffer = '';
@@ -199,7 +200,9 @@ export async function streamOllamaChat(opts: OllamaChatOptions): Promise<string>
     lines.forEach(handleLine);
   }
   handleLine(buffer);
-  return fullText;
+  const done = parser.finish();
+  emit(done);
+  return done.content;
 }
 
 /** Test rapide (Paramètres) : le modèle répond-il ? */
