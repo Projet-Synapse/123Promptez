@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('@/template', () => ({ getSupabaseClient: () => ({}) }));
-vi.mock('react-native', () => ({ Platform: { OS: 'web', select: (o: any) => o.web ?? o.default } }));
 import { applyManualMemoryEdit, addManualMemoryItem, itemsFromLlmArray } from '@/services/simulationMemory';
 import { emptySimulationMemory, mergeMemoryItems, normalizePlaceKind } from '@/types/simulationMemory';
 import { defaultRules } from '@/services/roleplayRules';
+vi.mock('@/template', () => ({ getSupabaseClient: () => ({}) }));
+vi.mock('react-native', () => ({ Platform: { OS: 'web', select: (o: any) => o.web ?? o.default } }));
 
 describe('normalizePlaceKind', () => {
   it('reconnaît les types exacts et leurs synonymes', () => {
@@ -76,5 +76,20 @@ describe('édition manuelle du type de lieu', () => {
     const id = m.places[0].id;
     m = applyManualMemoryEdit(m, 'places', id, { kind: 'n’importe quoi' });
     expect(m.places[0].kind).toBe('zones');
+  });
+});
+
+describe('normalizeSimulationMemory — persistance du type de lieu', () => {
+  it('préserve kind après sérialisation + normalisation', async () => {
+    const { normalizeSimulationMemory, emptyMemoryItem } = await import('@/types/simulationMemory');
+    const mem = emptySimulationMemory();
+    mem.places = [
+      emptyMemoryItem({ name: 'France', kind: 'pays' }),
+      emptyMemoryItem({ name: 'Paris', kind: 'villes' }),
+      emptyMemoryItem({ name: 'Les Marais', kind: 'zones' }),
+    ];
+    const once = normalizeSimulationMemory(JSON.parse(JSON.stringify(mem)));
+    const twice = normalizeSimulationMemory(JSON.parse(JSON.stringify(once)));
+    expect(twice.places.map((p) => p.kind)).toEqual(['pays', 'villes', 'zones']);
   });
 });

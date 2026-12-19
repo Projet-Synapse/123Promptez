@@ -566,6 +566,8 @@ function normalizeItemList(raw: any): SimulationMemoryItem[] {
       characterCategory: r.characterCategory,
       isPlayerPersona: r.isPlayerPersona === true,
       linkSubsection: r.linkSubsection,
+      kind: r.kind ?? r.type,
+      members: r.members ?? r.membres ?? r.membre,
       aliases: r.aliases ?? r.alias,
       age: r.age,
       physique: r.physique ?? r.physicalDescription ?? r.descriptionPhysique,

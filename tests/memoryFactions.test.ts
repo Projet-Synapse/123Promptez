@@ -109,3 +109,16 @@ describe('aperçu du persona de base', () => {
     expect(clipAtWord('Court', 100)).toEqual({ text: 'Court', clipped: false });
   });
 });
+
+describe('normalizeSimulationMemory — persistance des factions', () => {
+  it('préserve kind et members après sérialisation + normalisation', async () => {
+    const { normalizeSimulationMemory } = await import('@/types/simulationMemory');
+    const mem = emptySimulationMemory();
+    mem.factions = [emptyMemoryItem({ name: 'The Seven', kind: 'teams', members: ['Homelander', 'Starlight'] })];
+    const once = normalizeSimulationMemory(JSON.parse(JSON.stringify(mem)));
+    const twice = normalizeSimulationMemory(JSON.parse(JSON.stringify(once)));
+    expect(twice.factions[0].kind).toBe(mem.factions[0].kind);
+    expect(twice.factions[0].kind).not.toBe('populations');
+    expect(twice.factions[0].members).toEqual(['Homelander', 'Starlight']);
+  });
+});

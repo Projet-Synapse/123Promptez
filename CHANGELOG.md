@@ -9,6 +9,10 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+
+- Mémoire : le type des lieux (pays, villes, zones, lieux) et des factions (populations, institutions, équipes, lignées) ainsi que les membres des factions sont désormais conservés au rechargement et à la synchronisation (ils retombaient sur « Lieux » / « Populations » et les membres étaient effacés).
+
 ## 2.2.0 — 2026-12-19
 
 - **Mémoire : factions et petits défauts visuels** : le type d’une faction (Populations, Institutions, Équipes / Teams, Lignées) choisi dans sa fiche est enfin sauvegardé (il restait bloqué sur « Populations ») et n’est plus écrasé par la mise à jour automatique ; la mémoire auto reconnaît aussi les types renvoyés par l’IA en français ou en anglais (équipe, team, entreprise, gouvernement, famille…). Chaque faction a une nouvelle liste **Membres** où cocher ou décocher les personnages de la mémoire ; les membres sont synchronisés avec la partie, remplis aussi par la mémoire auto et transmis à l’IA avec le type de la faction. Sur l’écran Mémoire, la barre d’onglets n’est plus rognée par le haut, et l’encadré « Persona de base » n’est plus coupé au milieu d’un mot : il affiche un aperçu propre avec « Voir tout » / « Réduire ».
