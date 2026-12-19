@@ -9,6 +9,11 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+
+### Corrections
+- Roleplay : après une réinitialisation, la conversation affiche bien le **dernier message de bienvenue sauvegardé** (et plus l'ancienne version). Le bienvenue est aussi remis à jour si tu le modifies avant d'avoir commencé à jouer, et il s'affiche même si tu passes la page de création.
+
 ## 2.1.0 — 2026-12-18
 
 ### En bref — version 2.1.0

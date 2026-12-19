@@ -48,6 +48,7 @@ import { AGENT_TOOLS, CONNECTOR_PRESETS } from '@/constants/config';
 import { resolveGitHubToken, vaultWriteFile } from '@/services/vaultService';
 import { downloadText, buildConversationMarkdown } from '@/services/exportService';
 import NewConversationModal from '@/components/feature/NewConversationModal';
+import { syncWelcomeMessage } from '@/services/simulationWelcome';
 import SimulationSetupScreen, { type SimulationSetupMode } from '@/components/feature/SimulationSetupScreen';
 import { SimulationFeatureScreen } from '@/components/feature/SimulationFeatureScreen';
 import { PhoneFrame, PhoneLockScreen, PhoneHomeScreen, PhoneSimpleApp, PhoneMessagesApp } from '@/components/feature/SimulationPhone';
@@ -1258,7 +1259,7 @@ export default function ChatScreen() {
     renameConversation, setActiveConversation, setActiveWorkspace, setConversationPinned, reorderConversations,
     addMessageToConversation, clearConversation, truncateMessagesAfter, keepMessagesThrough,
     updateMessageContent, deleteMessage, updateSimulation, updateSimulationWith, pushSystemIndicatorLines, getActiveConversation,
-    forkSimulationConversation, replaceConversationMessages,
+    forkSimulationConversation, replaceConversationMessages, updateMessagesWith,
     getDueTasks, completeTask, getActiveAutomations, recordAutomationRun,
     updateFile, addFile, addSubFolder,
     addUnassignedConversation,
@@ -2595,21 +2596,18 @@ export default function ChatScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showSimMemory, isSimulation, simData?.memory?.initialized]);
 
-    const handleSimSetupComplete = (data: import('@/types/simulation').SimulationData) => {
+  const handleSimSetupComplete = (data: import('@/types/simulation').SimulationData) => {
     if (!activeConversation) return;
+    const prevWelcome = simData?.world?.welcomeMessage;
     updateSimulation(activeWorkspace.id, activeConversation.id, data);
     renameConversation(activeWorkspace.id, activeConversation.id, data.world.title || 'Nouvelle simulation');
     setSimEditMode(null);
-    // Premier message de bienvenue si la conversation est encore vide
-    if (
-      activeConversation.messages.length === 0 &&
-      data.world.welcomeMessage.trim()
-    ) {
-      addMessageToConversation(activeWorkspace.id, activeConversation.id, {
-        role: 'assistant',
-        content: data.world.welcomeMessage.trim(),
-      });
-    }
+    // Bienvenue recalé sur la dernière version sauvegardée, sur les messages les
+    // plus récents : inséré si le récit est vide (après une réinitialisation,
+    // même si un indicateur ⟦SYSTÈME⟧ est arrivé entre-temps), ou remplacé si
+    // la partie n'a pas encore commencé (seul l'ancien bienvenue est présent).
+    updateMessagesWith(activeWorkspace.id, activeConversation.id, (msgs) =>
+      syncWelcomeMessage(msgs, prevWelcome, data.world.welcomeMessage));
   };
 
   const handleRestartFromHere = (msgId: string) => {
@@ -2685,6 +2683,9 @@ export default function ChatScreen() {
                     },
                   };
                   updateSimulation(activeWorkspace.id, activeConversation.id, skipped as any);
+                  // « Passer » après une réinitialisation : afficher quand même le bienvenue à jour
+                  updateMessagesWith(activeWorkspace.id, activeConversation.id, (msgs) =>
+                    syncWelcomeMessage(msgs, undefined, simData?.world?.welcomeMessage));
                 }
           }
           onComplete={handleSimSetupComplete}
@@ -3423,11 +3424,13 @@ export default function ChatScreen() {
                       style: 'destructive',
                       onPress: () => {
                         clearConversation(activeWorkspace.id, activeConversation.id);
-                        updateSimulation(activeWorkspace.id, activeConversation.id, {
-                          ...simData,
+                        // Sur l'état le plus récent (pas une copie capturée à l'ouverture du
+                        // menu) : la page de création repart du dernier bienvenue sauvegardé.
+                        updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => ({
+                          ...sim,
                           setupComplete: false,
                           memory: emptySimulationMemory(),
-                        });
+                        }));
                         setShowPlusPopover(false);
                         setSimPlusView('menu');
                         setSimEditMode(null);
