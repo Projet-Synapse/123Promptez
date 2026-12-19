@@ -30,6 +30,7 @@ import {
   type CharacterLifeStatus,
   normalizeLinkSubsection,
   normalizeKind,
+  normalizePlaceKind,
   MEMORY_FACTION_KINDS,
   MEMORY_PLACE_KINDS,
   pickPrincipalByMentions,
@@ -62,7 +63,7 @@ import {
 type ChatMsg = { role: 'user' | 'assistant' | 'system'; content: string };
 
 /** Extrait un objet JSON d'une réponse modèle (tolère ```json). */
-function itemsFromLlmArray(
+export function itemsFromLlmArray(
   arr: any,
   section: 'persona' | 'characters' | 'links' | 'places' | 'factions',
 ): SimulationMemoryItem[] {
@@ -108,7 +109,9 @@ function itemsFromLlmArray(
       );
     }
     if (section === 'places') {
-      base.kind = normalizeKind(r.kind ?? r.type ?? r.placeType, MEMORY_PLACE_KINDS, 'lieux');
+      // Type explicite seulement : sans type reconnu, on laisse vide pour que la
+      // fusion garde le type actuel (sinon chaque passe reforçait « lieux »).
+      base.kind = normalizePlaceKind(r.kind ?? r.type ?? r.placeType ?? r.category);
     }
     if (section === 'factions') {
       base.kind = normalizeKind(r.kind ?? r.type, MEMORY_FACTION_KINDS, 'populations');
@@ -882,6 +885,7 @@ export function applyManualMemoryEdit(
     pinned?: boolean;
     avatarUri?: string | null;
     avatarColor?: string;
+    kind?: string;
   },
 ): SimulationMemory {
   let list = memory[section].map((it) => {
@@ -909,6 +913,14 @@ export function applyManualMemoryEdit(
       to: patch.to !== undefined ? (patch.to || undefined) : it.to,
       characterCategory,
       linkSubsection: patch.linkSubsection ?? it.linkSubsection,
+      // Type choisi dans la fiche (Map / Factions) : il était ignoré jusqu'ici.
+      kind: patch.kind !== undefined
+        ? (section === 'places'
+          ? (normalizePlaceKind(patch.kind) ?? it.kind)
+          : section === 'factions'
+            ? normalizeKind(patch.kind, MEMORY_FACTION_KINDS, it.kind ?? 'populations')
+            : (String(patch.kind ?? '').trim() || it.kind))
+        : it.kind,
       aliases: patch.aliases !== undefined ? (patch.aliases.trim() ? patch.aliases : undefined) : it.aliases,
       age: pick('age', it.age),
       physique: pick('physique', it.physique),
