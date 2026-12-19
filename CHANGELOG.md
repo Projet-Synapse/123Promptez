@@ -11,8 +11,8 @@ de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
 
-### Corrections
-- Roleplay : après une réinitialisation, la conversation affiche bien le **dernier message de bienvenue sauvegardé** (et plus l'ancienne version). Le bienvenue est aussi remis à jour si tu le modifies avant d'avoir commencé à jouer, et il s'affiche même si tu passes la page de création.
+- **Mémoire auto dès la première réponse de l’IA** : dans un nouveau RP (ou un RP réinitialisé dont la mémoire est vide), la mémoire de partie se génère d’elle-même juste après le premier message rédigé par l’IA, sans avoir à ouvrir la page Mémoire. Une seule fois par conversation (pas de relance en boucle si la génération échoue) ; les tours suivants gardent les règles de déclenchement habituelles, et une mémoire déjà existante n’est jamais régénérée par ce mécanisme.
+- **Intro à jour après réinitialisation du RP** : la conversation affiche bien le dernier message de bienvenue sauvegardé (et plus l’ancienne version). Le bienvenue est aussi remis à jour si tu le modifies avant d’avoir commencé à jouer, et il s’affiche même si tu passes la page de création.
 
 ## 2.1.0 — 2026-12-18
 
