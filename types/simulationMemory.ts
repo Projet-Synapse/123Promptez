@@ -245,6 +245,8 @@ export interface SimulationMemoryItem {
   linkSubsection?: MemoryLinkSubsection;
   /** Type générique (Map : pays/villes/zones/lieux ; Factions : …) */
   kind?: string;
+  /** Factions : membres (noms de personnages de la mémoire ou du monde) */
+  members?: string[];
   /** Personnages — autres noms (surnoms, titres), séparés par des virgules */
   aliases?: string;
   /** Fiche personnage */
@@ -455,6 +457,7 @@ export function emptyMemoryItem(
     isPlayerPersona: partial?.isPlayerPersona === true,
     linkSubsection,
     kind: optStr(partial?.kind),
+    members: normalizeFactionMembers(partial?.members),
     aliases: normalizeAliases(partial?.aliases),
     age: optStr(partial?.age),
     physique: optStr(partial?.physique),
@@ -765,6 +768,7 @@ export function mergeMemoryItems(
         characterCategory: prev.characterCategory ?? item.characterCategory,
         linkSubsection: prev.linkSubsection ?? item.linkSubsection,
         kind: prev.kind ?? item.kind,
+        members: prev.members?.length ? prev.members : item.members,
         isPlayerPersona: prev.isPlayerPersona || item.isPlayerPersona,
         aliases: prev.aliases || item.aliases,
         age: prev.age || item.age,
@@ -802,6 +806,7 @@ export function mergeMemoryItems(
       characterCategory: item.characterCategory ?? prev.characterCategory,
       linkSubsection: item.linkSubsection ?? prev.linkSubsection,
       kind: item.kind ?? prev.kind,
+      members: normalizeFactionMembers([...(prev.members ?? []), ...(item.members ?? [])]),
       isPlayerPersona: prev.isPlayerPersona || item.isPlayerPersona,
       aliases: normalizeAliases([...aliasList(prev), ...aliasList(item)], item.name.trim() || prev.name),
       age: item.age || prev.age,
@@ -1147,12 +1152,15 @@ export function formatMemoryForPrompt(memory: SimulationMemory, maxPerSection = 
         if (it.summary) bits.push(it.summary);
       } else {
         if (it.from || it.to) bits.push([it.from, it.to].filter(Boolean).join(' → '));
+        if (title === 'Factions' && it.members?.length) bits.push(`membres: ${it.members.join(', ')}`);
         if (it.summary) bits.push(it.summary);
       }
       const kind =
         title === 'Liens' && it.linkSubsection
           ? ` [${MEMORY_LINK_SUBSECTION_META[it.linkSubsection]?.label ?? it.linkSubsection}]`
-          : '';
+          : title === 'Factions' && it.kind
+            ? ` [${MEMORY_FACTION_KIND_LABELS[it.kind] ?? it.kind}]`
+            : '';
       const label = it.name;
       return `- ${label}${kind}: ${bits.filter(Boolean).join(' · ') || '—'}`;
     });
@@ -1217,4 +1225,49 @@ export function normalizeKind(raw: unknown, keys: readonly string[], fallback: s
 }
 
 export const MEMORY_FACTION_KINDS = ['populations', 'institutions', 'teams', 'lignees'] as const;
-export const MEMORY_FACTION_KIND_LABELS: Record<string, string> = { populations: 'Populations', institutions: 'Institutions', teams: 'Teams', lignees: 'Lignées' };
+export const MEMORY_FACTION_KIND_LABELS: Record<string, string> = { populations: 'Populations', institutions: 'Institutions', teams: 'Équipes / Teams', lignees: 'Lignées' };
+
+/** Synonymes (sans accents, minuscules) → type de faction. */
+const FACTION_KIND_SYNONYMS: [RegExp, (typeof MEMORY_FACTION_KINDS)[number]][] = [
+  [/^(team|equipe|escouade|groupe|bande|gang|crew|guilde|ligue|squad|unite|brigade|commando|super ?heros)/, 'teams'],
+  [/^(institution|organisation|organization|entreprise|societe|compagnie|corporation|firme|gouvernement|etat|agence|armee|police|eglise|ordre|administration|parti|conseil|ministere|universite|ecole)/, 'institutions'],
+  [/^(lignee|famille|clan|dynastie|maison|lignage|tribu)/, 'lignees'],
+  [/^(population|peuple|nation|ethnie|espece|race|communaute|civil|habitant)/, 'populations'],
+];
+
+/** Type de faction : clé exacte, singulier ou synonyme courant (FR/EN) ; sinon fallback. */
+export function normalizeFactionKind(raw: unknown, fallback: string = 'populations'): string {
+  const v = String(raw ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  if (!v) return fallback;
+  const exact = MEMORY_FACTION_KINDS.find((k) => v === k || v === k.replace(/s$/, ''));
+  if (exact) return exact;
+  for (const [re, k] of FACTION_KIND_SYNONYMS) if (re.test(v)) return k;
+  return fallback;
+}
+
+/** Membres d'une faction : tableau ou texte séparé par virgules / retours ; trim, sans doublon (accents/casse), max 50. */
+export function normalizeFactionMembers(raw: unknown): string[] | undefined {
+  const list: unknown[] = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/[,;\n]/) : [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const r of list) {
+    const name = String(typeof r === 'object' && r ? ((r as any).name ?? '') : (r ?? '')).replace(/\s+/g, ' ').trim();
+    if (!name) continue;
+    const k = normalizeMemoryKey(name);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    out.push(name);
+    if (out.length >= 50) break;
+  }
+  return out.length ? out : undefined;
+}
+
+/** Ajoute ou retire un membre (comparaison sans accents/casse). */
+export function toggleFactionMember(members: string[] | undefined, name: string): string[] {
+  const k = normalizeMemoryKey(name);
+  const cur = normalizeFactionMembers(members) ?? [];
+  if (!k) return cur;
+  return cur.some((m) => normalizeMemoryKey(m) === k)
+    ? cur.filter((m) => normalizeMemoryKey(m) !== k)
+    : [...cur, name.trim()];
+}

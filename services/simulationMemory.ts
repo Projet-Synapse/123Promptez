@@ -30,7 +30,8 @@ import {
   type CharacterLifeStatus,
   normalizeLinkSubsection,
   normalizeKind,
-  MEMORY_FACTION_KINDS,
+  normalizeFactionKind,
+  normalizeFactionMembers,
   MEMORY_PLACE_KINDS,
   pickPrincipalByMentions,
   ensureSinglePrincipal,
@@ -111,7 +112,8 @@ function itemsFromLlmArray(
       base.kind = normalizeKind(r.kind ?? r.type ?? r.placeType, MEMORY_PLACE_KINDS, 'lieux');
     }
     if (section === 'factions') {
-      base.kind = normalizeKind(r.kind ?? r.type, MEMORY_FACTION_KINDS, 'populations');
+      base.kind = normalizeFactionKind(r.kind ?? r.type ?? r.factionType, 'populations');
+      base.members = normalizeFactionMembers(r.members ?? r.membres ?? r.membre);
     }
     if (section === 'links') {
       base.linkSubsection = normalizeLinkSubsection(
@@ -519,6 +521,7 @@ export async function generateOrRefreshMemory(opts: {
             name: c.name,
             summary: c.summary,
             kind: c.kind,
+            members: c.members,
             userEdited: c.userEdited,
           })),
         },
@@ -858,6 +861,8 @@ export function applyManualMemoryEdit(
     to?: string;
     characterCategory?: MemoryCharacterCategory;
     linkSubsection?: MemoryLinkSubsection;
+    kind?: string;
+    members?: string[];
     aliases?: string;
     age?: string;
     physique?: string;
@@ -909,6 +914,10 @@ export function applyManualMemoryEdit(
       to: patch.to !== undefined ? (patch.to || undefined) : it.to,
       characterCategory,
       linkSubsection: patch.linkSubsection ?? it.linkSubsection,
+      kind: patch.kind !== undefined
+        ? (section === 'factions' ? normalizeFactionKind(patch.kind, it.kind ?? 'populations') : (String(patch.kind).trim() || it.kind))
+        : it.kind,
+      members: patch.members !== undefined ? normalizeFactionMembers(patch.members) : it.members,
       aliases: patch.aliases !== undefined ? (patch.aliases.trim() ? patch.aliases : undefined) : it.aliases,
       age: pick('age', it.age),
       physique: pick('physique', it.physique),
@@ -958,7 +967,7 @@ export function addManualMemoryItem(
     userEdited: true,
     characterCategory: section === 'characters' ? (opts?.characterCategory ?? 'anecdotiques') : undefined,
     linkSubsection: section === 'links' ? (opts?.linkSubsection ?? 'rapports') : undefined,
-    kind: section === 'places' ? (opts?.kind ?? 'lieux') : section === 'factions' ? (opts?.kind ?? 'populations') : opts?.kind,
+    kind: section === 'places' ? (opts?.kind ?? 'lieux') : section === 'factions' ? normalizeFactionKind(opts?.kind, 'populations') : opts?.kind,
     isPlayerPersona: false,
   });
   let list = mergeMemoryItems(memory[section], [item]);
