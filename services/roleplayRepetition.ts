@@ -86,10 +86,6 @@ export function upgradeBannedPhrases(list: string[], fromVersion: number): strin
   return out;
 }
 
-/** Réglages de génération en roleplay : température plancher et pénalité de répétition (moteurs locaux). */
-export const RP_MIN_TEMPERATURE = 0.85;
-export const RP_REPEAT_PENALTY = 1.15;
-
 const MAX_BANNED = 100;
 const MAX_BANNED_CHARS = 120;
 
