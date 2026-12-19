@@ -11,6 +11,7 @@ de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
 
+- **Mémoire auto dès la première réponse de l’IA** : dans un nouveau RP (ou un RP réinitialisé dont la mémoire est vide), la mémoire de partie se génère d’elle-même juste après le premier message rédigé par l’IA, sans avoir à ouvrir la page Mémoire. Une seule fois par conversation (pas de relance en boucle si la génération échoue) ; les tours suivants gardent les règles de déclenchement habituelles, et une mémoire déjà existante n’est jamais régénérée par ce mécanisme.
 - **Réinitialiser le roleplay efface aussi toute la mémoire de la partie** : personnages, liens, lieux, factions et faits appris, ainsi que la fin de partie, les choix aux dilemmes, la scène suivie, le journal des changements et le contenu des modules rempli par la partie (inventaire, compétences, étapes de vie, messages, numéros, besoins). Les fiches du monde, des personnages et des personas, l’album, les contacts, les réglages et les points de sauvegarde sont conservés. Une mise à jour de mémoire en cours au moment du reset ne peut plus réécrire l’ancienne mémoire. Le message de confirmation le précise.
 
 ## 2.1.0 — 2026-12-18

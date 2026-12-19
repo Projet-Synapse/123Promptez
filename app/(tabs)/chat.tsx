@@ -54,7 +54,7 @@ import { SimulationFeatureScreen } from '@/components/feature/SimulationFeatureS
 import { PhoneFrame, PhoneLockScreen, PhoneHomeScreen, PhoneSimpleApp, PhoneMessagesApp } from '@/components/feature/SimulationPhone';
 import { SimulationNeedsScreen } from '@/components/feature/SimulationNeedsScreen';
 import { listKnowledgeFolderOptions } from '@/types/simulationKnowledge';
-import { aliasList, decideAutoMemoryPass, namesWithAliases } from '@/types/simulationMemory';
+import { aliasList, decideAutoMemoryPass, isFirstAiReply, namesWithAliases } from '@/types/simulationMemory';
 import { buildRoleplayTurn } from '@/services/roleplayPrompt';
 import { createRuleRenderer } from '@/services/roleplayRules';
 import { buildModeInjection, buildTasksInjection, chatLangRuleId } from '@/services/chatPrompts';
@@ -1302,6 +1302,7 @@ export default function ChatScreen() {
   const memoryResetEpochRef = useRef(0);
   /** Dernière horloge in-game écrite (évite qu’une MAJ concurrente l’écrase) */
   const clockOverrideRef = useRef<string | null>(null);
+  const firstReplyTriggeredRef = useRef<Set<string>>(new Set());
   const maybeAutoUpdateMemoryRef = useRef<(opts?: { lastUser?: string; lastAssistant?: string; messageCount?: number }) => void>(() => {});
   const [showSidePanel, setShowSidePanel] = useState(false);
   // Mode de réponse conservé d'une session à l'autre (web/desktop)
@@ -2351,6 +2352,7 @@ export default function ChatScreen() {
     }
   };
 
+  const runMemoryGenerationRef = useRef<(mode: 'initial' | 'refresh', opts?: { silentToast?: boolean; fromWikilink?: boolean }) => Promise<void>>(async () => {});
   const runMemoryGeneration = async (
     mode: 'initial' | 'refresh',
     opts?: { silentToast?: boolean; fromWikilink?: boolean },
@@ -2576,8 +2578,15 @@ export default function ChatScreen() {
         sceneEvent = 'newSpeaker';
       }
     }
+    // 1re réponse de l'IA d'un RP neuf / réinitialisé (mémoire vide) : génération initiale auto,
+    // une seule fois par conversation (pas de relance en boucle si la passe échoue).
+    const firstKey = activeConversation.id + '|first-ai-reply';
+    const firstAiReply = !mem.initialized && !!opts?.lastAssistant
+      && !firstReplyTriggeredRef.current.has(firstKey)
+      && isFirstAiReply(storyList, simData.world?.welcomeMessage);
     const decision = decideAutoMemoryPass({
       memory: mem,
+      firstAiReply,
       messageCount: count,
       freshStory,
       sceneEvent,
@@ -2587,9 +2596,16 @@ export default function ChatScreen() {
       pendingNumberCount: fc?.pendingNumberGivenTo?.length ?? 0,
     });
     if (!decision.run) return;
+    if (decision.mode === 'initial') {
+      firstReplyTriggeredRef.current.add(firstKey);
+      // Différé au rendu suivant : la réponse qui vient d'arriver doit figurer dans l'historique lu par la passe.
+      setTimeout(() => { void runMemoryGenerationRef.current('initial', { silentToast: true }); }, 0);
+      return;
+    }
     void runMemoryGeneration('refresh', { silentToast: true, fromWikilink: true });
   };
   maybeAutoUpdateMemoryRef.current = maybeAutoUpdateMemory;
+  runMemoryGenerationRef.current = runMemoryGeneration;
 
 
   // Première ouverture de la page Mémoire → génération initiale
@@ -3430,6 +3446,8 @@ export default function ChatScreen() {
                       onPress: () => {
                         // Une passe de mémoire en cours ne doit pas réécrire l'ancienne mémoire
                         memoryResetEpochRef.current += 1;
+                        // La mémoire se régénérera d'elle-même après la 1re réponse de l'IA de la nouvelle partie
+                        firstReplyTriggeredRef.current.delete(activeConversation.id + '|first-ai-reply');
                         clearConversation(activeWorkspace.id, activeConversation.id);
                         updateSimulation(activeWorkspace.id, activeConversation.id, resetSimulationForNewGame(simData));
                         setShowPlusPopover(false);

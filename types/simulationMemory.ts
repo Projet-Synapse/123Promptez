@@ -948,8 +948,14 @@ export function decideAutoMemoryPass(opts: {
   random?: () => number;
   freshStory?: number;
   sceneEvent?: 'death' | 'newSpeaker' | 'command' | null;
-}): { run: boolean; reason: string } {
-  if (!opts.memory.initialized) return { run: false, reason: 'mémoire non initialisée' };
+  /** Première réponse de l'IA d'un RP neuf ou réinitialisé (cf. isFirstAiReply). */
+  firstAiReply?: boolean;
+}): { run: boolean; reason: string; mode?: 'initial' | 'refresh' } {
+  if (!opts.memory.initialized) {
+    // Nouveau RP / RP réinitialisé : la mémoire se génère d'elle-même après la 1re réponse de l'IA.
+    if (opts.firstAiReply) return { run: true, reason: 'première réponse de l’IA', mode: 'initial' };
+    return { run: false, reason: 'mémoire non initialisée' };
+  }
   const last = Math.min(opts.memory.messageCountAtLastUpdate ?? 0, opts.messageCount);
   const fresh = typeof opts.freshStory === 'number' ? opts.freshStory : opts.messageCount - last;
   if (opts.sceneEvent === 'death' && fresh >= 1) return { run: true, reason: 'mort dans la scène' };
@@ -967,6 +973,23 @@ export function decideAutoMemoryPass(opts: {
   }
   if (fresh >= 12) return { run: true, reason: 'mise à jour régulière' };
   return { run: false, reason: 'regroupé avec un prochain tour' };
+}
+
+/**
+ * Vrai si la réponse IA qui vient d'arriver est la première de la conversation :
+ * aucun message assistant avant elle, hormis le message d'intro (welcomeMessage)
+ * écrit par l'utilisatrice et posé en tête de conversation.
+ */
+export function isFirstAiReply(
+  priorStory: { role?: string; content?: unknown }[],
+  welcomeMessage?: string | null,
+): boolean {
+  const welcome = String(welcomeMessage ?? '').trim();
+  const assistants = priorStory.filter((m) => m?.role === 'assistant');
+  if (assistants.length === 0) return true;
+  if (assistants.length === 1 && welcome && priorStory[0]?.role === 'assistant'
+    && String(priorStory[0]?.content ?? '').trim() === welcome) return true;
+  return false;
 }
 
 /**
