@@ -1,6 +1,7 @@
 // Powered by OnSpace.AI
 // Chat screen — side drawer history + attachment button + response mode selector
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { resetSimulationForNewGame } from '@/services/simulationReset';
 import {
   View, Text, ScrollView, Pressable,
   TextInput, KeyboardAvoidingView, Platform, ActivityIndicator,
@@ -674,7 +675,7 @@ function SimulationPlusPanel({
       key: 'reset',
       icon: 'restart-alt',
       label: 'Réinitialiser le roleplay',
-      desc: 'Efface les messages et la mémoire, rouvre la page de création',
+      desc: 'Efface les messages et la mémoire de la partie, rouvre la page de création',
       danger: true,
       onPress: onReset,
     },
@@ -1298,6 +1299,8 @@ export default function ChatScreen() {
   const [memoryRefreshError, setMemoryRefreshError] = useState<string | null>(null);
   const [memoryFocusItemId, setMemoryFocusItemId] = useState<string | null>(null);
   const memoryGenRef = useRef(false);
+  /** Incrémenté à chaque réinitialisation du RP : les passes de mémoire lancées avant sont ignorées. */
+  const memoryResetEpochRef = useRef(0);
   /** Dernière horloge in-game écrite (évite qu’une MAJ concurrente l’écrase) */
   const clockOverrideRef = useRef<string | null>(null);
   const firstReplyTriggeredRef = useRef<Set<string>>(new Set());
@@ -2360,6 +2363,7 @@ export default function ChatScreen() {
     setMemoryGenerating(true);
     setMemoryRefreshError(null);
     const passStartedAt = new Date().toISOString();
+    const resetEpochAtStart = memoryResetEpochRef.current;
     try {
       const history = (activeConversation.messages ?? []).filter((m: any) => !isSystemIndicator(m.content)).map((m: any) => ({
         role: m.role as 'user' | 'assistant' | 'system',
@@ -2386,6 +2390,8 @@ export default function ChatScreen() {
         featureContent: simData.featureContent ?? emptyFeatureContent(),
         rules: createRuleRenderer(getRoleplaySettings(profile).ruleOverrides),
       });
+      // RP réinitialisé pendant la passe : résultat obsolète, on le jette
+      if (memoryResetEpochRef.current !== resetEpochAtStart) return;
       const fc = emptyFeatureContent(simData.featureContent);
       const nextFc = emptyFeatureContent({
         ...fc,
@@ -2479,7 +2485,7 @@ export default function ChatScreen() {
       const msg = e?.message ? String(e.message).slice(0, 160) : 'Mémoire : génération impossible';
       setMemoryRefreshError(msg);
       showToast(msg, { tone: 'error' });
-      if (mode === 'initial' && !simData.memory?.initialized) {
+      if (mode === 'initial' && !simData.memory?.initialized && memoryResetEpochRef.current === resetEpochAtStart) {
         persistSimMemory(seedMemoryFromWorld(simData));
       }
     } finally {
@@ -3432,21 +3438,21 @@ export default function ChatScreen() {
                 if (!activeConversation || !simData) return;
                 showAlert(
                   'Réinitialiser le roleplay ?',
-                  'Les messages et la mémoire seront effacés ; tu reviendras à la page de création. Le monde et les personas sont conservés.',
+                  'La conversation et toute la mémoire de la partie (personnages, liens, lieux, factions, faits appris, scène suivie, dilemmes, inventaire et autres modules remplis par la partie) seront effacées ; tu reviendras à la page de création. Les fiches du monde, des personnages et des personas sont conservées.',
                   [
                     { text: 'Annuler', style: 'cancel' },
                     {
                       text: 'Réinitialiser',
                       style: 'destructive',
                       onPress: () => {
+                        // Une passe de mémoire en cours ne doit pas réécrire l'ancienne mémoire
+                        memoryResetEpochRef.current += 1;
+                        // La mémoire se régénérera d'elle-même après la 1re réponse de l'IA de la nouvelle partie
+                        firstReplyTriggeredRef.current.delete(activeConversation.id + '|first-ai-reply');
                         clearConversation(activeWorkspace.id, activeConversation.id);
                         // Sur l'état le plus récent (pas une copie capturée à l'ouverture du
                         // menu) : la page de création repart du dernier bienvenue sauvegardé.
-                        updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => ({
-                          ...sim,
-                          setupComplete: false,
-                          memory: emptySimulationMemory(),
-                        }));
+                        updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => resetSimulationForNewGame(sim));
                         setShowPlusPopover(false);
                         setSimPlusView('menu');
                         setSimEditMode(null);
