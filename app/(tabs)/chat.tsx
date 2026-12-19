@@ -69,7 +69,7 @@ import { extractCommandTags, stripCommandTagsForDisplay } from '@/services/scene
 import { SceneCommandsSheet } from '@/components/feature/SceneCommandsSheet';
 import {
   isSystemIndicator, withoutSystemIndicators,
-  memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef, countStoryMessages, lineWithRegenRef,
+  memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef, countStoryMessages, lineWithRegenRef, mergedIndicatorContentAt,
 } from '@/services/systemIndicators';
 import { isTenseScene, selectPresentCharacters, narrationLanguageName } from '@/services/roleplayNarration';
 import { planRegeneration, isStaleGenerationLock, CONTINUE_INSTRUCTION } from '@/services/regeneration';
@@ -2232,6 +2232,24 @@ export default function ChatScreen() {
     }));
   };
 
+  /**
+   * Modifications manuelles de la mémoire : un champ édité au clavier déclenche une mise à jour
+   * par frappe. On attend une pause (1,2 s) par élément avant d'émettre un seul indicateur,
+   * avec le nom final (évite « lieu U », « lieu Us », « lieu Usi »…).
+   */
+  const pendingManualEditRef = useRef<Map<string, { line: string; timer: ReturnType<typeof setTimeout> }>>(new Map());
+  const queueManualEditIndicator = (key: string, line: string) => {
+    const pending = pendingManualEditRef.current;
+    const prev = pending.get(key);
+    if (prev) clearTimeout(prev.timer);
+    const timer = setTimeout(() => {
+      const cur = pending.get(key);
+      pending.delete(key);
+      if (cur) pushSystemIndicator([cur.line]);
+    }, 1200);
+    pending.set(key, { line, timer });
+  };
+
   /** Ajoute un indicateur système en bas de la conversation (regroupé avec le précédent s'il est encore le dernier message). */
   const pushSystemIndicator = (lines: string[]) => {
     if (!activeConversation || !lines.length) return;
@@ -2858,7 +2876,7 @@ export default function ChatScreen() {
               const statusLines = statusChangeIndicatorLines([before], [{ ...before, status: patch.status }], true);
               if (statusLines.length) pushSystemIndicator(statusLines);
             }
-            if (isSimulation && nm) pushSystemIndicator([manualEditIndicator(section, String(patch?.name ?? nm), 'edit')]);
+            if (isSimulation && nm) queueManualEditIndicator(`${section}:${id}`, manualEditIndicator(section, String(patch?.name ?? nm), 'edit'));
           }}
           onMarkSeen={(section, id) => updateSimMemory((m) => markMemoryItemSeen(m, section, id))}
           onTogglePin={(section, id) => {
@@ -3149,10 +3167,14 @@ export default function ChatScreen() {
               );
             })() : null}
 
-            {chatMessages.map((msg: any, mi: number) => (
+            {chatMessages.map((msg: any, mi: number) => {
+              // Indicateurs système consécutifs : un seul bloc (les suivants sont fusionnés dans le premier).
+              const merged = isSystemIndicator(msg.content) ? mergedIndicatorContentAt(chatMessages, mi) : msg.content;
+              if (merged === null) return null;
+              return (
               <ChatBubble
                 key={msg.id}
-                message={msg}
+                message={merged === msg.content ? msg : { ...msg, content: merged }}
                 botName={bot.name}
                 botColor={bot.avatarColor}
                 emphasizeRegenerate={!!isSimulation}
@@ -3264,7 +3286,8 @@ export default function ChatScreen() {
                     : undefined
                 }
               />
-            ))}
+            );
+            })}
 
             {streamingText ? (
               isSimulation ? (
