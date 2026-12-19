@@ -9,6 +9,10 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+
+- **Mémoire auto dès la première réponse de l’IA** : dans un nouveau RP (ou un RP réinitialisé dont la mémoire est vide), la mémoire de partie se génère d’elle-même juste après le premier message rédigé par l’IA, sans avoir à ouvrir la page Mémoire. Une seule fois par conversation (pas de relance en boucle si la génération échoue) ; les tours suivants gardent les règles de déclenchement habituelles, et une mémoire déjà existante n’est jamais régénérée par ce mécanisme.
+
 ## 2.1.0 — 2026-12-18
 
 ### En bref — version 2.1.0
