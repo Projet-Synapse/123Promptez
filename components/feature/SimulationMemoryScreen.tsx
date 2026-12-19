@@ -180,7 +180,7 @@ type Props = {
     opts?: Partial<SimulationMemoryItem>,
   ) => void;
   onRemove: (section: MemorySectionId, id: string) => void;
-  onEditItem: (section: MemorySectionId, id: string, patch: EditPatch) => void;
+  onEditItem: (section: MemorySectionId, id: string, patch: EditPatch, opts?: { silent?: boolean }) => void;
   /** Marque une fiche comme consultée (retire le badge 🔴). */
   onMarkSeen: (section: MemorySectionId, id: string) => void;
   /** Épingle / désépingle (retour false si quota MEMORY_PIN_MAX). */
@@ -1111,7 +1111,7 @@ export function SimulationMemoryScreen({
           shrunkRef.current.add(it.id);
           const small = await shrinkToAvatar(uri);
           if (cancelled) return;
-          if (small && small.length < uri.length) onEditItem(section, it.id, { avatarUri: small });
+          if (small && small.length < uri.length) onEditItem(section, it.id, { avatarUri: small }, { silent: true });
         }
       }
     })();

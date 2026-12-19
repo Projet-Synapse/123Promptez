@@ -852,7 +852,33 @@ function normalizeOrEmpty(mem: SimulationMemory | undefined): SimulationMemory {
   return emptySimulationMemory(mem);
 }
 
-/** Applique une édition manuelle (marque userEdited). */
+/** Champs métier comparés pour savoir si une édition manuelle change réellement une fiche. */
+export const MEMORY_ITEM_CONTENT_FIELDS = [
+  'name', 'summary', 'kind', 'members', 'characterCategory', 'linkSubsection', 'aliases', 'age',
+  'physique', 'personality', 'extraInfo', 'sampleLines', 'spokenLanguage', 'nationality', 'status',
+  'location', 'participants', 'time', 'owner', 'origin', 'interlocutors', 'dynamics', 'attitude',
+  'attachmentLevel', 'proposedBy', 'task', 'completed', 'pinned', 'from', 'to', 'avatarUri', 'avatarColor',
+] as const;
+
+function contentValue(v: unknown): string {
+  if (v === undefined || v === null || v === '' || v === false) return '';
+  if (Array.isArray(v)) return v.length ? JSON.stringify(v) : '';
+  return typeof v === 'string' ? v : JSON.stringify(v);
+}
+
+/**
+ * Vrai si le contenu d'une fiche diffère réellement (ignore updatedAt / isNew / userEdited
+ * et les écarts vide / absent). Sert à ne notifier « mise à jour » que sur un vrai changement.
+ */
+export function memoryItemContentChanged(
+  before: Partial<SimulationMemoryItem> | undefined | null,
+  after: Partial<SimulationMemoryItem> | undefined | null,
+): boolean {
+  if (!before || !after) return before !== after;
+  return MEMORY_ITEM_CONTENT_FIELDS.some((f) => contentValue((before as any)[f]) !== contentValue((after as any)[f]));
+}
+
+/** Applique une édition manuelle (marque userEdited). Une édition sans effet renvoie la mémoire inchangée. */
 export function applyManualMemoryEdit(
   memory: SimulationMemory,
   section: MemorySectionId,
@@ -892,6 +918,7 @@ export function applyManualMemoryEdit(
     avatarColor?: string;
   },
 ): SimulationMemory {
+  let changed = false;
   let list = memory[section].map((it) => {
     if (it.id !== itemId) return it;
     const name = patch.name !== undefined ? patch.name.trim() || it.name : it.name;
@@ -908,7 +935,7 @@ export function applyManualMemoryEdit(
     }
     const pick = (k: keyof typeof patch, cur?: string) =>
       patch[k] !== undefined ? (String(patch[k] ?? '').trim() || undefined) : cur;
-    return emptyMemoryItem({
+    const next = emptyMemoryItem({
       ...it,
       name,
       key,
@@ -958,7 +985,12 @@ export function applyManualMemoryEdit(
       aiChangedFields: undefined,
       aiNew: undefined,
     });
+    // Pur no-op (relecture, valeur identique) : ni userEdited, ni updatedAt.
+    if (!memoryItemContentChanged(emptyMemoryItem(it), next)) return it;
+    changed = true;
+    return next;
   });
+  if (!changed) return memory;
   if (section === 'characters') list = ensureSinglePrincipal(list);
   return emptySimulationMemory({ ...memory, [section]: list });
 }
