@@ -2855,8 +2855,7 @@ export default function ChatScreen() {
               return bits.join(' · ');
             })
             .filter(Boolean)
-            .join('\n')
-            .slice(0, 800) || undefined}
+            .join('\n') || undefined}
           onClose={() => { setShowSimMemory(false); setMemoryFocusItemId(null); }}
           onRefresh={() => void runMemoryGeneration(simData.memory?.initialized ? 'refresh' : 'initial')}
           onAdd={(section, name, opts) => {

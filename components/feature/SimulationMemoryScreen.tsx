@@ -3,7 +3,8 @@
  */
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { relatedMemoryItems } from '@/services/memoryRelations';
-import { parseAttachmentLevel, attachmentLabel, normalizeLifeStatus, MEMORY_TRACKED_FIELDS, MEMORY_FIELD_HELP } from '@/types/simulationMemory';
+import { clipAtWord } from '@/services/memoryText';
+import { parseAttachmentLevel, attachmentLabel, toggleFactionMember, normalizeMemoryKey, normalizeLifeStatus, MEMORY_TRACKED_FIELDS, MEMORY_FIELD_HELP } from '@/types/simulationMemory';
 import {
   View, Text, Pressable, ScrollView, TextInput, ActivityIndicator, Modal, Image,
 } from 'react-native';
@@ -44,6 +45,66 @@ const ACCENT = '#9B59B6';
 /** Mémoire complète + ouverture d'une fiche, pour les liens calculés (affichage seulement). */
 const RelationsContext = createContext<{ memory: SimulationMemory | null; openItem: (id: string) => void }>({ memory: null, openItem: () => {} });
 
+/** Factions : cocher / décocher des personnages de la mémoire comme membres. */
+function FactionMembersPicker({ it, onChange, C }: { it: SimulationMemoryItem; onChange: (members: string[]) => void; C: ReturnType<typeof useThemeColors> }) {
+  const { memory } = useContext(RelationsContext);
+  const members = useMemo(() => it.members ?? [], [it.members]);
+  const memberKeys = new Set(members.map((m) => normalizeMemoryKey(m)));
+  const candidates = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const c of memory?.characters ?? []) {
+      const k = normalizeMemoryKey(c.name);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      out.push(c.name);
+    }
+    // Membres déjà listés mais absents de la mémoire (ajout IA, personnage supprimé) : toujours retirables
+    for (const m of members) {
+      const k = normalizeMemoryKey(m);
+      if (k && !seen.has(k)) { seen.add(k); out.push(m); }
+    }
+    return out;
+  }, [memory, members]);
+  return (
+    <View>
+      <Text style={{ fontSize: 10, color: C.textMuted, fontWeight: '700', marginBottom: 4 }}>
+        MEMBRES{members.length ? ' · ' + members.length : ''}
+      </Text>
+      {candidates.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {candidates.map((name) => {
+            const on = memberKeys.has(normalizeMemoryKey(name));
+            return (
+              <Pressable
+                key={name}
+                onPress={() => onChange(toggleFactionMember(members, name))}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                style={{
+                  flexDirection: 'row', alignItems: 'center', gap: 4,
+                  paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill,
+                  backgroundColor: on ? ACCENT + '28' : C.bgCardAlt,
+                  borderWidth: 1, borderColor: on ? ACCENT + '77' : C.border,
+                  maxWidth: '100%',
+                }}
+              >
+                <MaterialIcons name={on ? 'check-box' : 'check-box-outline-blank'} size={14} color={on ? ACCENT : C.textMuted} />
+                <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 11, fontWeight: '700', color: on ? ACCENT : C.textSecondary }}>{name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
+        <Text style={{ fontSize: 11, color: C.textMuted }}>Aucun personnage dans la mémoire pour l’instant.</Text>
+      )}
+      <Text style={{ fontSize: 10, color: C.textMuted, marginTop: 4 }}>
+        Coche les personnages de la mémoire qui font partie de ce groupe. L’IA les considère comme membres.
+      </Text>
+    </View>
+  );
+}
+
 function RelatedItems({ it, C }: { it: SimulationMemoryItem; C: ReturnType<typeof useThemeColors> }) {
   const { memory, openItem } = useContext(RelationsContext);
   const rel = useMemo(() => relatedMemoryItems(memory, it), [memory, it]);
@@ -74,6 +135,8 @@ function RelatedItems({ it, C }: { it: SimulationMemoryItem; C: ReturnType<typeo
 
 type EditPatch = {
   name?: string;
+  kind?: string;
+  members?: string[];
   summary?: string;
   from?: string;
   to?: string;
@@ -798,6 +861,9 @@ function ItemCard({
                 placeholder={section === 'places' ? MEMORY_FIELD_HELP.placeSummary : MEMORY_FIELD_HELP.factionSummary}
                 C={C}
               />
+              {section === 'factions' ? (
+                <FactionMembersPicker it={it} onChange={(members) => onEditItem(section, it.id, { members })} C={C} />
+              ) : null}
             </>
           ) : null}
 
@@ -1028,6 +1094,8 @@ export function SimulationMemoryScreen({
   const [expandedId, setExpandedId] = useState<string | null>(focusItemId ?? null);
   const [tab, setTab] = useState<MemorySectionId | 'all'>('all');
   const [linkFilter, setLinkFilter] = useState<MemoryLinkSubsection | 'all'>('all');
+  const [personaHintOpen, setPersonaHintOpen] = useState(false);
+  const personaHintPreview = useMemo(() => clipAtWord(personaBaseHint ?? '', 360), [personaBaseHint]);
 
   // Anciennes photos enregistrées en pleine taille (plusieurs Mo) : réduites une
   // fois à l'ouverture, pour alléger la sauvegarde et la synchronisation.
@@ -1136,8 +1204,11 @@ export function SimulationMemoryScreen({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.border }}
+        // flexShrink 0 + hauteur mini : sans ça, sur web/Android la liste verticale
+        // en dessous écrasait la barre d'onglets (pills rognées par le haut).
+        style={{ flexGrow: 0, flexShrink: 0, minHeight: 56, borderBottomWidth: 1, borderBottomColor: C.border }}
         contentContainerStyle={{
+          flexGrow: 0,
           alignItems: 'center',
           paddingHorizontal: Spacing.md,
           paddingVertical: 10,
@@ -1214,8 +1285,15 @@ export function SimulationMemoryScreen({
               PERSONA DE BASE (référence — ne pas dupliquer)
             </Text>
             <Text style={{ fontSize: FontSize.xs, color: C.textSecondary, lineHeight: 16 }}>
-              {personaBaseHint}
+              {personaHintOpen ? personaBaseHint.trim() : personaHintPreview.text}
             </Text>
+            {personaHintPreview.clipped ? (
+              <Pressable onPress={() => setPersonaHintOpen((v) => !v)} hitSlop={6} style={{ alignSelf: 'flex-start', marginTop: 4 }}>
+                <Text style={{ fontSize: FontSize.xs, color: ACCENT, fontWeight: '700' }}>
+                  {personaHintOpen ? 'Réduire' : 'Voir tout'}
+                </Text>
+              </Pressable>
+            ) : null}
             <Text style={{ fontSize: 10, color: C.textMuted, marginTop: 6 }}>
               Ci-dessous : uniquement les faits appris en RP, différents de ces infos.
             </Text>
