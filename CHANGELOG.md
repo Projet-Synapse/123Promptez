@@ -11,6 +11,8 @@ de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
 
+- Mémoire : la notification « Mémoire mise à jour (par toi) » n’apparaît plus quand une fiche est seulement relue ou qu’une valeur identique est re-sélectionnée, ni quand un champ est modifié puis remis à sa valeur initiale avant la fin du délai ; la réduction automatique des anciennes photos à l’ouverture de la Mémoire est désormais silencieuse, et une édition sans effet ne marque plus la fiche comme modifiée.
+
 - Mémoire : le type des lieux (pays, villes, zones, lieux) et des factions (populations, institutions, équipes, lignées) ainsi que les membres des factions sont désormais conservés au rechargement et à la synchronisation (ils retombaient sur « Lieux » / « Populations » et les membres étaient effacés).
 
 ## 2.2.0 — 2026-12-19

@@ -80,6 +80,7 @@ import { DragHandle, DropTarget, conversationDragIsWeb, type DragItem, type RowL
 import { generateContinuationSummary ,
   generateOrRefreshMemory,
   applyManualMemoryEdit,
+  memoryItemContentChanged,
   addManualMemoryItem,
   removeMemoryItem,
   seedMemoryFromWorld,
@@ -2237,17 +2238,22 @@ export default function ChatScreen() {
    * par frappe. On attend une pause (1,2 s) par élément avant d'émettre un seul indicateur,
    * avec le nom final (évite « lieu U », « lieu Us », « lieu Usi »…).
    */
-  const pendingManualEditRef = useRef<Map<string, { line: string; timer: ReturnType<typeof setTimeout> }>>(new Map());
-  const queueManualEditIndicator = (key: string, line: string) => {
+  const pendingManualEditRef = useRef<Map<string, { line: string; baseline: any; timer: ReturnType<typeof setTimeout> }>>(new Map());
+  const findMemoryItem = (section: string, id: string) =>
+    (((simDataRef.current ?? simData)?.memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id);
+  const queueManualEditIndicator = (key: string, line: string, section: string, id: string, baseline: any) => {
     const pending = pendingManualEditRef.current;
     const prev = pending.get(key);
     if (prev) clearTimeout(prev.timer);
+    // On garde l'état d'avant la première frappe : modifier puis revenir à la valeur
+    // initiale avant la fin du délai n'émet aucune notification.
+    const base = prev ? prev.baseline : baseline;
     const timer = setTimeout(() => {
       const cur = pending.get(key);
       pending.delete(key);
-      if (cur) pushSystemIndicator([cur.line]);
+      if (cur && memoryItemContentChanged(cur.baseline, findMemoryItem(section, id))) pushSystemIndicator([cur.line]);
     }, 1200);
-    pending.set(key, { line, timer });
+    pending.set(key, { line, baseline: base, timer });
   };
 
   /** Ajoute un indicateur système en bas de la conversation (regroupé avec le précédent s'il est encore le dernier message). */
@@ -2867,15 +2873,21 @@ export default function ChatScreen() {
             updateSimMemory((m) => removeMemoryItem(m, section, id));
             if (isSimulation && nm) pushSystemIndicator([manualEditIndicator(section, nm, 'remove')]);
           }}
-          onEditItem={(section, id, patch) => {
-            const nm = String((((simDataRef.current ?? simData).memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id)?.name ?? '');
+          onEditItem={(section, id, patch, opts) => {
+            const curMem = (simDataRef.current ?? simData).memory ?? emptySimulationMemory();
+            const prevItem = (curMem as any)[section]?.find((x: any) => x.id === id);
+            // Édition sans effet (relecture, même valeur) : rien à enregistrer ni à notifier.
+            if (applyManualMemoryEdit(curMem, section, id, patch) === curMem) return;
+            const nm = String(prevItem?.name ?? '');
             updateSimMemory((m) => applyManualMemoryEdit(m, section, id, patch));
+            // Optimisation technique silencieuse (réduction d'avatar) : pas de « par toi ».
+            if (opts?.silent) return;
             const before = ((simData.memory ?? emptySimulationMemory()) as any)[section]?.find((x: any) => x.id === id);
             if (isSimulation && section === 'characters' && patch?.status !== undefined && before) {
               const statusLines = statusChangeIndicatorLines([before], [{ ...before, status: patch.status }], true);
               if (statusLines.length) pushSystemIndicator(statusLines);
             }
-            if (isSimulation && nm) queueManualEditIndicator(`${section}:${id}`, manualEditIndicator(section, String(patch?.name ?? nm), 'edit'));
+            if (isSimulation && nm) queueManualEditIndicator(`${section}:${id}`, manualEditIndicator(section, String(patch?.name ?? nm), 'edit'), section, id, prevItem);
           }}
           onMarkSeen={(section, id) => updateSimMemory((m) => markMemoryItemSeen(m, section, id))}
           onTogglePin={(section, id) => {
