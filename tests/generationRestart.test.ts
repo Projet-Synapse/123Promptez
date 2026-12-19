@@ -16,7 +16,7 @@ describe('génération qui redémarre toute seule',
     });
     it('anti-double-envoi synchrone (envoi, Régénérer, Continuer)', () => {
       expect(src).toContain('if (isLoading || generationBusyRef.current) {');
-      expect(src).toContain('if (isLoading || generationBusyRef.current || !activeConversation) return;');
+      expect(src).toContain('if (isLoading || generationBusyRef.current) {\n      showToast(\'Génération en cours — attends la fin pour régénérer\'');
       expect(src).toContain('if (!activeConversation || isLoading || generationBusyRef.current) return;');
       expect(src).toContain('generationBusyRef.current = true;');
     });

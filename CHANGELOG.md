@@ -15,6 +15,12 @@ de la release GitHub (texte auto-généré).
 - **Réinitialiser le roleplay efface aussi toute la mémoire de la partie** : personnages, liens, lieux, factions et faits appris, ainsi que la fin de partie, les choix aux dilemmes, la scène suivie, le journal des changements et le contenu des modules rempli par la partie (inventaire, compétences, étapes de vie, messages, numéros, besoins). Les fiches du monde, des personnages et des personas, l’album, les contacts, les réglages et les points de sauvegarde sont conservés. Une mise à jour de mémoire en cours au moment du reset ne peut plus réécrire l’ancienne mémoire. Le message de confirmation le précise.
 - **Intro à jour après réinitialisation du RP** : la conversation affiche bien le dernier message de bienvenue sauvegardé (et plus l’ancienne version). Le bienvenue est aussi remis à jour si tu le modifies avant d’avoir commencé à jouer, et il s’affiche même si tu passes la page de création.
 
+### Roleplay et chat — bouton « Régénérer » réparé
+- « Régénérer » refonctionne sur toutes les réponses de l’IA, y compris une réponse obtenue avec « Continuer », une réponse qui en suit une autre, ou la toute première réponse : avant, le bouton ne faisait rien dans ces cas-là. La suite de la scène est alors simplement réécrite à partir de ce qui précède.
+- Le bouton « Régénérer » des indicateurs système (langue, cohérence) vise toujours la bonne réponse, même entourée d’indicateurs ou de marqueurs de temps.
+- Si une génération est en cours, un message l’indique au lieu de ne rien faire. Si un ancien arrêt avait laissé le bouton bloqué sans génération active, il est débloqué automatiquement.
+- Une réponse arrêtée avec « Arrêter » n’ajoute plus de seconde bulle si le flux se termine malgré tout.
+
 ## 2.1.0 — 2026-12-18
 
 ### En bref — version 2.1.0
