@@ -165,7 +165,7 @@ export function normalizeWritingGuides(raw: unknown): WritingGuide[] {
 export function makeWritingGuide(name: string, raw: string): WritingGuide {
   return {
     id: 'guide-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    name: String(name ?? '').replace(/\.(mdx?|txt)$/i, '').trim().slice(0, 80) || 'Guide',
+    name: String(name ?? '').replace(/\.(mdx?|markdown|txt)$/i, '').trim().slice(0, 80) || 'Guide',
     condensed: condenseGuide(raw),
     sourceChars: String(raw ?? '').length,
     enabled: true,

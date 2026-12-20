@@ -18,6 +18,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useAlert, getSupabaseClient } from '@/template';
 import type { CustomAgent } from '@/contexts/BotContext';
+import { textPickerTypes } from '@/services/textFileTypes';
 
 type ActiveSection = 'kb' | 'agents' | 'custom_agents' | 'apps';
 
@@ -208,7 +209,7 @@ export default function BuilderScreen() {
 
   const handlePickKBFile = async () => {
     try {
-      const result = await DocumentPicker.getDocumentAsync({ type: ['text/*', 'application/json', '*/*'], copyToCacheDirectory: true, multiple: false });
+      const result = await DocumentPicker.getDocumentAsync({ type: textPickerTypes(), copyToCacheDirectory: true, multiple: false });
       if (result.canceled || !result.assets?.length) return;
       const asset = result.assets[0];
       let content = '';

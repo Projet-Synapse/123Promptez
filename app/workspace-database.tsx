@@ -31,6 +31,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import type { DBFile, DBFolder, DBSubFolder, FileLocation } from '@/contexts/WorkspaceContext';
 import { findSubIn } from '@/contexts/WorkspaceContext';
+import { textPickerTypes } from '@/services/textFileTypes';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type SortKey = 'custom' | 'name' | 'date' | 'size' | 'type';
@@ -76,7 +77,7 @@ function formatSize(size: number): string { return size < 1000 ? `${size} c` : `
 function formatDate(date: Date): string { return new Date(date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }); }
 function inferFileType(mimeType: string | undefined, name: string): DBFile['type'] {
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
-  if (ext === 'md' || ext === 'markdown') return 'markdown';
+  if (ext === 'md' || ext === 'mdx' || ext === 'markdown') return 'markdown';
   if (ext === 'json') return 'json';
   if (['ts', 'tsx', 'js', 'jsx', 'py', 'java', 'swift', 'kt', 'go', 'rs', 'cpp', 'c', 'cs'].includes(ext)) return 'code';
   if (mimeType?.startsWith('text/')) return 'text';
@@ -603,7 +604,7 @@ export default function WorkspaceDatabaseScreen() {
   const handlePickFile = async (targetLoc?: FileLocation) => {
     const loc = targetLoc ?? insertTarget;
     try {
-      const result = await DocumentPicker.getDocumentAsync({ type: ['text/*', 'application/json', '*/*'], copyToCacheDirectory: true, multiple: false });
+      const result = await DocumentPicker.getDocumentAsync({ type: textPickerTypes(), copyToCacheDirectory: true, multiple: false });
       if (result.canceled || !result.assets?.length) return;
       const asset = result.assets[0];
       let content = '';

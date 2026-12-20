@@ -317,7 +317,7 @@ type WsActions = {
 
 function inferFileType(name: string): DBFile['type'] {
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
-  if (ext === 'md' || ext === 'markdown') return 'markdown';
+  if (ext === 'md' || ext === 'mdx' || ext === 'markdown') return 'markdown';
   if (ext === 'json') return 'json';
   if (ext === 'txt' || ext === 'csv' || ext === 'log') return 'text';
   return 'code';

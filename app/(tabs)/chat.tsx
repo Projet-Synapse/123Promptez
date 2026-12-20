@@ -1,3 +1,4 @@
+import { textPickerTypes } from '@/services/textFileTypes';
 // Powered by OnSpace.AI
 // Chat screen — side drawer history + attachment button + response mode selector
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
@@ -1472,7 +1473,7 @@ export default function ChatScreen() {
   // ── Attachment handlers ──────────────────────────────────────────
   const handlePickFile = async () => {
     try {
-      const result = await DocumentPicker.getDocumentAsync({ type: ['text/*', 'application/json', '*/*'], copyToCacheDirectory: true, multiple: false });
+      const result = await DocumentPicker.getDocumentAsync({ type: textPickerTypes(), copyToCacheDirectory: true, multiple: false });
       if (result.canceled || !result.assets?.length) return;
       const asset = result.assets[0];
       let content = '';

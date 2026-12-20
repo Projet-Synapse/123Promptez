@@ -11,6 +11,8 @@ de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
 
+- Les fichiers `.mdx` sont désormais joignables et importables comme des fichiers Markdown (pièces jointes du chat, guides d'écriture, base de données de l'espace, coffre local et synchro dossier sur l'appli de bureau).
+
 - **Balises techniques de l’interface rétablies** : les règles « Format [/narration] / [/personnage Nom] », « Horloge » ([TEMPS:…]), « Commandes de scène » ([/commande arguments]), « Dilemmes » ([CHOIX: question | option 1 | option 2]) et « Objectifs » ([FIN:GAGNÉ] / [FIN:PERDU]) décrivent à nouveau uniquement la syntaxe lue par l’appli, sans aucune consigne d’écriture. Elles restent modifiables ou vidables dans Règles de l’IA ; toutes les autres règles restent vides.
 
 - Mémoire : la notification « Mémoire mise à jour (par toi) » n’apparaît plus quand une fiche est seulement relue ou qu’une valeur identique est re-sélectionnée, ni quand un champ est modifié puis remis à sa valeur initiale avant la fin du délai ; la réduction automatique des anciennes photos à l’ouverture de la Mémoire est désormais silencieuse, et une édition sans effet ne marque plus la fiche comme modifiée.

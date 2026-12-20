@@ -14,6 +14,7 @@ import {
   writingGuidesUsage,
   type WritingGuide,
 } from '@/services/writingGuides';
+import { textPickerTypes } from '@/services/textFileTypes';
 
 interface Props {
   guides: WritingGuide[];
@@ -39,7 +40,7 @@ export function WritingGuidesCard({ guides, onChange, onError }: Props) {
 
   const importFile = async () => {
     try {
-      const result = await DocumentPicker.getDocumentAsync({ type: ['text/markdown', 'text/plain', '*/*'], copyToCacheDirectory: true, multiple: false });
+      const result = await DocumentPicker.getDocumentAsync({ type: textPickerTypes(), copyToCacheDirectory: true, multiple: false });
       if (result.canceled || !result.assets?.length) return;
       const asset = result.assets[0];
       const raw = await (await fetch(asset.uri)).text();

@@ -264,7 +264,7 @@ function buildMenu() {
 
 
 const TEXT_EXT = new Set([
-  'md', 'markdown', 'txt', 'json', 'ts', 'tsx', 'js', 'jsx', 'py', 'rs', 'go',
+  'md', 'mdx', 'markdown', 'txt', 'json', 'ts', 'tsx', 'js', 'jsx', 'py', 'rs', 'go',
   'java', 'kt', 'swift', 'c', 'cpp', 'cs', 'css', 'html', 'yml', 'yaml', 'toml',
   'env', 'sh', 'sql', 'xml', 'csv',
 ]);

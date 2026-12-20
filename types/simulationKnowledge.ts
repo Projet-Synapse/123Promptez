@@ -11,7 +11,7 @@ export type KnowledgeFolderOption = { id: string; label: string; depth: number; 
 
 export const KNOWLEDGE_MAX_CHARS = 12000;
 
-const isMd = (f: FileLike) => f.type === 'markdown' || /\.md$/i.test(f.path || f.name);
+const isMd = (f: FileLike) => f.type === 'markdown' || /\.(mdx?|markdown)$/i.test(f.path || f.name);
 
 function countMd(f: FolderLike): number {
   return f.files.filter(isMd).length + (f.subFolders ?? []).reduce((n, s) => n + countMd(s), 0);

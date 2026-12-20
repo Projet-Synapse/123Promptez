@@ -301,14 +301,14 @@ export function getVaultCapability(): VaultCapability {
 }
 
 const TEXT_EXT = new Set([
-  'md', 'markdown', 'txt', 'json', 'ts', 'tsx', 'js', 'jsx', 'py', 'rs', 'go',
+  'md', 'mdx', 'markdown', 'txt', 'json', 'ts', 'tsx', 'js', 'jsx', 'py', 'rs', 'go',
   'java', 'kt', 'swift', 'c', 'cpp', 'cs', 'css', 'html', 'yml', 'yaml', 'toml',
   'env', 'sh', 'sql', 'xml', 'csv',
 ]);
 
 function inferType(name: string): DBFile['type'] {
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
-  if (ext === 'md' || ext === 'markdown') return 'markdown';
+  if (ext === 'md' || ext === 'mdx' || ext === 'markdown') return 'markdown';
   if (ext === 'json') return 'json';
   if (['ts', 'tsx', 'js', 'jsx', 'py', 'java', 'swift', 'kt', 'go', 'rs', 'cpp', 'c', 'cs'].includes(ext)) {
     return 'code';
