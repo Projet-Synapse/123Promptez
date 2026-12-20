@@ -9,7 +9,7 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
-## À venir (non publié)
+## 2.2.1 — 2026-12-20
 
 - Les fichiers `.mdx` sont désormais joignables et importables comme des fichiers Markdown (pièces jointes du chat, guides d'écriture, base de données de l'espace, coffre local et synchro dossier sur l'appli de bureau).
 
