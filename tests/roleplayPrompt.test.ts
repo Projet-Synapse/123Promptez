@@ -27,7 +27,7 @@ describe('buildRoleplayTurn — lot 1', () => {
     expect(stable).not.toContain('RÈGLES DE NARRATION');
     expect(stable).not.toContain('TECHNIQUES D’ÉCRITURE');
     expect(stable).toContain('Homelander');
-    expect(CLOCK_MARKER_RULE).toBe('');
+    expect(CLOCK_MARKER_RULE).toContain('[TEMPS:');
   });
 
   it('le bloc stable ne dépend pas des messages récents (cache du moteur préservé)', () => {

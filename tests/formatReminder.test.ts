@@ -28,8 +28,8 @@ describe('rappel du format en fin de prompt', () => {
     expect(volatile).toContain('FORMAT : ma consigne.');
     expect(volatile).not.toContain('FORMAT (rappel)');
   });
-  it('outputFormat est vide par défaut (page blanche)', () => {
-    expect(getRuleDef('outputFormat').defaultText).toBe('');
+  it('outputFormat ne contient que la syntaxe technique lue par l’interface', () => {
+    expect(getRuleDef('outputFormat').defaultText).toContain('[/narration]');
     expect(buildRoleplayTurn(emptySimulationData(), {}).stable).not.toContain('sans marqueurs');
   });
   it('le registre compte un bloc de plus', () => {

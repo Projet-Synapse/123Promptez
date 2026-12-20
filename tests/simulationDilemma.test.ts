@@ -90,8 +90,8 @@ describe('dilemmes durables — prompt', () => {
     expect(stable).not.toContain('### Choix précédents');
   });
 
-  it('règles de narration et de dilemme vides par défaut (page blanche)', () => {
+  it('narration vide par défaut (page blanche), dilemme = syntaxe technique [CHOIX: …] seule', () => {
     expect(NARRATION_RULES).toBe('');
-    expect(DILEMMA_PROMPT_RULE).toBe('');
+    expect(DILEMMA_PROMPT_RULE).toContain('[CHOIX: question | option 1 | option 2');
   });
 });

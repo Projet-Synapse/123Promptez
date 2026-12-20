@@ -112,3 +112,34 @@ describe('dernier prompt envoyé (mémoire seulement)', () => {
     expect(estimateTokens(4001)).toBe(1001);
   });
 });
+
+describe('balises techniques de l’interface (rétablies, sans consigne d’écriture)', () => {
+  const TECH: Record<string, string[]> = {
+    outputFormat: ['[/narration]', '[/personnage NomExactDuPersonnage]'],
+    clock: ['[TEMPS:+Nmin]', '[TEMPS:=AAAA-MM-JJ HH:MM]'],
+    sceneCommandTags: ['[/commande arguments]', '{commandes}'],
+    dilemmaRule: ['[CHOIX: question | option 1 | option 2'],
+    objectives: ['{objectifs}', '[FIN:GAGNÉ]', '[FIN:PERDU]'],
+  };
+  it('chaque règle technique a un texte par défaut contenant sa syntaxe', () => {
+    for (const [id, marks] of Object.entries(TECH)) {
+      const def = getRuleDef(id as never)!;
+      for (const m of marks) expect(def.defaultText, id).toContain(m);
+    }
+  });
+  it('les règles de style, d’écriture et de ton restent vides (page blanche)', () => {
+    const STYLE = /^(simIntro|narrationCore|ending|dialogueFormat|tone|continuity|deadCharacters|techniques|styleNote|tenseScene|narrationLanguageLine|lengthRule|lengthReminder|completeReply|retryAfterMarker|historyWindow|introLine|knowledge|narrationReminder|guardIntro|playerConventions|formatReminder|guardLanguage|guardSamples|rewrite.*|fieldsPriority|style.*|needsRule|needsVolatileNote|inventoryRule|skillsRules|messagesRule)$/;
+    const style = ROLEPLAY_RULES.filter((r) => STYLE.test(r.id));
+    expect(style.length).toBeGreaterThan(20);
+    for (const r of style) expect(r.defaultText, r.id).toBe('');
+  });
+  it('les règles techniques restent modifiables dans Règles de l’IA', () => {
+    for (const id of Object.keys(TECH)) {
+      const def = getRuleDef(id as never)!;
+      const custom = def.variables.map((v) => '{' + v.name + '}').join(' ') + ' perso';
+      expect(normalizeRuleOverrides({ [id]: custom })[id as never], id).toBe(custom);
+      expect(validateRuleOverride(id as never, custom).errors, id).toEqual([]);
+      expect(createRuleRenderer({ [id]: custom })(id as never, {}), id).toContain('perso');
+    }
+  });
+});
