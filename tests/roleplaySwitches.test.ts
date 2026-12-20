@@ -107,8 +107,8 @@ describe('cohérence', () => {
 });
 
 describe('règles de l’IA', () => {
-  it('les blocs de format sont vides par défaut (page blanche) et acceptent des surcharges libres', () => {
-    expect(getRuleDef('outputFormat').defaultText).toBe('');
+  it('outputFormat = syntaxe technique seule, formatReminder vide (page blanche)', () => {
+    expect(getRuleDef('outputFormat').defaultText).toContain('[/personnage NomExactDuPersonnage]');
     expect(getRuleDef('formatReminder').defaultText).toBe('');
   });
   it('une surcharge avec l’ancienne syntaxe ne déclenche pas d’avertissement', () => {

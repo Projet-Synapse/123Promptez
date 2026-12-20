@@ -22,8 +22,11 @@ describe('Page blanche totale — prompt de réponse RP', () => {
       narrationLanguage: 'fr',
       recentTexts: ['Je me cache, j’ai peur, le danger approche, mon cœur bat.'],
     });
-    expect(stable).toBe('');
-    expect(volatile).toBe('');
+    // Seules les balises techniques lues par l’interface restent (aucune consigne d’écriture)
+    const TECH = /^### (Format lu par l’interface|Dilemme lu par l’interface|Marqueur de temps lu par l’interface|Commandes de scène lues par l’interface)\n/;
+    for (const chunk of (stable + '\n\n' + volatile).split(/\n{2,}/).filter((c) => c.trim())) {
+      expect(chunk, chunk).toMatch(TECH);
+    }
   });
 
   it('simulation remplie : contient uniquement les données et prompts de la joueuse', () => {
@@ -82,8 +85,6 @@ describe('Page blanche totale — prompt de réponse RP', () => {
     for (const forbidden of [
       'MODE SIMULATION',
       'FORMAT DE SORTIE',
-      '[/narration]',
-      '[/personnage',
       'RÈGLES DE NARRATION',
       'TECHNIQUES D’ÉCRITURE',
       'STYLE DE NARRATION',
