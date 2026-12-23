@@ -9,7 +9,7 @@
 //    étapes de vie, messages reçus, numéros connus, numéros donnés en attente, besoins.
 //
 // Conservé (fiches écrites par la joueuse et réglages) : monde (titre, intro, bienvenue,
-// contexte, règles, scène en cours, horloge, dossiers…), personas, fiches des personnages,
+// contexte, règles, scène en cours, horloge, difficulté, dossiers…), personas, fiches des personnages,
 // notes, modules activés, album, contacts, numéro du persona, thème, arrière-plan,
 // style de narration, points de sauvegarde.
 import type { SimulationData } from '@/types/simulation';

@@ -19,7 +19,7 @@ import {
   type SimulationPersona,
   emptyPersona,
   emptySimulationData,
-  normalizeSimulationData, NARRATION_LANGUAGES, normalizeNarrationLanguage } from '@/types/simulation';
+  normalizeSimulationData, NARRATION_LANGUAGES, normalizeNarrationLanguage, SIMULATION_DIFFICULTIES, normalizeSimulationDifficulty, type SimulationDifficulty } from '@/types/simulation';
 
 const ACCENT = '#9B59B6';
 
@@ -126,6 +126,7 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
   const [knowledgeIds, setKnowledgeIds] = useState<string[]>(seed.world.knowledgeFolderIds ?? []);
   const [title, setTitle] = useState(seed.world.title);
   const [narrationLanguage, setNarrationLanguage] = useState(normalizeNarrationLanguage(seed.world.narrationLanguage));
+  const [difficulty, setDifficulty] = useState<SimulationDifficulty>(normalizeSimulationDifficulty(seed.world.difficulty));
 
   const [personas, setPersonas] = useState<SimulationPersona[]>(seed.personas);
   const [activePersonaId, setActivePersonaId] = useState(seed.activePersonaId ?? seed.personas[0]?.id);
@@ -205,6 +206,7 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
         objectives: objectives.trim() || undefined,
         currentScene: currentScene.trim() || undefined,
         narrationLanguage,
+        difficulty,
         clock: normalizeClock(clock) ?? seed.world.clock ?? defaultClock(),
         knowledgeFolderIds: knowledgeIds,
       },
@@ -338,6 +340,30 @@ export default function SimulationSetupScreen({ initial, workspaceName, mode = '
               multiline
               minHeight={90}
             />
+            <View style={{ gap: 6 }}>
+              <Text style={{ fontSize: FontSize.sm, fontWeight: '700', color: C.textPrimary }}>Difficulté</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {SIMULATION_DIFFICULTIES.map((d) => {
+                  const on = difficulty === d.code;
+                  return (
+                    <Pressable
+                      key={d.code}
+                      onPress={() => setDifficulty(d.code)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`Difficulté : ${d.label}`}
+                      style={{
+                        paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.pill, borderWidth: 1,
+                        backgroundColor: on ? '#9B59B628' : C.bgCardAlt,
+                        borderColor: on ? '#9B59B677' : C.border,
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: on ? '#9B59B6' : C.textSecondary }}>{d.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
             {mode !== 'world' ? (
               <Field
                 label="Scène en cours / état des personnages (optionnel)"
