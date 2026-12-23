@@ -615,6 +615,7 @@ export function WorkspaceProvider({ children, onDataChange }: Props) {
   const forkSimulationConversation = (wid: string, opts: { title: string; messages: ChatMessage[]; simulation: SimulationData }): string => {
     const conv: Conversation = {
       ...makeConversation(opts.title, 'simulation'),
+      workspaceId: wid === UNASSIGNED_WORKSPACE_ID ? null : wid,
       messages: opts.messages.map((m) => ({ ...m })),
       simulation: normalizeSimulationData(opts.simulation),
     } as Conversation;

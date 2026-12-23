@@ -1,7 +1,7 @@
 import { normalizeSceneLog, type SceneChange } from '@/services/sceneChanges';
 import { normalizeLiveScene, type LiveScene } from '@/services/sceneCommands';
 import { aiCommandList } from '@/services/sceneCommandTags';
-import { type SimulationEnding, normalizeEnding, objectivesPromptBlock } from '@/types/simulationEnding';
+import { type SimulationEnding, type SimulationOriginLink, normalizeEnding, normalizeOriginLink, objectivesPromptBlock } from '@/types/simulationEnding';
 import { type SimulationNeeds } from '@/types/simulationNeeds';
 import { normalizeDilemmaChoices, type SimulationDilemmaChoice } from '@/types/simulationDilemma';
 import { type SimulationSave, normalizeSaves } from '@/types/simulationSaves';
@@ -295,6 +295,8 @@ export interface SimulationData {
   saves?: SimulationSave[];
   /** Partie terminée (gagnée / perdue) : saisie bloquée */
   ending?: SimulationEnding;
+  /** Lien vers la conversation parente (partie terminée d'où vient cette suite / branche / nouvelle partie) */
+  originConversation?: SimulationOriginLink;
   /** Choix faits aux dilemmes (durables, inclus dans les sauvegardes) */
   dilemmaChoices?: SimulationDilemmaChoice[];
   /** Journal des changements appliqués par l'application (annulables) — services/sceneChanges.ts */
@@ -434,6 +436,7 @@ export function normalizeSimulationData(raw: any, opts?: { hadMessages?: boolean
     narrationStyleId: sim.narrationStyleId ? String(sim.narrationStyleId) : undefined,
     saves: normalizeSaves(sim.saves),
     ending: normalizeEnding(sim.ending),
+    ...(normalizeOriginLink(sim.originConversation) ? { originConversation: normalizeOriginLink(sim.originConversation) } : {}),
     dilemmaChoices: normalizeDilemmaChoices(sim.dilemmaChoices),
     ...(normalizeSceneLog(sim.sceneLog) ? { sceneLog: normalizeSceneLog(sim.sceneLog) } : {}),
     ...(normalizeLiveScene(sim.liveScene) ? { liveScene: normalizeLiveScene(sim.liveScene) } : {}),

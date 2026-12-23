@@ -76,6 +76,17 @@ import { isTenseScene, selectPresentCharacters, narrationLanguageName } from '@/
 import { planRegeneration, isStaleGenerationLock, CONTINUE_INSTRUCTION } from '@/services/regeneration';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
 import { parseEnding } from '@/types/simulationEnding';
+import {
+  clearSimulationEnding,
+  computeRewindBeforeEnding,
+  shouldClearEndingOnDelete,
+  buildReplaySimulation,
+  buildBranchSimulation,
+  buildAlternativeEndingRecommendations,
+  findConversationLocation,
+  type AlternativeEndingAction,
+} from '@/services/simulationEndingActions';
+import { AlternativeEndingsCard } from '@/components/feature/AlternativeEndingsCard';
 import { sortConversationsForHistory, moveItem, dropIndexForPointer } from '@/services/conversationOrder';
 import { DragHandle, DropTarget, conversationDragIsWeb, type DragItem, type RowLayout } from '@/components/feature/ConversationDrag';
 import { generateContinuationSummary ,
@@ -1209,7 +1220,18 @@ function SideDrawer({
                                 </Text>
                               ) : null}
                               {!isRenaming ? (
-                                <Text style={{ fontSize: 10, color: C.textMuted }}>{conv.messages.length} msg{conv.messages.length !== 1 ? 's' : ''}{conv.messages.length > 0 ? ` · ${formatRelativeTime(conv.updatedAt)}` : ''}</Text>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                  <Text style={{ fontSize: 10, color: C.textMuted }}>{conv.messages.length} msg{conv.messages.length !== 1 ? 's' : ''}{conv.messages.length > 0 ? ` · ${formatRelativeTime(conv.updatedAt)}` : ''}</Text>
+                                  {conv.kind === 'simulation' && conv.simulation?.ending ? (
+                                    <Text style={{
+                                      fontSize: 9,
+                                      fontWeight: '800',
+                                      color: conv.simulation.ending.result === 'won' ? '#43A047' : '#E53935',
+                                    }}>
+                                      {conv.simulation.ending.result === 'won' ? '🏆 Gagné' : 'Perdu'}
+                                    </Text>
+                                  ) : null}
+                                </View>
                               ) : null}
                             </View>
                             {/* Actions */}
@@ -1995,7 +2017,9 @@ export default function ChatScreen() {
     }
     const history = plan.history.map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
     if (activeConversation.kind === 'simulation') {
-      updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => undoChangesForMessages(sim, plan.removedIds));
+      updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) =>
+        clearSimulationEnding(undoChangesForMessages(sim, plan.removedIds)),
+      );
     }
     truncateMessagesAfter(activeWorkspace.id, activeConversation.id, plan.targetId);
     await runGeneration(plan.prompt, history);
@@ -2025,7 +2049,7 @@ export default function ChatScreen() {
     const fromInput = typeof override !== 'string';
     let msg = (fromInput ? input : override).trim();
     if (!activeConversation) return;
-    if (activeConversation.kind === 'simulation' && activeConversation.simulation?.ending) return;
+    if (activeConversation.kind === 'simulation' && activeConversation.simulation?.ending && !editingMsg) return;
 
     // ── Génération en cours : mise en file d'attente (au lieu d'ignorer
     // silencieusement la frappe sur Entrée). ──
@@ -2089,6 +2113,9 @@ export default function ChatScreen() {
 
     // ── Édition d'un message antérieur : la troncature n'a lieu QU'ICI ──
     if (editingMsg) {
+      if (activeConversation.kind === 'simulation' && activeConversation.simulation?.ending) {
+        updateSimulationWith(activeWorkspace.id, activeConversation.id, clearSimulationEnding);
+      }
       truncateMessagesAfter(activeWorkspace.id, activeConversation.id, editingMsg.id);
       setEditingMsg(null);
     }
@@ -2346,6 +2373,12 @@ export default function ChatScreen() {
           ...snapshotSimulation(simData),
           ending: undefined,
           saves: [],
+          originConversation: {
+            conversationId: activeConversation.id,
+            title: activeConversation.title,
+            endingResult: simData.ending.result,
+            kind: 'continuation',
+          },
           world: {
             ...simData.world,
             clock: clockOverrideRef.current ?? simData.world.clock,
@@ -2359,6 +2392,131 @@ export default function ChatScreen() {
     } finally {
       setExploringNext(false);
     }
+  };
+
+  const resetCurrentSimulationNow = () => {
+    if (!activeConversation || !simData) return;
+    // Une passe de mémoire en cours ne doit pas réécrire l'ancienne mémoire
+    memoryResetEpochRef.current += 1;
+    // La mémoire se régénérera d'elle-même après la 1re réponse de l'IA de la nouvelle partie
+    firstReplyTriggeredRef.current.delete(activeConversation.id + '|first-ai-reply');
+    clearConversation(activeWorkspace.id, activeConversation.id);
+    // Sur l'état le plus récent (pas une copie capturée à l'ouverture du
+    // menu) : la page de création repart du dernier bienvenue sauvegardé.
+    updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => resetSimulationForNewGame(sim));
+    setShowPlusPopover(false);
+    setSimPlusView('menu');
+    setSimEditMode(null);
+  };
+
+  const handleUnlockEnding = () => {
+    if (!activeConversation || !simData?.ending) return;
+    updateSimulationWith(activeWorkspace.id, activeConversation.id, clearSimulationEnding);
+    showToast('Conversation déverrouillée — tu peux reprendre ou éditer un tour', { tone: 'info' });
+  };
+
+  const handleRewindBeforeEnding = () => {
+    if (!activeConversation || !simData) return;
+    const plan = computeRewindBeforeEnding((activeConversation.messages ?? []) as any[]);
+    if (!plan.keepMessageId) {
+      updateSimulationWith(activeWorkspace.id, activeConversation.id, clearSimulationEnding);
+      showToast('Conversation déverrouillée', { tone: 'info' });
+      return;
+    }
+    updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) =>
+      clearSimulationEnding(undoChangesForMessages(sim, plan.removedIds)),
+    );
+    keepMessagesThrough(activeWorkspace.id, activeConversation.id, plan.keepMessageId);
+    showToast('Retour juste avant la fin — tu peux tenter un autre choix', { tone: 'success' });
+  };
+
+  const handleReplayInNewConversation = () => {
+    if (!activeConversation || !simData) return;
+    const nextSim = buildReplaySimulation(simData, {
+      conversationId: activeConversation.id,
+      title: activeConversation.title,
+      endingResult: simData.ending?.result,
+    });
+    const baseTitle = simData.world?.title?.trim() || activeConversation.title;
+    forkSimulationConversation(activeWorkspace.id, {
+      title: `${baseTitle} — nouvelle partie`,
+      messages: [],
+      simulation: nextSim,
+    });
+    showToast('Nouvelle partie créée (l’ancienne conversation reste accessible)', { tone: 'success' });
+  };
+
+  const handleBranchDilemma = (action: Extract<AlternativeEndingAction, { type: 'branch-dilemma' }>) => {
+    if (!activeConversation || !simData) return;
+    const all = (activeConversation.messages ?? []) as any[];
+    const cutCount = Math.max(0, Math.min(action.turn, all.length));
+    const keptMsgs = all.slice(0, cutCount);
+    const save = cutCount > 0 ? nearestSaveAtOrBefore(simData.saves ?? [], all, cutCount - 1) : null;
+    const baseSnapshot = save ? save.snapshot : undefined;
+    const nextSim = buildBranchSimulation(simData, {
+      baseSnapshot,
+      origin: {
+        conversationId: activeConversation.id,
+        title: activeConversation.title,
+        endingResult: simData.ending?.result,
+      },
+    });
+    const baseTitle = simData.world?.title?.trim() || activeConversation.title;
+    forkSimulationConversation(activeWorkspace.id, {
+      title: `${baseTitle} — autre choix`,
+      messages: keptMsgs as any,
+      simulation: nextSim,
+    });
+    showToast(`Branche créée avant le dilemme (« ${action.suggestedOption} »)`, { tone: 'success' });
+  };
+
+  const handleAlternativeEndingAction = (action: AlternativeEndingAction) => {
+    if (action.type === 'branch-dilemma') {
+      handleBranchDilemma(action);
+      return;
+    }
+    if (action.type === 'open-saves') {
+      setShowSimSaves(true);
+      return;
+    }
+    if (action.type === 'rewind-before-ending') {
+      handleRewindBeforeEnding();
+      return;
+    }
+    if (action.type === 'replay-new-game') {
+      handleReplayInNewConversation();
+    }
+  };
+
+  const promptRewindFromEnding = () => {
+    if (!activeConversation || !simData?.ending) return;
+    const canRewind = computeRewindBeforeEnding((activeConversation.messages ?? []) as any[]).keepMessageId !== null;
+    if (!canRewind) {
+      handleUnlockEnding();
+      return;
+    }
+    showAlert(
+      'Revenir en arrière ?',
+      'Tu peux annuler le dernier tour de fin pour réessayer, ou simplement déverrouiller la conversation sans rien effacer.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Déverrouiller sans effacer', onPress: handleUnlockEnding },
+        { text: 'Annuler le dernier tour', style: 'destructive', onPress: handleRewindBeforeEnding },
+      ],
+    );
+  };
+
+  const promptRestartFromEnding = () => {
+    if (!activeConversation || !simData) return;
+    showAlert(
+      'Recommencer ce roleplay ?',
+      '« Nouvelle partie » crée une partie vierge tout en gardant cette conversation terminée accessible. « Réinitialiser ici » efface cette conversation.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Nouvelle partie (garder celle-ci)', onPress: handleReplayInNewConversation },
+        { text: 'Réinitialiser ici', style: 'destructive', onPress: resetCurrentSimulationNow },
+      ],
+    );
   };
 
   const runMemoryGenerationRef = useRef<(mode: 'initial' | 'refresh', opts?: { silentToast?: boolean; fromWikilink?: boolean }) => Promise<void>>(async () => {});
@@ -2651,6 +2809,14 @@ export default function ChatScreen() {
           text: 'Repartir',
           style: 'destructive',
           onPress: () => {
+            if (activeConversation.kind === 'simulation') {
+              const all = (activeConversation.messages ?? []) as any[];
+              const idx = all.findIndex((m) => m.id === msgId);
+              const removedIds = idx >= 0 ? all.slice(idx + 1).map((m) => m.id) : [];
+              updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) =>
+                clearSimulationEnding(undoChangesForMessages(sim, removedIds)),
+              );
+            }
             keepMessagesThrough(activeWorkspace.id, activeConversation.id, msgId);
             showToast('Suite de la conversation effacée — tu peux repartir d’ici', { tone: 'info' });
           },
@@ -2668,7 +2834,11 @@ export default function ChatScreen() {
         style: 'destructive',
         onPress: () => {
           if (activeConversation.kind === 'simulation') {
-            updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => undoChangesForMessages(sim, [msgId]));
+            const clearEnd = shouldClearEndingOnDelete((activeConversation.messages ?? []) as any[], msgId);
+            updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) => {
+              const next = undoChangesForMessages(sim, [msgId]);
+              return clearEnd ? clearSimulationEnding(next) : next;
+            });
           }
           deleteMessage(activeWorkspace.id, activeConversation.id, msgId);
         },
@@ -3049,6 +3219,38 @@ export default function ChatScreen() {
             ) : null}
           </View>
 
+          {/* Lien rapide vers la conversation d'origine (ex. partie terminée par une fin) */}
+          {(() => {
+            if (!isSimulation || !simData?.originConversation) return null;
+            const loc = findConversationLocation(workspaces, simData.originConversation.conversationId);
+            if (!loc || loc.conversation.id === activeConversation?.id) return null;
+            const ended = loc.conversation.simulation?.ending?.result ?? simData.originConversation.endingResult;
+            const accent = ended === 'won' ? '#43A047' : ended === 'lost' ? '#E53935' : '#9B59B6';
+            const prefix = ended ? 'Revenir à la partie terminée' : 'Revenir à la conversation d’origine';
+            return (
+              <Pressable
+                onPress={() => {
+                  if (loc.workspaceId !== activeWorkspace.id) setActiveWorkspace(loc.workspaceId);
+                  setActiveConversation(loc.workspaceId, loc.conversation.id);
+                }}
+                style={({ pressed }) => [{
+                  flexDirection: 'row', alignItems: 'center', gap: 6,
+                  paddingHorizontal: Spacing.md, paddingVertical: 6,
+                  backgroundColor: accent + '16',
+                  borderBottomWidth: 1, borderBottomColor: accent + '33',
+                }, pressed && { opacity: 0.75 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`${prefix} : ${loc.conversation.title}`}
+              >
+                <MaterialIcons name="arrow-back" size={14} color={accent} />
+                <MaterialIcons name={ended === 'won' ? 'emoji-events' : 'history'} size={14} color={accent} />
+                <Text style={{ flex: 1, fontSize: FontSize.xs, fontWeight: '700', color: accent }} numberOfLines={1}>
+                  {prefix} : {loc.conversation.title}
+                </Text>
+              </Pressable>
+            );
+          })()}
+
           {/* Active modes bar */}
           {activeModes.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ backgroundColor: chatBg, borderBottomWidth: 1, borderBottomColor: C.border }}>
@@ -3251,11 +3453,18 @@ export default function ChatScreen() {
                     const idx = all.findIndex((m: any) => m.id === msg.id);
                     if (idx < 0 || !activeConversation) return;
                     const save = nearestSaveAtOrBefore(simData.saves ?? [], all, idx);
-                    const base = save && save.messageId === msg.id ? save.snapshot : snapshotSimulation(simData);
+                    const base = save && save.messageId === msg.id ? save.snapshot : undefined;
                     forkSimulationConversation(activeWorkspace.id, {
                       title: `${activeConversation.title} — branche`,
                       messages: all.slice(0, idx + 1) as any,
-                      simulation: { ...base, saves: [] },
+                      simulation: buildBranchSimulation(simData, {
+                        baseSnapshot: base,
+                        origin: {
+                          conversationId: activeConversation.id,
+                          title: activeConversation.title,
+                          endingResult: simData.ending?.result,
+                        },
+                      }),
                     });
                     showToast('Branche créée à partir de ce message', { tone: 'success' });
                   } : undefined
@@ -3572,47 +3781,104 @@ export default function ChatScreen() {
           ) : null}
 
           {isSimulation && simData?.ending ? (
-            <View style={{
-              margin: Spacing.md, marginBottom: Math.max(insets.bottom, Spacing.md), padding: Spacing.lg,
-              borderRadius: Radius.lg, alignItems: 'center', gap: Spacing.sm, borderWidth: 2,
-              borderColor: simData.ending.result === 'won' ? '#43A047' : '#E53935',
-              backgroundColor: (simData.ending.result === 'won' ? '#43A047' : '#E53935') + '1F',
-            }}>
+            <ScrollView
+              style={{ maxHeight: '55%', flexGrow: 0 }}
+              contentContainerStyle={{
+                margin: Spacing.md, marginBottom: Math.max(insets.bottom, Spacing.md), padding: Spacing.md,
+                borderRadius: Radius.lg, alignItems: 'center', gap: Spacing.sm, borderWidth: 2,
+                borderColor: simData.ending.result === 'won' ? '#43A047' : '#E53935',
+                backgroundColor: (simData.ending.result === 'won' ? '#43A047' : '#E53935') + '1F',
+              }}
+              nestedScrollEnabled
+            >
               <MaterialIcons
                 name={simData.ending.result === 'won' ? 'emoji-events' : 'sentiment-very-dissatisfied'}
-                size={40}
+                size={36}
                 color={simData.ending.result === 'won' ? '#43A047' : '#E53935'}
               />
               <Text style={{
-                fontSize: 32, fontWeight: '900', letterSpacing: 4,
+                fontSize: 28, fontWeight: '900', letterSpacing: 4,
                 color: simData.ending.result === 'won' ? '#43A047' : '#E53935',
               }}>
                 {simData.ending.result === 'won' ? 'GAGNÉ' : 'PERDU'}
               </Text>
               <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, textAlign: 'center' }}>
-                Cette partie est terminée : la saisie est bloquée dans cette conversation.
+                Cette partie est terminée. Tu peux revenir en arrière, recommencer ou explorer la suite.
               </Text>
-              <Pressable
-                disabled={exploringNext}
-                onPress={() => { void handleExploreNext(); }}
-                style={({ pressed }) => [{
-                  flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4,
-                  paddingHorizontal: Spacing.lg, paddingVertical: 10, borderRadius: Radius.pill,
-                  backgroundColor: '#9B59B6',
-                }, (pressed || exploringNext) && { opacity: 0.7 }]}
-                accessibilityRole="button"
-              >
-                {exploringNext ? <ActivityIndicator size="small" color="#fff" /> : <MaterialIcons name="explore" size={18} color="#fff" />}
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: FontSize.body }}>
-                  {exploringNext ? 'Préparation de la suite…' : 'Explorer la suite'}
-                </Text>
-              </Pressable>
-            </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 }}>
+                <Pressable
+                  onPress={promptRewindFromEnding}
+                  style={({ pressed }) => [{
+                    flexDirection: 'row', alignItems: 'center', gap: 5,
+                    paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill,
+                    backgroundColor: C.bgCard, borderWidth: 1, borderColor: C.border,
+                  }, pressed && { opacity: 0.7 }]}
+                  accessibilityRole="button"
+                >
+                  <MaterialIcons name="undo" size={16} color={C.textPrimary} />
+                  <Text style={{ color: C.textPrimary, fontWeight: '700', fontSize: FontSize.sm }}>
+                    Revenir en arrière
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={promptRestartFromEnding}
+                  style={({ pressed }) => [{
+                    flexDirection: 'row', alignItems: 'center', gap: 5,
+                    paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill,
+                    backgroundColor: C.bgCard, borderWidth: 1, borderColor: C.border,
+                  }, pressed && { opacity: 0.7 }]}
+                  accessibilityRole="button"
+                >
+                  <MaterialIcons name="replay" size={16} color={C.textPrimary} />
+                  <Text style={{ color: C.textPrimary, fontWeight: '700', fontSize: FontSize.sm }}>
+                    Recommencer
+                  </Text>
+                </Pressable>
+                {(simData.saves?.length ?? 0) > 0 ? (
+                  <Pressable
+                    onPress={() => setShowSimSaves(true)}
+                    style={({ pressed }) => [{
+                      flexDirection: 'row', alignItems: 'center', gap: 5,
+                      paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill,
+                      backgroundColor: C.bgCard, borderWidth: 1, borderColor: C.border,
+                    }, pressed && { opacity: 0.7 }]}
+                    accessibilityRole="button"
+                  >
+                    <MaterialIcons name="bookmark-outline" size={16} color={C.textPrimary} />
+                    <Text style={{ color: C.textPrimary, fontWeight: '700', fontSize: FontSize.sm }}>
+                      Sauvegardes ({simData.saves?.length})
+                    </Text>
+                  </Pressable>
+                ) : null}
+                <Pressable
+                  disabled={exploringNext}
+                  onPress={() => { void handleExploreNext(); }}
+                  style={({ pressed }) => [{
+                    flexDirection: 'row', alignItems: 'center', gap: 6,
+                    paddingHorizontal: 14, paddingVertical: 8, borderRadius: Radius.pill,
+                    backgroundColor: '#9B59B6',
+                  }, (pressed || exploringNext) && { opacity: 0.7 }]}
+                  accessibilityRole="button"
+                >
+                  {exploringNext ? <ActivityIndicator size="small" color="#fff" /> : <MaterialIcons name="explore" size={16} color="#fff" />}
+                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: FontSize.sm }}>
+                    {exploringNext ? 'Préparation de la suite…' : 'Explorer la suite'}
+                  </Text>
+                </Pressable>
+              </View>
+              {simData.ending.result === 'won' ? (
+                <AlternativeEndingsCard
+                  recommendations={buildAlternativeEndingRecommendations(simData, chatMessages as any[])}
+                  onAction={handleAlternativeEndingAction}
+                  C={C}
+                />
+              ) : null}
+            </ScrollView>
           ) : null}
 
           {/* Input bar — fond transparent (laisse voir l’arrière-plan), collée au bas */}
           <View style={{
-            ...(isSimulation && simData?.ending ? { display: 'none' as const } : null),
+            ...(isSimulation && simData?.ending && !editingMsg ? { display: 'none' as const } : null),
             flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.xs,
             paddingHorizontal: Spacing.sm,
             paddingTop: 4,
