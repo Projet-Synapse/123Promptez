@@ -9,7 +9,7 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
-## À venir (non publié)
+## 2.2.2 — 2026-12-23
 
 - **Fins de roleplay — retour en arrière, recommencer et fins alternatives** : après une fin (`GAGNÉ` / `PERDU`), l’encadré permet désormais de **revenir en arrière** (annuler le dernier tour ou déverrouiller la saisie sans effacer), de **recommencer** (nouvelle partie vierge qui garde l’ancienne conversation terminée accessible, ou réinitialisation sur place) et d’ouvrir les **sauvegardes**. Les conversations issues d’une fin (suite, nouvelle partie, branche) affichent un lien rapide en haut pour **revenir à la partie terminée**, et les actions sur les messages (repartir d’ici, supprimer la fin, régénérer, brancher, éditer) déverrouillent proprement la fin. En cas de victoire, de petites **recommandations de fins alternatives** s’affichent sous l’encadré (dilemmes non choisis rejouables en un clic, objectifs du scénario, sauvegardes ou pistes de repli).
 
