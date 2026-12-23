@@ -9,7 +9,7 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
-## À venir (non publié)
+## 2.2.2 — 2026-12-23
 
 - **Roleplay — champ « Difficulté »** : dans les informations du roleplay (création et Roleplay ▸ Éditer), un nouveau champ « Difficulté » placé sous « Objectifs / conditions de victoire et de défaite » propose quatre boutons : Facile, Normal, Difficile, Ultra. Par défaut : Normal. La difficulté est enregistrée avec le roleplay et conservée dans les sauvegardes, les branches, « Recommencer » en nouvelle partie, les suites et les exports/imports ; les roleplays existants sans difficulté sont lus comme Normal. Elle n’est pas encore transmise à l’IA.
 
