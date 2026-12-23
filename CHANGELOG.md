@@ -11,6 +11,8 @@ de la release GitHub (texte auto-généré).
 
 ## À venir (non publié)
 
+- **Roleplay — champ « Difficulté »** : dans les informations du roleplay (création et Roleplay ▸ Éditer), un nouveau champ « Difficulté » placé sous « Objectifs / conditions de victoire et de défaite » propose quatre boutons : Facile, Normal, Difficile, Ultra. Par défaut : Normal. La difficulté est enregistrée avec le roleplay et conservée dans les sauvegardes, les branches, « Recommencer » en nouvelle partie, les suites et les exports/imports ; les roleplays existants sans difficulté sont lus comme Normal. Elle n’est pas encore transmise à l’IA.
+
 - **Fins de roleplay — retour en arrière, recommencer et fins alternatives** : après une fin (`GAGNÉ` / `PERDU`), l’encadré permet désormais de **revenir en arrière** (annuler le dernier tour ou déverrouiller la saisie sans effacer), de **recommencer** (nouvelle partie vierge qui garde l’ancienne conversation terminée accessible, ou réinitialisation sur place) et d’ouvrir les **sauvegardes**. Les conversations issues d’une fin (suite, nouvelle partie, branche) affichent un lien rapide en haut pour **revenir à la partie terminée**, et les actions sur les messages (repartir d’ici, supprimer la fin, régénérer, brancher, éditer) déverrouillent proprement la fin. En cas de victoire, de petites **recommandations de fins alternatives** s’affichent sous l’encadré (dilemmes non choisis rejouables en un clic, objectifs du scénario, sauvegardes ou pistes de repli).
 
 ## 2.2.1 — 2026-12-20
