@@ -202,3 +202,86 @@ de la release GitHub (texte auto-généré).
 ### IA locale — mémoire automatique et récit ne se chevauchent plus
 - La mémoire automatique ne tourne plus en même temps qu'un récit sur le même serveur local : elle attend la fin du récit et s'interrompt (sans erreur) si tu envoies un nouveau message ; elle est retentée au tour suivant
 - Réglages IA locale : avertissement si le modèle de mémoire diffère du modèle du récit sur le même serveur (rechargements du modèle)
+### Roleplay — langue parlée des personnages
+- Nouveau champ facultatif « Langue parlée » sur les fiches personnage (Mémoire ▸ Personnages) et sur le persona : vide par défaut, anciennes fiches inchangées, synchronisé avec la partie, jamais écrasé par la mise à jour automatique de la mémoire ; rappelé dans la fiche condensée de fin de prompt
+- Règle de langue plus générique (modifiable dans « Règles de l’IA ») : langue de la fiche, sinon déduite de l’origine connue de l’univers du personnage, sans jamais traduire ; aucun exemple dans le prompt
+- En roleplay, la consigne de langue du prompt général (« Réponds toujours en français… ») n’écrase plus les répliques : elle est neutralisée dans le prompt envoyé (tes réglages ne sont pas modifiés) ; la narration reste dans la langue de l’appli
+
+## 1.7.19
+### Roleplay — tes champs passent avant tout
+- Nouvelle règle « Priorité des champs de la joueuse », toujours envoyée et rappelée en fin de prompt : tes règles, fiches, persona, contexte, scène en cours, objectifs et connaissances passent avant les consignes générales de l’application
+- Un personnage n’utilise que les pouvoirs et moyens de sa fiche (plus de pouvoir inventé ou emprunté à ton persona)
+- L’IA ne décide plus ce que ton persona pense, ressent ou fait (émotions et réactions comprises)
+- Transitions cohérentes : un état fort (choc, peur, colère…) ne bascule plus d’un coup sans déclencheur
+- Langue : rappel plus clair placé à la fin du prompt — narration en français, chaque personnage parle sa langue d’origine (un Américain parle anglais), sans traduction
+- Consignes neutralisées : « au moins un PNJ agit à chaque réponse », styles « Intrigue soutenue » / « Émotionnel » qui imposaient de la tension, besoins qui décidaient de l’humeur du persona, exemples de répliques dans les modules ; la mémoire automatique passe sous tes fiches et ta scène
+- Tout reste modifiable dans « Règles de l’IA »
+### Règles de l’IA — tout est modifiable
+- L’écran « Règles de l’IA » montre désormais TOUT ce que l’application envoie à l’IA, pas seulement les règles du roleplay : consignes des 6 styles de narration, en-têtes de la mémoire de partie, des modules (inventaire, compétences, messages, besoins) et des connaissances du monde, prompts de la mémoire automatique et du résumé de fin, raisons de la réécriture anti-répétition, et consignes du chat (langue, modes Rapide / Réfléchie, outils, questionnaire, tâches…)
+- Plus besoin d’une nouvelle version pour corriger un prompt : modifie le bloc, « Réinitialiser » revient au texte de l’application
+- Restent protégés seulement les marqueurs lus par l’application (<<<narr>>>, [CHOIX: …], [TEMPS:…], [FIN:…], [x:…], [OUTIL:…], [QUESTIONNAIRE:…]) et le schéma JSON de la mémoire automatique ; si une modification retire un marqueur, l’application rajoute sa consigne technique
+- Sans modification, les prompts envoyés sont strictement identiques à ceux d’avant
+### Roleplay — liste noire en français
+- Liste noire de clichés : équivalents français ajoutés (« petite souris », « tu ne peux pas te cacher », « entendre ton cœur battre »…) ; ajoutés une seule fois aux listes déjà personnalisées, sans rien retirer (une liste vidée volontairement reste vide)
+- Liste modifiable dans Paramètres ▸ Roleplay ▸ Liste noire
+### IA locale — repli cloud fiable
+- Le repli Gemini se déclenche aussi quand le serveur local est injoignable (« Failed to fetch »), bloqué par le navigateur (contenu mixte sur le site web, CORS) ou trop lent — en chat comme en roleplay et pour la mémoire automatique
+- Site web → serveur HTTP du réseau local : l’appli détecte le blocage tout de suite au lieu d’attendre
+- Si le repli ne peut pas partir (clé Gemini absente : sur le site web, elle est effacée à la fermeture de l’onglet), le message d’erreur l’explique
+### Paramètres généraux
+- Nouvelle section « Paramètres généraux », en tête des Paramètres : langue de l’application (déplacée depuis « Interface », devenue « Apparence ») et groupe « Interface »
+- La langue de l’application est maintenant mémorisée sur l’appareil (elle repartait en français à chaque lancement)
+- Nouveau réglage « Défilement automatique pendant les réponses de l’IA » (activé par défaut) : désactivé, le chat reste là où tu lis — plus de spoiler en roleplay — et un bouton « ↓ Nouveau message » permet de descendre quand tu veux
+- Réglage « Descendre en bas à l’envoi de mon message » (activé par défaut)
+### Roleplay — règles de l’IA visibles et modifiables
+- Paramètres ▸ Roleplay ▸ « Règles de l’IA » : chaque bloc de règles envoyé à l’IA (narration, fin de réponse, ton, langue, longueur, horloge, dilemmes, rappel de scène, fiche condensée, anti-répétition, format) est affiché avec son texte, modifiable, avec un badge « modifié » et « Réinitialiser »
+- Seules tes modifications sont enregistrées (avec ton profil, synchronisé) ; un bloc non modifié suit le texte de l’application
+- Balises {limite}, {langue}, {scene}… remplacées à l’envoi et documentées dans l’écran ; les parties techniques (<<<narr>>>, [CHOIX: …], [TEMPS:…], [FIN:…]) sont protégées
+- « Voir le prompt envoyé » : le dernier prompt réellement envoyé (système et dernier message), sa taille et une estimation en jetons, avec un bouton Copier
+### Simulation — ton de la scène
+- Plus d’exemple de scène à imiter dans les instructions : le modèle reçoit des techniques d’écriture (voix propre, ponctuation expressive, rythme, typographie, registre) au lieu d’une réplique qu’il recopiait
+- La tension n’est plus obligatoire : le ton suit la scène et la fiche des personnages, et les styles « Intrigue soutenue » / « Émotionnel » ne passent plus devant la fiche
+- La fin de réponse laisse la main (question, geste, silence, pensée) au lieu d’une « menace qui approche »
+- Langue : la narration suit la langue de l’appli, chaque personnage parle sa langue d’origine (sauf indication de sa fiche ou de la joueuse)
+- Liste noire de clichés : équivalents anglais ajoutés (« little mouse », « you can’t hide from me »…), proposés une fois aux listes déjà enregistrées
+### Simulation — rappel de scène
+- Nouveau champ « Scène en cours / état des personnages » (Roleplay ▸ Éditer) : rappelé à l’IA juste avant chaque réponse, avec la fiche condensée des personnages présents
+- Sans scène saisie, en début de partie, l’IA reçoit la fin de l’introduction comme situation de départ
+- Principe de cohérence : un personnage n’agit que sur ce qu’il sait ou perçoit
+### Simulation — dilemmes durables
+- Chaque choix fait à un dilemme est enregistré dans la partie (sauvegardes comprises) et les 5 derniers sont rappelés à l’IA à chaque réponse comme décisions définitives
+- La carte du dilemme (question et options) reste visible pour l’IA dans l’historique
+- Le choix est traité comme l’action de la joueuse : l’IA en raconte l’accomplissement et les conséquences
+- Les anciennes parties retrouvent leurs choix passés à partir des messages
+### Roleplay — guides d’écriture
+- Paramètres ▸ Roleplay : importe (.md, .mdx) ou colle tes propres guides d’écriture ; l’appli les condense en règles courtes (titres et règles, sans emojis ni ornements) et les donne à l’IA comme méthode pour toutes tes parties
+- Budget de caractères affiché, version condensée retouchable, guides activables un par un
+
+## 1.7.18
+### Simulation — maître du jeu
+- Règles de narration et fidélité au personnage : le modèle reste dans son rôle et suit le ton de la scène
+- Anti-répétition renforcée et liste noire de clichés configurable
+- Réécriture anti-clichés sans citer les tournures à éviter
+### Roleplay
+- Limite de caractères connue du modèle : réponses coupées en fin de phrase
+- Correction du marqueur « tronqué dans l'historique » imité par le modèle
+
+### Paramètres
+- Nouvelles sections dédiées : **Config IA** (authentification), **Instructions IA** (température, prompt système…), **Mémoire IA**, **Compte** (session, synchronisation, export/import)
+### Interface
+- Mode de thème « **Système** » : suit automatiquement le réglage clair/sombre de l'appareil
+- Couleurs personnalisées mémorisées **séparément pour le thème sombre et le thème clair**
+### Mises à jour
+- Journal des nouveautés affiché sous le détecteur de mise à jour
+
+## 1.7.17
+### IA locale
+- **Studio IA locale** : gérez vos modèles Ollama dans l'appli — modèles installés, téléchargement avec progression, suppression, création d'un modèle personnalisé (personnalité gravée)
+### Roleplay
+- Badges de nouveautés (inventaire, messages, compétences) et état du monde consolidé chaque tour
+- IA locale utilisable depuis le mobile (renvoi vers le PC du réseau + aide à la configuration)
+- Requêtes 3,8× plus rapides : instructions stables en tête (cache moteur), modèle local gardé chargé 30 minutes
+
+## 1.7.14
+### IA locale
+- Modèles locaux Ollama dans le chat (sans quota) : découverte automatique, appel direct en streaming, test depuis les Paramètres
