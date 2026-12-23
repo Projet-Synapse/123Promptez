@@ -168,6 +168,33 @@ export interface SimulationWorld {
    * Absent (parties existantes) → français.
    */
   narrationLanguage?: string;
+  /**
+   * Difficulté du roleplay : facile, normal, difficile ou ultra.
+   * Absent (parties existantes) ou inconnu → normal.
+   * Enregistrée avec le roleplay ; non transmise à l'IA pour l'instant.
+   */
+  difficulty?: SimulationDifficulty;
+}
+
+/** Difficultés proposées dans les informations du roleplay. */
+export type SimulationDifficulty = 'facile' | 'normal' | 'difficile' | 'ultra';
+
+export const SIMULATION_DIFFICULTIES: { code: SimulationDifficulty; label: string }[] = [
+  { code: 'facile', label: 'Facile' },
+  { code: 'normal', label: 'Normal' },
+  { code: 'difficile', label: 'Difficile' },
+  { code: 'ultra', label: 'Ultra' },
+];
+
+export const DEFAULT_SIMULATION_DIFFICULTY: SimulationDifficulty = 'normal';
+
+/** Difficulté normalisée ; toute valeur absente ou inconnue vaut « normal ». */
+export function normalizeSimulationDifficulty(raw: unknown): SimulationDifficulty {
+  const v = String(raw ?? '').trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const alias: Record<string, SimulationDifficulty> = { easy: 'facile', hard: 'difficile' };
+  const code = alias[v] ?? v;
+  return SIMULATION_DIFFICULTIES.some((d) => d.code === code) ? (code as SimulationDifficulty) : DEFAULT_SIMULATION_DIFFICULTY;
 }
 
 /** Langues proposées pour la narration du roleplay. */
@@ -404,6 +431,7 @@ export function normalizeSimulationData(raw: any, opts?: { hadMessages?: boolean
       clock: normalizeClock(worldIn.clock),
       currentScene: String(worldIn.currentScene ?? '').trim() || undefined,
       narrationLanguage: normalizeNarrationLanguage(worldIn.narrationLanguage),
+      difficulty: normalizeSimulationDifficulty(worldIn.difficulty),
       knowledgeFolderIds: Array.isArray(worldIn.knowledgeFolderIds)
         ? worldIn.knowledgeFolderIds.map(String)
         : [],
