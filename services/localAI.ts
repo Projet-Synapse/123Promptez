@@ -34,8 +34,53 @@ export function localBaseUrl(config: LocalAIConfig): string {
   return u.toString().replace(/\/$/, '').replace(/\/v1$/, '');
 }
 
-async function checked(res: Response): Promise<Response> {
-  if (!res.ok) throw new Error(`IA locale HTTP ${res.status} : ${(await res.text()).slice(0, 240)}`);
+export interface ChatImagePayload {
+  mimeType: string;
+  base64: string;
+  dataUrl: string;
+}
+
+export interface LocalChatMessage {
+  role: string;
+  content: string;
+  images?: ChatImagePayload[];
+}
+
+export const VISION_UNSUPPORTED_MESSAGE =
+  'Ce modèle (ou ce serveur) ne prend pas en charge les images. Retire l’image jointe ou choisis un modèle compatible vision.';
+
+export function isVisionUnsupportedError(status: number, text: string): boolean {
+  if (status !== 400 && status !== 404 && status !== 415 && status !== 422 && status !== 500) return false;
+  return /vision|image_url|does not support image|doesn't support image|not.*multimodal|multimodal.*not|unsupported.*image|unknown field.*images|images.*not supported|invalid.*image|cannot.*image|expected.*string.*content|content.*must be a string/i.test(
+    text,
+  );
+}
+
+export function formatLocalMessages(messages: LocalChatMessage[], protocol: 'ollama' | 'openai'): unknown[] {
+  return messages.map((m) => {
+    if (m.role === 'user' && m.images && m.images.length > 0) {
+      if (protocol === 'openai') {
+        const parts: unknown[] = [];
+        if (m.content) parts.push({ type: 'text', text: m.content });
+        for (const img of m.images) {
+          parts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
+        }
+        return { role: 'user', content: parts };
+      }
+      return { role: 'user', content: m.content, images: m.images.map((img) => img.base64) };
+    }
+    return { role: m.role, content: m.content };
+  });
+}
+
+async function checked(res: Response, hadImages = false): Promise<Response> {
+  if (!res.ok) {
+    const raw = await res.text();
+    if (hadImages && isVisionUnsupportedError(res.status, raw)) {
+      throw new Error(VISION_UNSUPPORTED_MESSAGE);
+    }
+    throw new Error(`IA locale HTTP ${res.status} : ${raw.slice(0, 240)}`);
+  }
   return res;
 }
 
@@ -87,7 +132,7 @@ export function configuredNumCtx(config: LocalAIConfig): number | undefined {
 export async function localCompletion(opts: {
   config: LocalAIConfig;
   purpose: 'narrative' | 'memory';
-  messages: { role: string; content: string }[];
+  messages: LocalChatMessage[];
   temperature?: number;
   /** Pénalité de répétition (1 = aucune). Ollama : repeat_penalty ; protocole OpenAI : frequency_penalty équivalent. */
   repeatPenalty?: number;
@@ -124,14 +169,16 @@ export async function localCompletion(opts: {
   try {
     const base = localBaseUrl(c);
     const openai = c.protocol === 'openai';
+    const hadImages = opts.messages.some((m) => (m.images?.length ?? 0) > 0);
+    const wireMessages = formatLocalMessages(opts.messages, c.protocol);
     const numCtx = configuredNumCtx(c);
     const body = openai ? {
-      model, messages: opts.messages, stream,
+      model, messages: wireMessages, stream,
       temperature: opts.temperature ?? 0.2, max_tokens: opts.maxTokens ?? 4096,
       ...(typeof opts.repeatPenalty === 'number' ? { frequency_penalty: Math.min(1, Math.max(0, (opts.repeatPenalty - 1) * 2)) } : {}),
       ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
     } : {
-      model, messages: opts.messages, stream,
+      model, messages: wireMessages, stream,
       ...(opts.purpose === 'memory' ? { think: false } : {}),
       keep_alive: LOCAL_KEEP_ALIVE,
       options: {
@@ -154,7 +201,7 @@ export async function localCompletion(opts: {
       res = await checked(await doFetch(localEndpoint(c), {
         method: 'POST', headers: headers(c),
         body: JSON.stringify(body), signal: ctl.signal,
-      }));
+      }), hadImages);
     } catch (e) {
       if (opts.signal?.aborted) throw e;
       const te = timeoutError();
@@ -176,7 +223,11 @@ export async function localCompletion(opts: {
       if (!line || line.startsWith(':') || line === 'data: [DONE]') return;
       if (openai && !line.startsWith('data:')) { rawOther += s + '\n'; return; }
       const j = JSON.parse(openai ? line.slice(5).trim() : line);
-      if (j.error) throw new Error(typeof j.error === 'string' ? j.error : j.error.message ?? 'Erreur locale');
+      if (j.error) {
+        const errText = typeof j.error === 'string' ? j.error : j.error.message ?? 'Erreur locale';
+        if (hadImages && isVisionUnsupportedError(400, errText)) throw new Error(VISION_UNSUPPORTED_MESSAGE);
+        throw new Error(errText);
+      }
       const reasoning = extractReasoningDelta(j, openai ? 'openai' : 'ollama');
       if (reasoning) emit(parser.pushReasoning(reasoning));
       const delta = openai ? j.choices?.[0]?.delta?.content : j.message?.content;

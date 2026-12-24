@@ -1,4 +1,17 @@
-import { textPickerTypes } from '@/services/textFileTypes';
+import { AttachmentChips } from '@/components/feature/AttachmentChips';
+import type { ChatAttachmentRef } from '@/contexts/BotContext';
+import type { ChatImagePayload } from '@/services/localAI';
+import { AI_FILE_ACCEPT_WEB } from '@/services/attachmentExtract';
+import {
+  CHAT_ATTACHMENTS_MAX,
+  browserFilesToRaw,
+  buildUserMessageForModel,
+  historyLineWithAttachments,
+  ingestRawChatFiles,
+  readAssetBytes,
+  resolveChatAttachments,
+  type RawChatFile,
+} from '@/services/chatAttachments';
 // Powered by OnSpace.AI
 // Chat screen — side drawer history + attachment button + response mode selector
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
@@ -1367,8 +1380,12 @@ export default function ChatScreen() {
   // conversation n'intervient qu'à l'envoi du message corrigé.
   const [editingMsg, setEditingMsg] = useState<{ id: string; prevInput: string } | null>(null);
 
-  // Attachment context: appended to the next message
-  const [pendingAttachment, setPendingAttachment] = useState<{ name: string; content: string } | null>(null);
+  // Pièces jointes en attente (conversations normales uniquement, hors RP)
+  const [pendingAttachments, setPendingAttachments] = useState<ChatAttachmentRef[]>([]);
+  const pendingAttachmentsRef = useRef<ChatAttachmentRef[]>([]);
+  pendingAttachmentsRef.current = pendingAttachments;
+  const [dragOver, setDragOver] = useState(false);
+  const composerBarRef = useRef<View | null>(null);
 
   const scrollRef = useRef<ScrollView>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -1508,31 +1525,131 @@ export default function ChatScreen() {
   const activeModes = activeWorkspace.modes.filter((m: any) => m.enabled);
   const currentModeInfo = RESPONSE_MODES.find(m => m.id === responseMode) ?? RESPONSE_MODES[0];
 
-  // ── Attachment handlers ──────────────────────────────────────────
+  // ── Attachment handlers (conversations normales uniquement, hors RP) ──
+  const attachRawFiles = useCallback(async (rawFiles: readonly RawChatFile[]) => {
+    if (rawFiles.length === 0) return;
+    if (activeConversation?.kind === 'simulation') return;
+    const remaining = CHAT_ATTACHMENTS_MAX - pendingAttachmentsRef.current.length;
+    if (remaining <= 0) {
+      showAlert('Limite atteinte', `Tu peux joindre au maximum ${CHAT_ATTACHMENTS_MAX} pièces jointes par message.`);
+      return;
+    }
+    const batch = rawFiles.slice(0, remaining);
+    const { added, errors } = await ingestRawChatFiles(batch);
+    if (added.length > 0) {
+      setPendingAttachments((cur) => [...cur, ...added].slice(0, CHAT_ATTACHMENTS_MAX));
+    }
+    const msgs = [...errors];
+    if (rawFiles.length > remaining) {
+      msgs.push(`Limite de ${CHAT_ATTACHMENTS_MAX} pièces jointes atteinte : certains fichiers ont été ignorés.`);
+    }
+    if (msgs.length > 0) {
+      showAlert('Pièce jointe illisible', msgs.join('\n'));
+    }
+  }, [activeConversation?.kind, showAlert]);
+
+  // Collage (captures d'écran, images, fichiers) et glisser-déposer sur web / Electron (hors RP).
+  useEffect(() => {
+    if (Platform.OS !== 'web' || activeConversation?.kind === 'simulation') return;
+    const node = composerBarRef.current as unknown as HTMLElement | null;
+    if (!node || typeof node.addEventListener !== 'function') return;
+
+    const onPaste = (event: ClipboardEvent) => {
+      const files: File[] = [];
+      const items = event.clipboardData?.items;
+      if (items) {
+        for (let i = 0; i < items.length; i += 1) {
+          if (items[i].kind === 'file') {
+            const f = items[i].getAsFile();
+            if (f) files.push(f);
+          }
+        }
+      }
+      if (files.length === 0) return;
+      event.preventDefault();
+      void browserFilesToRaw(files).then(attachRawFiles);
+    };
+
+    const onDragOver = (event: DragEvent) => {
+      if (!event.dataTransfer?.types?.includes('Files')) return;
+      event.preventDefault();
+      setDragOver(true);
+    };
+
+    const onDragLeave = (event: DragEvent) => {
+      if (event.relatedTarget && node.contains(event.relatedTarget as Node)) return;
+      setDragOver(false);
+    };
+
+    const onDrop = (event: DragEvent) => {
+      setDragOver(false);
+      const list = event.dataTransfer?.files;
+      if (!list || list.length === 0) return;
+      event.preventDefault();
+      void browserFilesToRaw(list).then(attachRawFiles);
+    };
+
+    node.addEventListener('paste', onPaste);
+    node.addEventListener('dragover', onDragOver);
+    node.addEventListener('dragleave', onDragLeave);
+    node.addEventListener('drop', onDrop);
+    return () => {
+      node.removeEventListener('paste', onPaste);
+      node.removeEventListener('dragover', onDragOver);
+      node.removeEventListener('dragleave', onDragLeave);
+      node.removeEventListener('drop', onDrop);
+    };
+  }, [activeConversation?.kind, attachRawFiles]);
+
+  useEffect(() => {
+    if (activeConversation?.kind === 'simulation' && pendingAttachmentsRef.current.length > 0) {
+      setPendingAttachments([]);
+    }
+  }, [activeConversation?.kind]);
+
   const handlePickFile = async () => {
+    if (activeConversation?.kind === 'simulation') return;
     try {
-      const result = await DocumentPicker.getDocumentAsync({ type: textPickerTypes(), copyToCacheDirectory: true, multiple: false });
+      const pickerTypes = Platform.OS === 'web' ? AI_FILE_ACCEPT_WEB.split(',') : ['*/*'];
+      const result = await DocumentPicker.getDocumentAsync({ type: pickerTypes, copyToCacheDirectory: true, multiple: true });
       if (result.canceled || !result.assets?.length) return;
-      const asset = result.assets[0];
-      let content = '';
-      try {
-        const r = await fetch(asset.uri);
-        content = await r.text();
-        if (content.length > 20000) content = content.slice(0, 20000) + '\n[... Tronqué]';
-      } catch { content = `[Fichier: ${asset.name}]`; }
-      setPendingAttachment({ name: asset.name ?? 'fichier', content });
+      const raw: RawChatFile[] = [];
+      for (const asset of result.assets) {
+        try {
+          const bytes = await readAssetBytes(asset.uri);
+          raw.push({ name: asset.name ?? 'fichier', mimeType: asset.mimeType ?? undefined, bytes });
+        } catch {
+          showAlert('Erreur', `Impossible de lire le fichier « ${asset.name ?? 'fichier'} ».`);
+        }
+      }
+      await attachRawFiles(raw);
     } catch (e: any) { showAlert('Erreur', e.message ?? 'Impossible d\'importer'); }
   };
 
   const handlePickImage = async () => {
+    if (activeConversation?.kind === 'simulation') return;
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') { showAlert('Permission requise', "L'accès à la galerie est nécessaire."); return; }
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: false, quality: 0.7 });
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        allowsMultipleSelection: true,
+        quality: 0.8,
+        base64: true,
+      });
       if (result.canceled || !result.assets?.length) return;
-      const asset = result.assets[0];
-      const name = asset.uri.split('/').pop() ?? 'image.jpg';
-      setPendingAttachment({ name, content: `[IMAGE JOINTE: ${name} — ${asset.width}x${asset.height}px]\nURI: ${asset.uri}` });
+      const raw: RawChatFile[] = [];
+      for (const asset of result.assets) {
+        try {
+          const bytes = await readAssetBytes(asset.uri, asset.base64);
+          const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'image.jpg';
+          raw.push({ name, mimeType: asset.mimeType ?? 'image/jpeg', bytes });
+        } catch {
+          showAlert('Erreur', "Impossible de lire l'image sélectionnée.");
+        }
+      }
+      await attachRawFiles(raw);
     } catch (e: any) { showAlert('Erreur', e.message ?? 'Impossible d\'importer'); }
   };
 
@@ -1584,7 +1701,7 @@ export default function ChatScreen() {
     });
   };
 
-  const runGeneration = async (msg: string, history: { role: string; content: string }[], toolRound = 0, autoInjections: string[] = []) => {
+  const runGeneration = async (msg: string, history: { role: string; content: string }[], toolRound = 0, autoInjections: string[] = [], images?: ChatImagePayload[]) => {
     // Les indicateurs système et les marqueurs de temps ne sont jamais envoyés à l'IA.
     history = withoutSystemIndicators(history).filter((h) => !String(h.content ?? '').startsWith(TIME_MARKER_PREFIX));
     if (!activeConversation) return;
@@ -1701,6 +1818,7 @@ export default function ChatScreen() {
           enabledTools: bot.agentTools.filter((t: any) => t.enabled).map((t: any) => t.id),
           // Raisonnement étendu visible : activé par le mode Réfléchie
           thinking: !isSimulation && responseMode === 'deep',
+          ...(!isSimulation && images && images.length > 0 ? { images } : {}),
           ...(rpTurn ? { roleplay: { rules: rpRules, maxTokens: roleplayMaxTokens(getRoleplaySettings(profile).maxBotChars), volatile: extraVolatile ? `${rpTurn.volatile}\n\n${extraVolatile}` : rpTurn.volatile } } : {}),
           onThinking: (full) => {
             lastThinkingRef.current = full;
@@ -2086,7 +2204,7 @@ export default function ChatScreen() {
       showToast('Impossible de régénérer ce message', { tone: 'error' });
       return;
     }
-    const history = plan.history.map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
+    const history = plan.history.map((m: any) => ({ role: m.role, content: historyLineWithAttachments(withDilemmaCard(m.content, m.dilemma), m.attachments) }));
     if (activeConversation.kind === 'simulation') {
       updateSimulationWith(activeWorkspace.id, activeConversation.id, (sim) =>
         clearSimulationEnding(undoChangesForMessages(sim, plan.removedIds)),
@@ -2202,12 +2320,11 @@ export default function ChatScreen() {
 
     // ── Génération en cours : mise en file d'attente (au lieu d'ignorer
     // silencieusement la frappe sur Entrée). ──
+    const hasPendingAtt = activeConversation.kind !== 'simulation' && pendingAttachments.length > 0;
     if (isLoading || generationBusyRef.current || reportBusyRef.current) {
-      if (pendingAttachment) {
-        msg = msg
-          ? `${msg}\n\n[PIÈCE JOINTE: ${pendingAttachment.name}]\n${pendingAttachment.content}`
-          : `[PIÈCE JOINTE: ${pendingAttachment.name}]\n${pendingAttachment.content}`;
-        setPendingAttachment(null);
+      if (hasPendingAtt) {
+        showToast('Attends la fin de la réponse pour envoyer un message avec pièce jointe', { tone: 'info' });
+        return;
       }
       if (!msg) return;
       setQueuedMsgs(q => [...q, msg]);
@@ -2218,7 +2335,7 @@ export default function ChatScreen() {
       showToast('Génération en cours — message mis en file d\'attente', { tone: 'info' });
       return;
     }
-    if (!msg && !pendingAttachment) return;
+    if (!msg && !hasPendingAtt) return;
 
     // ── Raccourcis « /commande » des modes du workspace (/court, /debug…) :
     // active le mode correspondant et envoie le reste du texte. ──
@@ -2232,7 +2349,7 @@ export default function ChatScreen() {
           showToast(`Mode « ${mode.label} » activé`, { tone: 'success' });
         }
         msg = rest.join(' ').trim();
-        if (!msg && !pendingAttachment) {
+        if (!msg && !hasPendingAtt) {
           if (fromInput) {
             setInput('');
             persistDraft(activeWorkspace.id, activeConversation.id, '');
@@ -2250,7 +2367,7 @@ export default function ChatScreen() {
       if (commands.length) {
         applySceneCommandsRef.current(commands, 'command');
         msg = rest;
-        if (!msg && !pendingAttachment) {
+        if (!msg && !hasPendingAtt) {
           if (fromInput) {
             setInput('');
             persistDraft(activeWorkspace.id, activeConversation.id, '');
@@ -2269,16 +2386,28 @@ export default function ChatScreen() {
       setEditingMsg(null);
     }
 
-    if (pendingAttachment) {
-      msg = msg
-        ? `${msg}\n\n[PIÈCE JOINTE: ${pendingAttachment.name}]\n${pendingAttachment.content}`
-        : `[PIÈCE JOINTE: ${pendingAttachment.name}]\n${pendingAttachment.content}`;
-      setPendingAttachment(null);
+    const sentAttachments = activeConversation.kind !== 'simulation' ? pendingAttachments : [];
+    if (sentAttachments.length > 0) {
+      setPendingAttachments([]);
     }
 
     setInput('');
     persistDraft(activeWorkspace.id, activeConversation.id, '');
-    addMessageToConversation(activeWorkspace.id, activeConversation.id, { role: 'user', content: msg });
+    addMessageToConversation(activeWorkspace.id, activeConversation.id, {
+      role: 'user',
+      content: msg,
+      ...(sentAttachments.length > 0 ? { attachments: sentAttachments } : {}),
+    });
+
+    const resolvedAtt = sentAttachments.length > 0
+      ? await resolveChatAttachments(sentAttachments)
+      : { fileContextBlock: '', images: [] as ChatImagePayload[], warnings: [] as string[] };
+    if (resolvedAtt.warnings.length > 0) {
+      showToast(resolvedAtt.warnings[0], { tone: 'info' });
+    }
+    const modelMsg = sentAttachments.length > 0
+      ? buildUserMessageForModel(msg, resolvedAtt)
+      : msg;
 
     // ── Automatisations : déclencheurs réellement évalués à chaque message ──
     // (message_received / keyword / conversation_start → inject_prompt,
@@ -2314,8 +2443,8 @@ export default function ChatScreen() {
       ? chatMessages.findIndex((m: any) => m.id === editingMsg.id)
       : -1;
     const history = (editBaseIdx >= 0 ? chatMessages.slice(0, editBaseIdx) : chatMessages)
-      .map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
-    await runGeneration(msg, history, 0, autoInjections);
+      .map((m: any) => ({ role: m.role, content: historyLineWithAttachments(withDilemmaCard(m.content, m.dilemma), m.attachments) }));
+    await runGeneration(modelMsg, history, 0, autoInjections, resolvedAtt.images);
   };
 
   // ── » Continuer : suite du roleplay SANS message utilisateur visible ──
@@ -3766,14 +3895,14 @@ export default function ChatScreen() {
             </Pressable>
           ) : null}
 
-          {/* Pending attachment badge */}
-          {pendingAttachment ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, backgroundColor: C.primary + '18', borderTopWidth: 1, borderTopColor: C.primary + '33' }}>
-              <MaterialIcons name="attach-file" size={16} color={C.primary} />
-              <Text style={{ flex: 1, fontSize: FontSize.xs, color: C.primary, fontWeight: '600' }} numberOfLines={1}>{pendingAttachment.name}</Text>
-              <Pressable onPress={() => setPendingAttachment(null)} hitSlop={8}>
-                <MaterialIcons name="close" size={16} color={C.primary} />
-              </Pressable>
+          {/* Pièces jointes en attente (vignettes + pastilles, conversations normales uniquement) */}
+          {!isSimulation && pendingAttachments.length > 0 ? (
+            <View style={{ backgroundColor: C.bgCard, borderTopWidth: 1, borderTopColor: C.border }}>
+              <AttachmentChips
+                items={pendingAttachments}
+                variant="composer"
+                onRemove={(id) => setPendingAttachments((cur) => cur.filter((a) => a.id !== id))}
+              />
             </View>
           ) : null}
 
@@ -4033,7 +4162,10 @@ export default function ChatScreen() {
           ) : null}
 
           {/* Input bar — fond transparent (laisse voir l’arrière-plan), collée au bas */}
-          <View style={{
+          <View
+            ref={composerBarRef}
+            style={{
+              ...(dragOver && !isSimulation ? { borderTopWidth: 2, borderTopColor: C.accent, backgroundColor: C.accent + '14' } : null),
             ...(isSimulation && simData?.ending && !editingMsg ? { display: 'none' as const } : null),
             flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.xs,
             paddingHorizontal: Spacing.sm,
@@ -4123,7 +4255,7 @@ export default function ChatScreen() {
                   setInput(next);
                   if (activeConversation) persistDraft(activeWorkspace.id, activeConversation.id, next);
                 }}
-                placeholder={pendingAttachment ? `Message + "${pendingAttachment.name}"` : t('typeMessage')}
+                placeholder={!isSimulation && pendingAttachments.length > 0 ? `Message + ${pendingAttachments.length} pièce${pendingAttachments.length > 1 ? 's' : ''} jointe${pendingAttachments.length > 1 ? 's' : ''}` : t('typeMessage')}
                 placeholderTextColor={C.textMuted}
                 multiline
                 maxLength={inputMaxLength}
@@ -4182,11 +4314,11 @@ export default function ChatScreen() {
                   icon="send"
                   label="Envoyer"
                   onPress={() => handleSend()}
-                  disabled={!input.trim() && !pendingAttachment}
+                  disabled={!input.trim() && (isSimulation || pendingAttachments.length === 0)}
                   boxSize={44}
-                  backgroundColor={(input.trim() || pendingAttachment) ? C.accent : C.bgCardAlt}
+                  backgroundColor={(input.trim() || (!isSimulation && pendingAttachments.length > 0)) ? C.accent : C.bgCardAlt}
                   borderColor="transparent"
-                  color={(input.trim() || pendingAttachment) ? C.bg : C.textMuted}
+                  color={(input.trim() || (!isSimulation && pendingAttachments.length > 0)) ? C.bg : C.textMuted}
                   style={{ borderRadius: 22 }}
                 />
               )}

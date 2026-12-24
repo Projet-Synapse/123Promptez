@@ -6,6 +6,8 @@ import { Radius, Spacing, FontSize } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { ChatMessage } from '@/contexts/BotContext';
 import { MarkdownView } from '@/components/feature/Markdown';
+import { AttachmentChips, LegacyImageBadges } from '@/components/feature/AttachmentChips';
+import { parseLegacyImageMessage } from '@/services/attachmentExtract';
 import { ThinkingCard } from '@/components/feature/ThinkingCard';
 import { QuestionnaireCard, QuestionnaireAnswer } from '@/components/feature/QuestionnaireCard';
 import { layoutRoleplayBubbles } from '@/services/roleplayBubbles';
@@ -641,9 +643,18 @@ export function ChatBubble({
                   paddingHorizontal: Spacing.xs,
                 },
           ]}>
-            {isUser ? (
-              <MarkdownView content={message.content} variant="user" onWikilinkPress={onWikilinkPress} />
-            ) : (
+            {isUser ? (() => {
+              const hasRefs = Boolean(message.attachments && message.attachments.length > 0);
+              const legacy = !hasRefs ? parseLegacyImageMessage(message.content) : { cleanText: message.content, legacyImages: [] };
+              const textToShow = hasRefs ? message.content : legacy.cleanText;
+              return (
+                <>
+                  {hasRefs ? <AttachmentChips items={message.attachments!} variant="bubble" /> : null}
+                  {legacy.legacyImages.length > 0 ? <LegacyImageBadges items={legacy.legacyImages} /> : null}
+                  {textToShow ? <MarkdownView content={textToShow} variant="user" onWikilinkPress={onWikilinkPress} /> : null}
+                </>
+              );
+            })() : (
               <>
                 {message.thinking ? <ThinkingCard text={message.thinking} /> : null}
                 <MarkdownView content={stripHistoryMarkers(message.content)} variant="assistant" onWikilinkPress={onWikilinkPress} />
