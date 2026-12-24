@@ -12,6 +12,12 @@ export interface RoleplaySettings {
   maxBotChars: number;
   /** Anti-répétition : une réécriture automatique au plus si la réponse répète ou contient un cliché */
   antiRepeat: boolean;
+  /**
+   * Relecture en roleplay : après le brouillon, un second appel au même modèle relit
+   * la réponse et la met au propre (orthographe, texte hors scène, consignes non
+   * respectées). La réponse n’est affichée qu’ensuite. Activée par défaut.
+   */
+  proofread: boolean;
   /** Rattrapage à l'affichage : attribuer les citations « … » d'une réponse sans marqueur quand un seul PNJ est connu (désactivé par défaut) */
   quoteSingleNpc: boolean;
   /** Liste noire de clichés (une entrée par ligne dans Réglages ; `*` = quelques mots quelconques) */
@@ -32,6 +38,7 @@ export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
   maxUserChars: 1000,
   maxBotChars: 2000,
   antiRepeat: true,
+  proofread: true,
   quoteSingleNpc: false,
   bannedPhrases: [...DEFAULT_BANNED_PHRASES],
   bannedDefaultsVersion: BANNED_DEFAULTS_VERSION,
@@ -66,6 +73,7 @@ export function normalizeRoleplaySettings(raw: unknown): RoleplaySettings {
       DEFAULT_ROLEPLAY_SETTINGS.maxBotChars,
     ),
     antiRepeat: typeof r.antiRepeat === 'boolean' ? r.antiRepeat : DEFAULT_ROLEPLAY_SETTINGS.antiRepeat,
+    proofread: typeof r.proofread === 'boolean' ? r.proofread : DEFAULT_ROLEPLAY_SETTINGS.proofread,
     quoteSingleNpc: r.quoteSingleNpc === true,
     // Une liste vidée volontairement reste vide ; absente (ancien profil) → liste par défaut.
     // Une liste vidée volontairement reste vide ; une liste remplie enregistrée

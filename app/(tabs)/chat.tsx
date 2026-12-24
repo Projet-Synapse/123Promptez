@@ -23,6 +23,7 @@ import { useThemeColors } from '@/hooks/useThemeColors';
 import { sendChatMessage } from '@/services/chatService';
 import { LocalQueueCancelled, beginNarration, serverKey } from '@/services/localQueue';
 import { cleanModelReply, stripHistoryMarkers } from '@/services/historyMarker';
+import { buildProofreadSystem, buildProofreadUser, chooseProofreadResult } from '@/services/roleplayProofread';
 import { enforceReplyLimit, roleplayMaxTokens } from '@/services/roleplayLength';
 import { useAlert } from '@/template';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -1359,6 +1360,9 @@ export default function ChatScreen() {
 
   const scrollRef = useRef<ScrollView>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Relecture RP : le brouillon n'est pas affiché (streamingText reste vide).
+  // Ce ref garde le dernier texte reçu pour que Stop puisse le conserver.
+  const hiddenDraftRef = useRef<{ text: string; proofreading: boolean }>({ text: '', proofreading: false });
   const lastUserMsgRef = useRef<string>('');
   // Conversation CIBLE de la génération en cours (figée au démarrage) :
   // changer de conversation pendant un streaming ne doit pas déplacer la
@@ -1527,10 +1531,15 @@ export default function ChatScreen() {
     setIsLoading(false);
     setActivities([]);
     const target = generationTargetRef.current ?? (activeConversation ? { wsId: activeWorkspace.id, convId: activeConversation.id } : null);
+    // Relecture RP : brouillon masqué à l'écran → on reprend le texte gardé dans le ref.
+    // Stop pendant la relecture : le brouillon est complet, on le garde tel quel.
+    const hidden = !streamingText.trim() && activeConversation?.kind === 'simulation' ? hiddenDraftRef.current : null;
+    const stoppedText = streamingText.trim() ? streamingText : (hidden?.text ?? '');
     if (target) {
-      if (streamingText.trim()) {
+      if (stoppedText.trim()) {
+        const suffix = hidden?.proofreading ? '' : '\n\n_[Génération interrompue]_';
         // Keep partial response if any
-        addMessageToConversation(target.wsId, target.convId, { role: 'assistant', content: (activeConversation?.kind === 'simulation' ? extractCommandTags(streamingText).text : streamingText) + '\n\n_[Génération interrompue]_', thinking: lastThinkingRef.current || undefined });
+        addMessageToConversation(target.wsId, target.convId, { role: 'assistant', content: (activeConversation?.kind === 'simulation' ? extractCommandTags(stoppedText).text : stoppedText) + suffix, thinking: lastThinkingRef.current || undefined });
       } else {
         // Arrêt AVANT le premier token : une bulle explicite évite le message
         // utilisateur orphelin (et garde l'affordance « régénérer » visible).
@@ -1570,6 +1579,7 @@ export default function ChatScreen() {
     generationTargetRef.current = { wsId: activeWorkspace.id, convId: activeConversation.id };
     generationBusyRef.current = true;
     setIsLoading(true); setStreamingText('');
+    hiddenDraftRef.current = { text: '', proofreading: false };
     setThinkingText('');
     lastThinkingRef.current = '';
     lastUserMsgRef.current = msg;
@@ -1648,6 +1658,9 @@ export default function ChatScreen() {
               : null,
           })
         : null;
+      // Relecture RP active : le brouillon n'est pas affiché au fil de l'eau ; il
+      // n'apparaît qu'une fois relu (version définitive). Désactivée : affichage comme avant.
+      const hideRpDraft = !!rpTurn && getRoleplaySettings(profile).proofread && !!rpRules('proofread').trim();
       // Réécriture / relance automatique : la 1re réponse reste affichée telle
       // quelle pendant le 2e appel (sinon le texte disparaît et la génération
       // semble repartir de zéro). Le résultat final remplace l'affichage à la fin.
@@ -1655,7 +1668,9 @@ export default function ChatScreen() {
       const callModel = (extraVolatile = '') => sendChatMessage(
         msg, history as any, adjustedBot, activeWorkspace,
         (token) => {
-          full = token; if (showStream) setStreamingText(stripHistoryMarkers(full));
+          full = token; if (showStream) setStreamingText(hideRpDraft ? '' : stripHistoryMarkers(full));
+          // RP : le brouillon reste masqué jusqu'à la version définitive (après relecture).
+          if (hideRpDraft) hiddenDraftRef.current = { text: stripHistoryMarkers(full), proofreading: false };
           pushActivity('gen', 'Rédaction de la réponse…', 'chat-bubble');
         },
         profile,
@@ -1726,6 +1741,45 @@ export default function ChatScreen() {
           recordDiag('rp.limiteCaractères', full.length + ' → ' + limited.text.length + ' car.');
           full = limited.text;
         }
+      }
+      // ── Relecture / mise au propre (roleplay) ──
+      // Second appel au même modèle : il relit le brouillon (consigne « Relecture
+      // et mise au propre » dans Règles de l'IA) et renvoie la version mise au
+      // propre. Rien n'est affiché avant la fin. Garde-fous : en cas d'échec, de
+      // réponse vide ou suspecte, on garde le brouillon. Stop pendant la
+      // relecture : handleStop a déjà gardé le brouillon.
+      if (rpTurn) hiddenDraftRef.current = { text: full, proofreading: false };
+      const proofreadInstruction = rpTurn ? rpRules('proofread').trim() : '';
+      if (rpTurn && full.trim() && getRoleplaySettings(profile).proofread && proofreadInstruction && !controller.signal.aborted) {
+        hiddenDraftRef.current = { text: full, proofreading: true };
+        pushActivity('gen', 'Relecture de la réponse…', 'fact-check');
+        const draft = full;
+        try {
+          const sim = activeConversation?.simulation;
+          const reviewed = await sendChatMessage(
+            buildProofreadUser(draft), [],
+            { ...adjustedBot, llmConfig: { ...adjustedBot.llmConfig, temperature: Math.min(adjustedBot.llmConfig.temperature, 0.3) } },
+            activeWorkspace, undefined, profile, [], '', controller.signal,
+            {
+              isolated: {
+                system: buildProofreadSystem(proofreadInstruction, {
+                  narrationLanguage: narrationLanguageName(sim?.world?.narrationLanguage),
+                  personaName: getActivePersona(sim)?.name,
+                }),
+                maxTokens: roleplayMaxTokens(getRoleplaySettings(profile).maxBotChars),
+              },
+            },
+          );
+          if (controller.signal.aborted) throw Object.assign(new Error('Génération interrompue'), { name: 'AbortError' });
+          const decision = chooseProofreadResult(draft, reviewed);
+          full = decision.text;
+          if (decision.use === 'draft') recordDiag('rp.relecture.brouillonGardé', decision.reason);
+        } catch (e: any) {
+          if (controller.signal.aborted || e?.name === 'AbortError') throw Object.assign(new Error('Génération interrompue'), { name: 'AbortError' });
+          recordDiag('rp.relecture.échec', e?.message ?? 'inconnue');
+          full = draft;
+        }
+        hiddenDraftRef.current = { text: full, proofreading: false };
       }
       setStreamingText('');
       // Réponse vide : on ne crée PAS de bulle vide. En plein milieu d'une
@@ -3543,7 +3597,9 @@ export default function ChatScreen() {
             {isLoading && !streamingText ? (
               isSimulation ? (
                 <View style={{ marginBottom: Spacing.md, paddingHorizontal: Spacing.xs, paddingTop: 4, gap: Spacing.xs }}>
-                  {thinkingText ? <ThinkingCard text={thinkingText} live /> : <ActivityIndicator size="small" color="#9B59B6" />}
+                  {/* RP : le brouillon n'est pas affiché ; seul l'indicateur d'activité l'est (Rédaction… puis Relecture…) */}
+                  {activities.length > 0 ? <ActivityFeed activities={activities} /> : null}
+                  {thinkingText ? <ThinkingCard text={thinkingText} live /> : activities.length === 0 ? <ActivityIndicator size="small" color="#9B59B6" /> : null}
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginBottom: Spacing.md }}>

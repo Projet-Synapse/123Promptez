@@ -9,6 +9,10 @@ correspondante. Format : `## X.Y.Z` (date optionnelle après un tiret),
 sections `###`, puces `-`. À défaut d'entrée, l'appli retombe sur les notes
 de la release GitHub (texte auto-généré).
 
+## À venir (non publié)
+
+- **Roleplay — relecture et mise au propre des réponses** : en roleplay, l’IA relit désormais son brouillon dans un second appel au même modèle avant que la réponse soit affichée. La relecture corrige l’orthographe et la grammaire, retire ce qui n’est pas la scène (préparation, plan, raisonnement, commentaires sur sa propre écriture) et vérifie le respect de ce qui a été demandé (marqueurs techniques, langue des personnages et de la narration, ne pas jouer le personnage de la joueuse), sans réécrire l’histoire. Pendant le brouillon et la relecture, seul l’indicateur d’activité s’affiche (« Rédaction de la réponse… », puis « Relecture de la réponse… ») ; « Régénérer » et « Continuer » suivent la même logique. Si la relecture échoue, est vide, beaucoup plus courte ou plus longue que le brouillon, ou modifie un marqueur technique, le brouillon est gardé ; Stop pendant la relecture garde aussi le brouillon. La consigne de relecture est un nouveau bloc « Relecture et mise au propre » visible et modifiable dans Règles de l’IA. Un réglage « Relecture des réponses (roleplay) » dans Paramètres ▸ Roleplay permet de la désactiver (activée par défaut).
+
 ## 2.2.2 — 2026-12-23
 
 - **Roleplay — champ « Difficulté »** : dans les informations du roleplay (création et Roleplay ▸ Éditer), un nouveau champ « Difficulté » placé sous « Objectifs / conditions de victoire et de défaite » propose quatre boutons : Facile, Normal, Difficile, Ultra. Par défaut : Normal. La difficulté est enregistrée avec le roleplay et conservée dans les sauvegardes, les branches, « Recommencer » en nouvelle partie, les suites et les exports/imports ; les roleplays existants sans difficulté sont lus comme Normal. Elle n’est pas encore transmise à l’IA.
