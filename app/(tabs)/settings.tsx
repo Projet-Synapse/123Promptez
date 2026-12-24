@@ -37,6 +37,8 @@ import { useDesktopUpdates } from '@/hooks/useDesktopUpdates';
 import { ReleaseNotesCard } from '@/components/feature/ReleaseNotesCard';
 import { WritingGuidesCard } from '@/components/feature/WritingGuidesCard';
 import { RoleplayRulesScreen } from '@/components/feature/RoleplayRulesScreen';
+import { RoleplayReportsCard } from '@/components/feature/RoleplayReportsCard';
+import { removeRoleplayReport } from '@/services/roleplayReports';
 import { ROLEPLAY_RULES } from '@/services/roleplayRules';
 import {
   useProfile,
@@ -1354,6 +1356,12 @@ export default function SettingsScreen() {
                 onToast={(message, tone) => showToast(message, { tone: tone ?? 'success' })}
               />
 
+              <RoleplayReportsCard
+                reports={roleplay.reports}
+                onDelete={(id) => updateProfile({ roleplay: { ...roleplay, reports: removeRoleplayReport(roleplay.reports, id) } })}
+                onToast={(message) => showToast(message, { tone: 'success' })}
+              />
+
               <WritingGuidesCard
                 guides={roleplay.writingGuides}
                 onChange={(writingGuides) => updateProfile({ roleplay: { ...roleplay, writingGuides } })}
@@ -1364,7 +1372,7 @@ export default function SettingsScreen() {
                 onPress={() => {
                   // Les guides importés et les Règles de l'IA modifiées ne font pas partie
                   // des « valeurs par défaut » de cette carte : on les garde (elles ont leur propre écran).
-                  const defaults = { ...getRoleplaySettings(null), writingGuides: roleplay.writingGuides, ruleOverrides: roleplay.ruleOverrides };
+                  const defaults = { ...getRoleplaySettings(null), writingGuides: roleplay.writingGuides, ruleOverrides: roleplay.ruleOverrides, reports: roleplay.reports };
                   updateProfile({ roleplay: defaults });
                   setDraftUserChars(String(defaults.maxUserChars));
                   setDraftBotChars(String(defaults.maxBotChars));

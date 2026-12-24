@@ -15,6 +15,11 @@ import { MaterialIcons, FontAwesome } from '@expo/vector-icons';
 import { useBot } from '@/hooks/useBot';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useProfile, getRoleplaySettings, getGeneralSettings } from '@/contexts/ProfileContext';
+import { RoleplayReportSheet } from '@/components/feature/RoleplayReportSheet';
+import {
+  addRoleplayReport, buildExamineSystem, buildExamineUser, buildRegenerationBlock, buildReportsReminder,
+  cleanExamineOutput, makeReportId, previousTurnsBefore, type ReportKind, type RoleplayReport,
+} from '@/services/roleplayReports';
 import { chatScrollAction, isNearBottom } from '@/services/generalSettings';
 import { ChatBubble, IconButton } from '@/components';
 import { MarkdownView } from '@/components/feature/Markdown';
@@ -74,7 +79,7 @@ import {
   memoryPassIndicatorLines, manualEditIndicator, statusChangeIndicatorLines, lineWithChangeRef, countStoryMessages, lineWithRegenRef, mergedIndicatorContentAt,
 } from '@/services/systemIndicators';
 import { isTenseScene, selectPresentCharacters, narrationLanguageName } from '@/services/roleplayNarration';
-import { planRegeneration, isStaleGenerationLock, CONTINUE_INSTRUCTION } from '@/services/regeneration';
+import { planRegeneration, isStaleGenerationLock, isStoryMarker, CONTINUE_INSTRUCTION } from '@/services/regeneration';
 import { parseDilemma, DILEMMA_PREFIX, effectiveDilemmaChoices, recordDilemmaChoice, withDilemmaCard } from '@/types/simulationDilemma';
 import { parseEnding } from '@/types/simulationEnding';
 import {
@@ -1290,7 +1295,14 @@ export default function ChatScreen() {
     updateFile, addFile, addSubFolder,
     addUnassignedConversation,
   } = useWorkspace();
-  const { profile } = useProfile();
+  const { profile, updateProfile } = useProfile();
+  // Rapports de signalement : lus via une ref pour que la régénération qui suit
+  // un signalement voie tout de suite le rapport qui vient d'être enregistré.
+  const reportsRef = useRef<RoleplayReport[]>(getRoleplaySettings(profile).reports);
+  reportsRef.current = getRoleplaySettings(profile).reports;
+  const [reportTargetId, setReportTargetId] = useState<string | null>(null);
+  const [reportBusy, setReportBusy] = useState(false);
+  const reportBusyRef = useRef(false);
   const { showAlert } = useAlert();
   const { showToast } = useToast();
   const { openPalette } = useCommandPalette();
@@ -1648,7 +1660,8 @@ export default function ChatScreen() {
             // Langue de la narration choisie dans les infos du roleplay (français par défaut)
             narrationLanguage: activeConversation.simulation.world?.narrationLanguage,
             writingGuides: getRoleplaySettings(profile).writingGuides,
-            turnInjections: [...autoInjections],
+            // Rappel court des derniers signalements (global à toutes les parties).
+            turnInjections: [...autoInjections, buildReportsReminder(reportsRef.current, rpRules)].filter((t) => !!t.trim()),
             recentTexts: [...history.map((h) => h.content), msg],
             // Dilemmes durables : choix de l'état recoupés avec les messages
             // (branche affichée), + celui de ce tour s'il y en a un.
@@ -2049,8 +2062,12 @@ export default function ChatScreen() {
     }
   };
 
-  const handleRegenerate = async (assistantMsgId: string) => {
+  const handleRegenerate = async (assistantMsgId: string, extraInjections: string[] = []) => {
     if (!activeConversation) return;
+    if (reportBusyRef.current) {
+      showToast('Examen du signalement en cours — attends la fin', { tone: 'info' });
+      return;
+    }
     // Verrou anti-double-envoi : une génération réellement en cours bloque
     // Régénérer (avec un message, pas en silence). Un verrou resté pris sans
     // génération active (flux arrêté qui ne s'est jamais terminé) est libéré.
@@ -2076,7 +2093,85 @@ export default function ChatScreen() {
       );
     }
     truncateMessagesAfter(activeWorkspace.id, activeConversation.id, plan.targetId);
-    await runGeneration(plan.prompt, history);
+    // Sans injection supplémentaire, appel identique à avant (Régénérer classique).
+    if (extraInjections.length) await runGeneration(plan.prompt, history, 0, extraInjections);
+    else await runGeneration(plan.prompt, history);
+  };
+
+  // ── Signaler la dernière réponse du RP ──
+  // 1. appel isolé : l'IA examine la réponse signalée et rédige un rapport ;
+  // 2. rapport enregistré dans le profil (profile.roleplay.reports), avec le
+  //    texte de la réponse fautive (la régénération la supprime) ;
+  // 3. régénération en tenant compte du rapport (injection en fin de prompt,
+  //    jamais un message de la conversation). Aucune nouvelle tentative
+  //    automatique si la nouvelle réponse est encore fautive.
+  // Si l'examen échoue, le signalement brut est enregistré et sert à régénérer.
+  const handleSubmitReport = async (kinds: ReportKind[], detail: string) => {
+    const targetId = reportTargetId;
+    setReportTargetId(null);
+    if (!targetId || !activeConversation || activeConversation.kind !== 'simulation') return;
+    if (isLoading || generationBusyRef.current || reportBusy) {
+      showToast('Génération en cours — attends la fin pour signaler', { tone: 'info' });
+      return;
+    }
+    const msgs = (activeConversation.messages ?? []) as any[];
+    const target = msgs.find((m) => String(m.id) === String(targetId));
+    if (!target || target.role !== 'assistant') return;
+    const sim = activeConversation.simulation;
+    const faultyText = stripHistoryMarkers(String(target.content ?? '')).trim();
+    const previousTurns = previousTurnsBefore(msgs, targetId, (c) => isStoryMarker(c) || c.startsWith(TIME_MARKER_PREFIX));
+    const rules = createRuleRenderer(getRoleplaySettings(profile).ruleOverrides);
+    setReportBusy(true);
+    reportBusyRef.current = true;
+    setActivities((prev) => [...prev, { key: 'report-' + Date.now(), label: 'Examen de la réponse signalée…', icon: 'flag', status: 'running' as ActivityStatus }]);
+    let analysis = '';
+    const examineInstruction = rules('reportExamine').trim();
+    if (examineInstruction) {
+      try {
+        const raw = await sendChatMessage(
+          buildExamineUser({ kinds, detail, previousTurns, faultyText }), [],
+          { ...bot, llmConfig: { ...bot.llmConfig, temperature: Math.min(bot.llmConfig.temperature, 0.3) } },
+          activeWorkspace, undefined, profile, [], '', undefined,
+          {
+            isolated: {
+              system: buildExamineSystem(examineInstruction, {
+                narrationLanguage: narrationLanguageName(sim?.world?.narrationLanguage),
+                personaName: getActivePersona(sim)?.name,
+              }),
+              maxTokens: 2048,
+            },
+          },
+        );
+        analysis = cleanExamineOutput(raw);
+      } catch (e: any) {
+        recordDiag('rp.signalement.examenÉchec', e?.message ?? 'inconnue');
+        analysis = '';
+      }
+    }
+    const report: RoleplayReport = {
+      id: makeReportId(),
+      at: new Date().toISOString(),
+      conversationId: activeConversation.id,
+      conversationTitle: String(activeConversation.title ?? ''),
+      messageId: String(targetId),
+      kinds,
+      detail,
+      faultyText,
+      previousTurns,
+      analysis,
+      status: analysis ? 'examined' : 'raw',
+    };
+    const nextReports = addRoleplayReport(reportsRef.current, report);
+    reportsRef.current = nextReports;
+    updateProfile({ roleplay: { ...getRoleplaySettings(profile), reports: nextReports } });
+    setActivities([]);
+    setReportBusy(false);
+    reportBusyRef.current = false;
+    showToast(
+      analysis ? 'Rapport enregistré — régénération de la réponse…' : 'Examen non abouti : signalement enregistré, régénération…',
+      { tone: analysis ? 'success' : 'info' },
+    );
+    await handleRegenerate(String(targetId), [buildRegenerationBlock(report, rules)].filter((t) => !!t.trim()));
   };
 
   // Éditer un message utilisateur : NON destructif au clic. Le texte est
@@ -2107,7 +2202,7 @@ export default function ChatScreen() {
 
     // ── Génération en cours : mise en file d'attente (au lieu d'ignorer
     // silencieusement la frappe sur Entrée). ──
-    if (isLoading || generationBusyRef.current) {
+    if (isLoading || generationBusyRef.current || reportBusyRef.current) {
       if (pendingAttachment) {
         msg = msg
           ? `${msg}\n\n[PIÈCE JOINTE: ${pendingAttachment.name}]\n${pendingAttachment.content}`
@@ -2225,7 +2320,7 @@ export default function ChatScreen() {
 
   // ── » Continuer : suite du roleplay SANS message utilisateur visible ──
   const handleContinueRoleplay = async () => {
-    if (!activeConversation || isLoading || generationBusyRef.current) return;
+    if (!activeConversation || isLoading || generationBusyRef.current || reportBusyRef.current) return;
     const history = chatMessages.map((m: any) => ({ role: m.role, content: withDilemmaCard(m.content, m.dilemma) }));
     await runGeneration(CONTINUE_INSTRUCTION, history);
   };
@@ -3531,6 +3626,11 @@ export default function ChatScreen() {
                     ? () => handleRegenerate(msg.id)
                     : undefined
                 }
+                onReport={
+                  isSimulation && msg.role === 'assistant' && String(msg.id) === lastReplyId && !isLoading && !reportBusy
+                    ? () => setReportTargetId(String(msg.id))
+                    : undefined
+                }
                 dilemmaAnswered={
                   msg.dilemma ? chatMessages.slice(mi + 1).some((m: any) => m.role === 'user') : undefined
                 }
@@ -4191,6 +4291,12 @@ export default function ChatScreen() {
           </View>
         </View>
       ) : null}
+
+      <RoleplayReportSheet
+        visible={reportTargetId !== null}
+        onCancel={() => setReportTargetId(null)}
+        onSubmit={(kinds, detail) => void handleSubmitReport(kinds, detail)}
+      />
 
       <NewConversationModal
         visible={newConvModalWsId !== null}
