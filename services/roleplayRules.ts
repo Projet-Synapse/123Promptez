@@ -98,8 +98,11 @@ export type RoleplayRuleId =
   | "chatLangJa"
   | "chatLangAr"
   | "localTruncatedNote"
-  | "proofread";
-export type RoleplayRuleGroup = 'relecture' | 'cadre' | 'format' | 'narration' | 'ton' | 'langue' | 'longueur' | 'temps' | 'dilemmes' | 'scene' | 'personnages' | 'repetition' | 'styles' | 'modules' | 'memoire' | 'chat';
+  | "proofread"
+  | "reportExamine"
+  | "reportRegenerate"
+  | "reportReminder";
+export type RoleplayRuleGroup = 'relecture' | 'signalements' | 'cadre' | 'format' | 'narration' | 'ton' | 'langue' | 'longueur' | 'temps' | 'dilemmes' | 'scene' | 'personnages' | 'repetition' | 'styles' | 'modules' | 'memoire' | 'chat';
 
 export const RULE_GROUPS: { id: RoleplayRuleGroup; label: string }[] = [
   { id: 'cadre', label: 'Cadre' },
@@ -109,6 +112,7 @@ export const RULE_GROUPS: { id: RoleplayRuleGroup; label: string }[] = [
   { id: 'langue', label: 'Langue' },
   { id: 'longueur', label: 'Longueur et réponses complètes' },
   { id: 'relecture', label: 'Relecture et mise au propre' },
+  { id: 'signalements', label: 'Signalements des réponses' },
   { id: 'temps', label: 'Horloge et état du monde' },
   { id: 'dilemmes', label: 'Dilemmes, choix et fins' },
   { id: 'scene', label: 'Rappel de scène' },
@@ -320,6 +324,36 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     description: "Consigne du second appel au modèle, en roleplay : l’IA relit son brouillon et renvoie la version mise au propre. La réponse n’est affichée qu’après cette relecture. N’entre jamais dans le prompt de réponse du roleplay.",
     defaultText: "Tu relis un brouillon de réponse de roleplay et tu le mets au propre.\n\nMéthode :\n1. Lis le brouillon en entier avant de le corriger.\n2. Corrige l’orthographe, la grammaire, la conjugaison, les accords et la ponctuation.\n3. Repère ce qui n’appartient pas à la scène : préparation, plan, intention annoncée, raisonnement ou réflexion à voix haute, commentaire sur ta propre écriture ou sur la façon de raconter. Retire ces passages sans les remplacer et sans résumer ce qu’ils disaient.\n4. Vérifie que le brouillon respecte ce qui a été demandé :\n   - les marqueurs techniques de l’interface (balises de narration et de personnage, horloge, dilemmes, fins, commandes de scène) sont recopiés exactement, au même endroit ;\n   - les personnages parlent dans leur langue d’origine et la narration est dans la langue choisie ;\n   - le personnage de la joueuse n’agit pas, ne parle pas et ne pense pas à sa place.\n   Corrige seulement ce qui s’en écarte, au plus près du texte.\n5. Renvoie uniquement le texte mis au propre, sans introduction, sans commentaire, sans liste de corrections et sans encadrer le texte.\n\nLimites : ne réécris pas l’histoire, ne change ni les événements, ni les personnages, ni le style, ni le ton, ni la longueur de façon importante. N’ajoute aucun passage, détail ou réplique. Un passage déjà correct est recopié tel quel.",
     variables: [],
+    requirements: [],
+  },
+  {
+    id: "reportExamine",
+    group: "signalements",
+    title: "Examen d’une réponse signalée",
+    placement: "proofread",
+    description: "Consigne de l’appel séparé lancé quand la joueuse signale la dernière réponse du roleplay : l’IA examine la réponse et rédige un rapport enregistré dans Paramètres ▸ Roleplay. N’entre jamais dans le prompt de réponse du roleplay.",
+    defaultText: "Tu examines une réponse de roleplay que la joueuse vient de signaler.\n\nMéthode :\n1. Lis les tours précédents, puis la réponse signalée en entier.\n2. Relève ce qui était établi avant la réponse : faits, personnages présents, lieu, enjeu de la scène, demande ou consigne de la joueuse.\n3. Pour chaque type de faute coché, cherche dans la réponse ce qui le confirme ou non, en le comparant à ce qui était établi. Si un type coché ne se vérifie pas, dis-le.\n4. Repère la cause probable de l’écart : information ignorée, confondue, inventée ou oubliée, ou scène qui n’avance pas.\n5. Rédige un rapport court, en texte simple :\n   - les écarts constatés, chacun situé par un court extrait de la réponse ;\n   - ce qui était établi à la place ;\n   - ce qu’il faut vérifier en réécrivant la réponse, sous forme de méthode.\n\nLimites : n’écris pas la nouvelle réponse, ne propose ni réplique ni passage à reprendre, ne juge pas la joueuse. Renvoie uniquement le rapport, sans introduction ni conclusion.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "reportRegenerate",
+    group: "signalements",
+    title: "Régénération après un signalement",
+    placement: "volatile",
+    description: "Ajoutée en fin de prompt (jamais dans la conversation) quand la réponse signalée est régénérée. Le rapport du signalement suit cette consigne.",
+    defaultText: "La réponse précédente a été signalée par la joueuse ; le rapport du signalement suit. Écris une nouvelle réponse à sa place.\n\nMéthode :\n1. Lis le rapport et repère chaque écart relevé.\n2. Repars de ce qui était établi dans les tours précédents et dans les informations de la partie.\n3. Vérifie chaque point avant de l’écrire : il doit être cohérent avec ce qui précède, et ne rien ajouter qui n’ait pas de source.\n4. Fais avancer la scène à partir de l’enjeu déjà en place, sans le déplacer sans raison.\n5. Garde ce qui n’était pas en cause dans la réponse signalée.\n\nN’annonce pas la correction et ne commente pas le signalement : écris seulement la réponse.",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "reportReminder",
+    group: "signalements",
+    title: "Rappel des signalements précédents",
+    placement: "volatile",
+    description: "Ajouté en fin de prompt des tours de roleplay suivants, avec un résumé court des derniers rapports de signalement. Absent tant qu’aucun rapport n’existe.",
+    defaultText: "Signalements précédents de la joueuse (du plus récent au plus ancien). Avant de répondre, vérifie que ta réponse ne refait pas ces écarts :\n{rapports}",
+    variables: [{ name: "rapports", description: "résumé des derniers rapports", required: true }],
     requirements: [],
   },
   {

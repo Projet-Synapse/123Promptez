@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, ReactNode, useCallback, useRef } from 'react';
 import { normalizeWritingGuides, type WritingGuide } from '@/services/writingGuides';
 import { normalizeRuleOverrides, type RuleOverrides } from '@/services/roleplayRules';
+import { normalizeRoleplayReports, type RoleplayReport } from '@/services/roleplayReports';
 import { normalizeGeneralSettings, type GeneralSettings } from '@/services/generalSettings';
 import { BANNED_DEFAULTS_VERSION, DEFAULT_BANNED_PHRASES, normalizeBannedPhrases, upgradeBannedPhrases } from '@/services/roleplayRepetition';
 
@@ -32,6 +33,11 @@ export interface RoleplaySettings {
    * Synchronisé : user_app_data.data → roleplay.ruleOverrides.
    */
   ruleOverrides: RuleOverrides;
+  /**
+   * Rapports des signalements de réponses du roleplay, du plus ancien au plus
+   * récent. Globaux à toutes les parties ; consultables dans Paramètres ▸ Roleplay.
+   */
+  reports: RoleplayReport[];
 }
 
 export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
@@ -44,6 +50,7 @@ export const DEFAULT_ROLEPLAY_SETTINGS: RoleplaySettings = {
   bannedDefaultsVersion: BANNED_DEFAULTS_VERSION,
   writingGuides: [],
   ruleOverrides: {},
+  reports: [],
 };
 
 export const ROLEPLAY_CHAR_BOUNDS = {
@@ -86,6 +93,7 @@ export function normalizeRoleplaySettings(raw: unknown): RoleplaySettings {
     bannedDefaultsVersion: BANNED_DEFAULTS_VERSION,
     writingGuides: normalizeWritingGuides(r.writingGuides),
     ruleOverrides: normalizeRuleOverrides(r.ruleOverrides),
+    reports: normalizeRoleplayReports(r.reports),
   };
 }
 

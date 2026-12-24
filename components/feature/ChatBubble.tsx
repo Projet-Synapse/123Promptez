@@ -35,6 +35,8 @@ interface ChatBubbleProps {
   dilemmaAnswered?: boolean;
   onDilemmaChoice?: (option: string) => void;
   onDelete?: () => void;
+  /** Roleplay : signaler la dernière réponse de l’IA */
+  onReport?: () => void;
   showActions?: boolean;
   emphasizeRegenerate?: boolean;
   questionnaireAnswered?: boolean;
@@ -119,7 +121,7 @@ function CharAvatar({ look, size = 28 }: { look: SimCharacterLook; size?: number
 
 export function ChatBubble({
   message, botName, botColor, onCopy, onRegenerate, onEdit,
-  onRestartFromHere, onBranchFromHere, dilemmaAnswered, onDilemmaChoice, onDelete, showActions, emphasizeRegenerate: _emphasizeRegenerate,
+  onRestartFromHere, onBranchFromHere, dilemmaAnswered, onDilemmaChoice, onDelete, onReport, showActions, emphasizeRegenerate: _emphasizeRegenerate,
   questionnaireAnswered, onAnswerQuestionnaire, onWikilinkPress,
   roleplayMode, simCharacters, simThemeColors, personaLook, personaNames, presentNpcNames,
   indicatorChangeState, onIndicatorChangeAction, indicatorRegenFor, onIndicatorRegenerate,
@@ -137,7 +139,7 @@ export function ChatBubble({
   const isSyntheticCard = isToolResults || isQuestionnaireAnswers;
   const hasLongPress = !isSyntheticCard && (!!onEdit || !!onRestartFromHere || !!onDelete || !!onCopy);
   const actionsVisible = !isSyntheticCard && showActions !== false && (
-    !!onCopy || (!isUser && !!onRegenerate) || !!onEdit || !!onRestartFromHere || !!onDelete
+    !!onCopy || (!isUser && !!onRegenerate) || !!onEdit || !!onRestartFromHere || !!onDelete || (!isUser && !!onReport)
   );
 
   const rpNames = useMemo(() => (simCharacters ?? []).map((c) => c.name).filter(Boolean), [simCharacters]);
@@ -331,6 +333,11 @@ export function ChatBubble({
           {onRestartFromHere ? (
             <Pressable onPress={onRestartFromHere} hitSlop={6} accessibilityLabel="Repartir d’ici" style={actionIconBtn}>
               <MaterialIcons name="undo" size={16} color={actionIconColor} />
+            </Pressable>
+          ) : null}
+          {!isUser && onReport ? (
+            <Pressable onPress={onReport} hitSlop={6} accessibilityLabel="Signaler cette réponse" style={actionIconBtn}>
+              <MaterialIcons name="flag" size={15} color={actionIconColor} />
             </Pressable>
           ) : null}
           {onDelete ? (
