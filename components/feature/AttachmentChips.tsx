@@ -4,7 +4,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import type { ChatAttachmentRef } from '@/contexts/BotContext';
 import { getCachedChatAttachment, loadChatAttachment } from '@/services/attachmentStorage';
 import type { LegacyImageBadge } from '@/services/attachmentExtract';
-import { useThemeColors, FontSize, Radius, Spacing } from '@/constants/theme';
+import { useThemeColors } from '@/hooks/useThemeColors';
+import { FontSize, Radius, Spacing } from '@/constants/theme';
 
 function formatSize(bytes: number): string {
   if (!bytes || bytes < 1024) return bytes ? bytes + ' o' : '';
