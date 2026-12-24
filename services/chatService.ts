@@ -175,6 +175,12 @@ export interface ChatToolExtras {
   roleplay?: { volatile: string; maxTokens?: number; /** Blocs de règles (surcharges de la joueuse) */ rules?: RuleRender };
   /** Blocs « Règles de l'IA » pour le chat hors roleplay (surcharges de la joueuse) */
   rules?: RuleRender;
+  /**
+   * Appel isolé (relecture RP) : seuls `system` et le message utilisateur sont
+   * envoyés — ni prompt du bot, ni profil, ni workspace, ni historique, ni
+   * outils. N’écrase pas « Voir le prompt envoyé ».
+   */
+  isolated?: { system: string; maxTokens?: number };
 }
 
 /** Fenêtre d'historique par paliers : son début ne bouge que tous les `step`
@@ -206,9 +212,15 @@ export async function sendChatMessage(
   const resolvedDueTasks = dueTasks ?? [];
   const roleplay = extra?.roleplay;
 
-  const systemPrompt = buildSystemPrompt(bot, workspace, resolvedProfile, resolvedDueTasks, langInjection, { roleplay: !!roleplay, rules: roleplay?.rules ?? extra?.rules });
+  const isolated = extra?.isolated;
+  const systemPrompt = isolated ? isolated.system : buildSystemPrompt(bot, workspace, resolvedProfile, resolvedDueTasks, langInjection, { roleplay: !!roleplay, rules: roleplay?.rules ?? extra?.rules });
   let raw: ChatMessage[];
-  if (roleplay) {
+  if (isolated) {
+    raw = [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userMessage },
+    ];
+  } else if (roleplay) {
     const kept = stepWindow(history);
     const dropped = history.length - kept.length;
     const tail = [
@@ -245,7 +257,7 @@ export async function sendChatMessage(
     else messages.push({ role: m.role, content: m.content });
   }
   // « Voir le prompt envoyé » (Règles de l'IA) : en mémoire seulement.
-  recordLastPrompt(messages, !!roleplay);
+  if (!isolated) recordLastPrompt(messages, !!roleplay);
 
   // Respect strict de la température réglée par l'utilisatrice (sans plancher forcé ni pénalité de répétition forcée).
   const temperature = bot.llmConfig.temperature;
@@ -259,7 +271,7 @@ export async function sendChatMessage(
     let localPartial = '';
     return withCloudFallback({
       local: () => localCompletion({ config: local, purpose: 'narrative', messages,
-        temperature, maxTokens: roleplay?.maxTokens ?? bot.llmConfig.maxTokens,
+        temperature, maxTokens: isolated?.maxTokens ?? roleplay?.maxTokens ?? bot.llmConfig.maxTokens,
         stream: bot.llmConfig.streaming, android: Platform.OS === 'android', signal,
         onToken: (t) => { localPartial = t; onToken?.(t); },
         onThinking: extra?.onThinking }),
@@ -292,7 +304,7 @@ export async function sendChatMessage(
         model: ollamaModelName(model),
         messages,
         temperature,
-        maxTokens: roleplay?.maxTokens,
+        maxTokens: isolated?.maxTokens ?? roleplay?.maxTokens,
         truncationNote: (roleplay?.rules ?? extra?.rules ?? defaultRules)('localTruncatedNote'),
         thinking: extra?.thinking === true,
         onToken,

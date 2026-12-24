@@ -97,8 +97,9 @@ export type RoleplayRuleId =
   | "chatLangZh"
   | "chatLangJa"
   | "chatLangAr"
-  | "localTruncatedNote";
-export type RoleplayRuleGroup = 'cadre' | 'format' | 'narration' | 'ton' | 'langue' | 'longueur' | 'temps' | 'dilemmes' | 'scene' | 'personnages' | 'repetition' | 'styles' | 'modules' | 'memoire' | 'chat';
+  | "localTruncatedNote"
+  | "proofread";
+export type RoleplayRuleGroup = 'relecture' | 'cadre' | 'format' | 'narration' | 'ton' | 'langue' | 'longueur' | 'temps' | 'dilemmes' | 'scene' | 'personnages' | 'repetition' | 'styles' | 'modules' | 'memoire' | 'chat';
 
 export const RULE_GROUPS: { id: RoleplayRuleGroup; label: string }[] = [
   { id: 'cadre', label: 'Cadre' },
@@ -107,6 +108,7 @@ export const RULE_GROUPS: { id: RoleplayRuleGroup; label: string }[] = [
   { id: 'ton', label: 'Ton et tension' },
   { id: 'langue', label: 'Langue' },
   { id: 'longueur', label: 'Longueur et réponses complètes' },
+  { id: 'relecture', label: 'Relecture et mise au propre' },
   { id: 'temps', label: 'Horloge et état du monde' },
   { id: 'dilemmes', label: 'Dilemmes, choix et fins' },
   { id: 'scene', label: 'Rappel de scène' },
@@ -119,12 +121,13 @@ export const RULE_GROUPS: { id: RoleplayRuleGroup; label: string }[] = [
 ];
 
 /** Où le bloc arrive : début du prompt système, fin du dernier message, réécriture, note du prompt général. */
-export type RulePlacement = 'stable' | 'volatile' | 'rewrite' | 'system' | 'memory' | 'chat';
+export type RulePlacement = 'stable' | 'volatile' | 'rewrite' | 'proofread' | 'system' | 'memory' | 'chat';
 
 export const PLACEMENT_LABELS: Record<RulePlacement, string> = {
   stable: 'Début du prompt (système)',
   volatile: 'Fin du prompt (dernier message)',
   rewrite: 'Relance / réécriture automatique',
+  proofread: 'Appel séparé (relecture de la réponse)',
   system: 'Sous le prompt système général',
   memory: 'Appel séparé (mémoire automatique, résumé de fin)',
   chat: 'Prompt du chat (hors roleplay)',
@@ -306,6 +309,16 @@ export const ROLEPLAY_RULES: RoleplayRuleDef[] = [
     placement: "rewrite",
     description: "Ajoutée à la relance automatique quand la réponse s’est arrêtée sur un marqueur de troncature.",
     defaultText: "",
+    variables: [],
+    requirements: [],
+  },
+  {
+    id: "proofread",
+    group: "relecture",
+    title: "Relecture et mise au propre",
+    placement: "proofread",
+    description: "Consigne du second appel au modèle, en roleplay : l’IA relit son brouillon et renvoie la version mise au propre. La réponse n’est affichée qu’après cette relecture. N’entre jamais dans le prompt de réponse du roleplay.",
+    defaultText: "Tu relis un brouillon de réponse de roleplay et tu le mets au propre.\n\nMéthode :\n1. Lis le brouillon en entier avant de le corriger.\n2. Corrige l’orthographe, la grammaire, la conjugaison, les accords et la ponctuation.\n3. Repère ce qui n’appartient pas à la scène : préparation, plan, intention annoncée, raisonnement ou réflexion à voix haute, commentaire sur ta propre écriture ou sur la façon de raconter. Retire ces passages sans les remplacer et sans résumer ce qu’ils disaient.\n4. Vérifie que le brouillon respecte ce qui a été demandé :\n   - les marqueurs techniques de l’interface (balises de narration et de personnage, horloge, dilemmes, fins, commandes de scène) sont recopiés exactement, au même endroit ;\n   - les personnages parlent dans leur langue d’origine et la narration est dans la langue choisie ;\n   - le personnage de la joueuse n’agit pas, ne parle pas et ne pense pas à sa place.\n   Corrige seulement ce qui s’en écarte, au plus près du texte.\n5. Renvoie uniquement le texte mis au propre, sans introduction, sans commentaire, sans liste de corrections et sans encadrer le texte.\n\nLimites : ne réécris pas l’histoire, ne change ni les événements, ni les personnages, ni le style, ni le ton, ni la longueur de façon importante. N’ajoute aucun passage, détail ou réplique. Un passage déjà correct est recopié tel quel.",
     variables: [],
     requirements: [],
   },

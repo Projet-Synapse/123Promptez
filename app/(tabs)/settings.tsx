@@ -1261,6 +1261,36 @@ export default function SettingsScreen() {
 
               <View style={{ backgroundColor: C.bgCardAlt, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.sm }}>
                 <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>
+                  Relecture des réponses (roleplay)
+                </Text>
+                <Text style={{ fontSize: FontSize.xs, color: C.textMuted, lineHeight: 18 }}>
+                  Après le brouillon, l’IA relit sa réponse dans un second appel : elle corrige l’orthographe, retire ce qui
+                  n’est pas la scène (préparation, plan, raisonnement) et vérifie ce qui a été demandé. La réponse n’est
+                  affichée qu’une fois relue. Si la relecture échoue ou donne un texte suspect, le brouillon est gardé.
+                  La réponse prend alors environ deux fois plus de temps. La consigne de relecture se modifie dans
+                  « Règles de l’IA », rubrique « Relecture et mise au propre ».
+                </Text>
+                <Pressable
+                  onPress={() => updateProfile({ roleplay: { ...roleplay, proofread: !roleplay.proofread } })}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: roleplay.proofread }}
+                  accessibilityLabel="Relecture des réponses en roleplay"
+                  style={({ pressed }) => [{
+                    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6,
+                    paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill, borderWidth: 1,
+                    borderColor: roleplay.proofread ? C.accent : C.border,
+                    backgroundColor: roleplay.proofread ? C.accentGlow : C.bg,
+                  }, pressed && { opacity: 0.8 }]}
+                >
+                  <MaterialIcons name={roleplay.proofread ? 'check-circle' : 'radio-button-unchecked'} size={16} color={roleplay.proofread ? C.accent : C.textMuted} />
+                  <Text style={{ fontSize: FontSize.xs, color: C.textPrimary, fontWeight: '600' }}>
+                    {roleplay.proofread ? 'Activée' : 'Désactivée'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={{ backgroundColor: C.bgCardAlt, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.sm }}>
+                <Text style={{ fontSize: FontSize.body, color: C.textPrimary, fontWeight: '600' }}>
                   Liste noire de clichés
                 </Text>
                 <Text style={{ fontSize: FontSize.xs, color: C.textMuted, lineHeight: 18 }}>
