@@ -82,10 +82,25 @@ Deno.serve(async (req: Request) => {
       // un budget trop court donne une pensée survolée ET une réponse tassée.
       const supportsThinking = /2\.5-flash(?!.*lite)/.test(modelFinal);
       const gThinkingBudget = Math.min(12288, Math.max(1024, maxTokensFinal - 4096));
-      const contents = convo.map((m: any) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }],
-      }));
+      const contents = convo.map((m: any) => {
+        const parts: any[] = [];
+        if (Array.isArray(m.images)) {
+          for (const img of m.images) {
+            if (img && typeof img.base64 === 'string' && typeof img.mimeType === 'string') {
+              parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+            }
+          }
+        }
+        if (typeof m.content === 'string' && m.content.length > 0) {
+          parts.push({ text: m.content });
+        } else if (parts.length === 0) {
+          parts.push({ text: '' });
+        }
+        return {
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts,
+        };
+      });
       const gRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelFinal)}:streamGenerateContent?alt=sse`,
         {
@@ -152,6 +167,27 @@ Deno.serve(async (req: Request) => {
       ? `${systemMessage}\n\nIMPORTANT sur ton raisonnement interne : rédige-le dans la langue de l'utilisateur (le français par défaut), JAMAIS en anglais. Développe-le vraiment : analyse la demande, explore les pistes, vérifie tes conclusions — le raisonnement affiché doit être lisible et substantiel, pas un survol. Ta réponse FINALE reste complète et détaillée : le raisonnement ne la remplace pas, il la prépare.`
       : systemMessage;
 
+    const ANTHROPIC_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+    const anthropicMessages = convo.map((m: any) => {
+      if (m.role === 'user' && Array.isArray(m.images) && m.images.length > 0) {
+        const blocks: any[] = [];
+        for (const img of m.images) {
+          if (img && typeof img.base64 === 'string' && typeof img.mimeType === 'string') {
+            const mediaType = ANTHROPIC_IMAGE_TYPES.has(img.mimeType.toLowerCase()) ? img.mimeType.toLowerCase() : 'image/jpeg';
+            blocks.push({
+              type: 'image',
+              source: { type: 'base64', media_type: mediaType, data: img.base64 },
+            });
+          }
+        }
+        if (typeof m.content === 'string' && m.content.length > 0) {
+          blocks.push({ type: 'text', text: m.content });
+        }
+        return { role: 'user', content: blocks };
+      }
+      return { role: m.role, content: m.content };
+    });
+
     const apiRes = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -163,7 +199,7 @@ Deno.serve(async (req: Request) => {
         model: modelFinal,
         max_tokens: maxTokensFinal,
         system: thinkingSystemNote,
-        messages: convo,
+        messages: anthropicMessages,
         stream: true,
         ...(wantThinking ? { thinking: { type: 'enabled', budget_tokens: thinkingBudget } } : {}),
       }),

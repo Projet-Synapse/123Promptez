@@ -60,11 +60,21 @@ export interface LLMConfig {
   streaming: boolean;
 }
 
+export interface ChatAttachmentRef {
+  id: string;
+  kind: 'image' | 'file';
+  name: string;
+  mimeType: string;
+  size: number;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
+  /** Références légères vers les pièces jointes stockées localement (jamais de base64). */
+  attachments?: ChatAttachmentRef[];
   toolsUsed?: string[];
   /** Raisonnement étendu de l'IA (mode Réfléchie) — affiché repliable */
   thinking?: string;

@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { localCompletion, LOCAL_FALLBACK_MODEL } from '@/services/localAI';
+import { localCompletion, LOCAL_FALLBACK_MODEL, isVisionUnsupportedError, VISION_UNSUPPORTED_MESSAGE, type ChatImagePayload } from '@/services/localAI';
 import { withCloudFallback } from '@/services/localFallback';
 // chatService — routes to Anthropic Claude via a Supabase Edge Function, with streaming support
 import { BotConfig, KBSource, FAQItem } from '@/contexts/BotContext';
@@ -113,6 +113,7 @@ export function buildSystemPrompt(
 interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
+  images?: ChatImagePayload[];
 }
 
 // Parse a single SSE data line and extract the text delta.
@@ -181,6 +182,8 @@ export interface ChatToolExtras {
    * outils. N’écrase pas « Voir le prompt envoyé ».
    */
   isolated?: { system: string; maxTokens?: number };
+  /** Images jointes au message courant (conversations normales uniquement, hors RP). */
+  images?: ChatImagePayload[];
 }
 
 /** Fenêtre d'historique par paliers : son début ne bouge que tous les `step`
@@ -242,7 +245,7 @@ export async function sendChatMessage(
         ? `${systemPrompt}\n\n${(extra?.rules ?? defaultRules)('chatTruncatedNote', { messages: overflowCount })}`
         : systemPrompt },
       ...trimmedHistory,
-      { role: 'user', content: userMessage },
+      { role: 'user', content: userMessage, ...(extra?.images?.length ? { images: extra.images } : {}) },
     ];
   }
   // L'API Anthropic EXIGE des rôles alternés : deux messages consécutifs du
@@ -253,8 +256,12 @@ export async function sendChatMessage(
   const messages: ChatMessage[] = [];
   for (const m of raw) {
     const prev = messages[messages.length - 1];
-    if (prev && prev.role === m.role) prev.content += `\n\n${m.content}`;
-    else messages.push({ role: m.role, content: m.content });
+    if (prev && prev.role === m.role) {
+      prev.content += `\n\n${m.content}`;
+      if (m.images?.length) prev.images = [...(prev.images ?? []), ...m.images];
+    } else {
+      messages.push({ role: m.role, content: m.content, ...(m.images?.length ? { images: m.images } : {}) });
+    }
   }
   // « Voir le prompt envoyé » (Règles de l'IA) : en mémoire seulement.
   if (!isolated) recordLastPrompt(messages, !!roleplay);
@@ -375,6 +382,9 @@ export async function sendChatMessage(
 
     if (!response.ok) {
       const errText = await response.text();
+      if (extra?.images?.length && isVisionUnsupportedError(response.status, errText)) {
+        throw new Error(VISION_UNSUPPORTED_MESSAGE);
+      }
       throw new Error(`Erreur IA: ${errText}`);
     }
 
