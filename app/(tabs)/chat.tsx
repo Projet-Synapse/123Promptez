@@ -16,6 +16,8 @@ import {
 // Powered by OnSpace.AI
 // Chat screen — side drawer history + attachment button + response mode selector
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { composerStore } from '@/services/composerStore';
+import { ComposerTextInput, ComposerCounter, useComposerHasText } from '@/components/feature/ComposerField';
 import { resetSimulationForNewGame } from '@/services/simulationReset';
 import {
   View, Text, ScrollView, Pressable,
@@ -104,6 +106,8 @@ import {
   buildBranchSimulation,
   buildAlternativeEndingRecommendations,
   findConversationLocation,
+  listDerivedConversations,
+  findExistingBranchForChoice,
   type AlternativeEndingAction,
 } from '@/services/simulationEndingActions';
 import { AlternativeEndingsCard } from '@/components/feature/AlternativeEndingsCard';
@@ -1324,7 +1328,10 @@ export default function ChatScreen() {
   const { t, lang, systemInjection } = useLanguage();
   const C = useThemeColors();
 
-  const [input, setInput] = useState('');
+  // Texte du composeur : dans composerStore (hors état de l'écran) pour que chaque
+  // frappe ne re-rende pas toute la liste des messages. Voir services/composerStore.ts.
+  const setInput = composerStore.set;
+  const composerHasText = useComposerHasText();
   const [isLoading, setIsLoading] = useState(false);
   const [streamingText, setStreamingText] = useState('');
   // Raisonnement étendu (mode Réfléchie) : streamé en direct puis replié
@@ -1486,16 +1493,54 @@ export default function ChatScreen() {
 
   // ── Brouillon par conversation (web/desktop) ────────────────────
   const persistDraft = (wsId: string, convId: string, text: string) => {
+    const pending = pendingDraftRef.current;
+    if (pending && pending.wsId === wsId && pending.convId === convId) {
+      pendingDraftRef.current = null;
+      if (draftTimerRef.current) { clearTimeout(draftTimerRef.current); draftTimerRef.current = null; }
+    }
     if (Platform.OS !== 'web' || typeof localStorage === 'undefined') return;
     try {
       if (text) localStorage.setItem(draftKey(wsId, convId), text);
       else localStorage.removeItem(draftKey(wsId, convId));
     } catch {}
   };
+  // Écriture du brouillon différée : localStorage est synchrone, inutile de
+  // l'écrire à chaque frappe. Vidée au changement de conversation et à la fermeture.
+  const pendingDraftRef = useRef<{ wsId: string; convId: string; text: string } | null>(null);
+  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flushDraftSave = () => {
+    if (draftTimerRef.current) { clearTimeout(draftTimerRef.current); draftTimerRef.current = null; }
+    const p = pendingDraftRef.current;
+    pendingDraftRef.current = null;
+    if (p) persistDraft(p.wsId, p.convId, p.text);
+  };
+  const scheduleDraftSave = (wsId: string, convId: string, text: string) => {
+    if (Platform.OS !== 'web' || typeof localStorage === 'undefined') return;
+    const p = pendingDraftRef.current;
+    if (p && (p.wsId !== wsId || p.convId !== convId)) flushDraftSave();
+    pendingDraftRef.current = { wsId, convId, text };
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = setTimeout(flushDraftSave, 400);
+  };
+  const flushDraftRef = useRef(flushDraftSave);
+  flushDraftRef.current = flushDraftSave;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const flush = () => flushDraftRef.current();
+    window.addEventListener('beforeunload', flush);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('beforeunload', flush);
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
+
   // Au changement de conversation : recharge le brouillon de celle-ci
   // (sauf édition en cours — ne pas écraser le texte en cours de modification).
   const draftConvId = activeConversation?.id;
   useEffect(() => {
+    flushDraftRef.current();
     if (!draftConvId || editingMsg) return;
     if (Platform.OS !== 'web' || typeof localStorage === 'undefined') return;
     let saved = '';
@@ -2299,7 +2344,7 @@ export default function ChatScreen() {
   // (annuler ne perd donc rien, contrairement à l'ancien comportement).
   const handleEditUserMessage = (msgId: string, content: string) => {
     if (isLoading || !activeConversation) return;
-    setEditingMsg({ id: msgId, prevInput: input });
+    setEditingMsg({ id: msgId, prevInput: composerStore.get() });
     setInput(content);
     setTimeout(() => inputRef.current?.focus(), 60);
   };
@@ -2315,7 +2360,7 @@ export default function ChatScreen() {
     // NB : onPress={handleSend} passe l'événement de clic en 1er argument —
     // on n'accepte qu'une vraie chaîne comme override.
     const fromInput = typeof override !== 'string';
-    let msg = (fromInput ? input : override).trim();
+    let msg = (fromInput ? composerStore.get() : override).trim();
     if (!activeConversation) return;
     if (activeConversation.kind === 'simulation' && activeConversation.simulation?.ending && !editingMsg) return;
 
@@ -2730,6 +2775,35 @@ export default function ChatScreen() {
     const all = (activeConversation.messages ?? []) as any[];
     const cutCount = Math.max(0, Math.min(action.turn, all.length));
     const keptMsgs = all.slice(0, cutCount);
+    // Une partie alternative existe déjà depuis ce point : proposer de la reprendre
+    // plutôt que d'en recréer une vierge (qui donnait l'impression d'avoir perdu l'ancienne).
+    const existing = findExistingBranchForChoice(workspaces, activeConversation.id, keptMsgs as any, all);
+    if (existing) {
+      const n = existing.conversation.messages?.length ?? 0;
+      showAlert(
+        'Une partie alternative existe déjà',
+        `« ${existing.conversation.title} » (${n} message${n !== 1 ? 's' : ''}) est toujours conservée. Tu peux la reprendre, ou créer une nouvelle branche (l’existante reste accessible en haut de la partie terminée).`,
+        [
+          { text: 'Annuler', style: 'cancel' },
+          {
+            text: 'Reprendre la partie alternative',
+            onPress: () => {
+              if (existing.workspaceId !== activeWorkspace.id) setActiveWorkspace(existing.workspaceId);
+              setActiveConversation(existing.workspaceId, existing.conversation.id);
+            },
+          },
+          { text: 'Créer une nouvelle branche', onPress: () => createBranchDilemma(action, keptMsgs) },
+        ],
+      );
+      return;
+    }
+    createBranchDilemma(action, keptMsgs);
+  };
+
+  const createBranchDilemma = (action: Extract<AlternativeEndingAction, { type: 'branch-dilemma' }>, keptMsgs: any[]) => {
+    if (!activeConversation || !simData) return;
+    const all = (activeConversation.messages ?? []) as any[];
+    const cutCount = keptMsgs.length;
     const save = cutCount > 0 ? nearestSaveAtOrBefore(simData.saves ?? [], all, cutCount - 1) : null;
     const baseSnapshot = save ? save.snapshot : undefined;
     const nextSim = buildBranchSimulation(simData, {
@@ -2742,7 +2816,7 @@ export default function ChatScreen() {
     });
     const baseTitle = simData.world?.title?.trim() || activeConversation.title;
     forkSimulationConversation(activeWorkspace.id, {
-      title: `${baseTitle} — autre choix`,
+      title: `${baseTitle} — autre choix : ${action.suggestedOption.replace(/\s+/g, ' ').trim().slice(0, 40)}`,
       messages: keptMsgs as any,
       simulation: nextSim,
     });
@@ -3209,7 +3283,14 @@ export default function ChatScreen() {
             forkSimulationConversation(activeWorkspace.id, {
               title: `${conv.title} — branche`,
               messages: msgsUpTo(s) as any,
-              simulation: { ...s.snapshot, saves: [] },
+              simulation: buildBranchSimulation(simData, {
+                baseSnapshot: s.snapshot,
+                origin: {
+                  conversationId: conv.id,
+                  title: conv.title,
+                  endingResult: simData.ending?.result,
+                },
+              }),
             });
             setShowSimSaves(false);
             showToast('Branche créée', { tone: 'success' });
@@ -3528,6 +3609,51 @@ export default function ChatScreen() {
                   {prefix} : {loc.conversation.title}
                 </Text>
               </Pressable>
+            );
+          })()}
+
+          {/* Parties alternatives / suites issues de cette conversation : toujours accessibles,
+              même après être revenu à la partie terminée (la branche n'est jamais supprimée). */}
+          {(() => {
+            if (!isSimulation || !activeConversation) return null;
+            const derived = listDerivedConversations(workspaces, activeConversation.id);
+            if (derived.length === 0) return null;
+            const labelFor = (kind: string) =>
+              kind === 'branch' ? 'Partie alternative' : kind === 'continuation' ? 'Suite' : 'Nouvelle partie';
+            return (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ backgroundColor: '#9B59B60E', borderBottomWidth: 1, borderBottomColor: '#9B59B633', flexGrow: 0 }}
+                contentContainerStyle={{ alignItems: 'center', gap: 6, paddingHorizontal: Spacing.md, paddingVertical: 5 }}
+              >
+                <MaterialIcons name="call-split" size={14} color="#9B59B6" />
+                {derived.map((d) => {
+                  const n = d.conversation.messages?.length ?? 0;
+                  const label = `${labelFor(d.kind)} : ${d.conversation.title} (${n} msg${n !== 1 ? 's' : ''})`;
+                  return (
+                    <Pressable
+                      key={d.conversation.id}
+                      onPress={() => {
+                        if (d.workspaceId !== activeWorkspace.id) setActiveWorkspace(d.workspaceId);
+                        setActiveConversation(d.workspaceId, d.conversation.id);
+                      }}
+                      style={({ pressed }) => [{
+                        flexDirection: 'row', alignItems: 'center', gap: 4,
+                        paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.pill,
+                        borderWidth: 1, borderColor: '#9B59B666', backgroundColor: '#9B59B61A',
+                      }, pressed && { opacity: 0.75 }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Ouvrir — ${label}`}
+                    >
+                      <Text style={{ fontSize: FontSize.xs, fontWeight: '700', color: '#9B59B6' }} numberOfLines={1}>
+                        {label}
+                      </Text>
+                      <MaterialIcons name="arrow-forward" size={13} color="#9B59B6" />
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
             );
           })()}
 
@@ -4248,38 +4374,25 @@ export default function ChatScreen() {
             ) : null}
 
             <View style={{ flex: 1, gap: 2 }}>
-              <TextInput
+              <ComposerTextInput
                 ref={inputRef}
                 style={{ minHeight: 44, maxHeight: 120, backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: editingMsg ? C.warning : C.border, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, color: C.textPrimary, fontSize: FontSize.body }}
-                value={input}
-                onChangeText={(v) => {
-                  const next = isSimulation && v.length > inputMaxLength ? v.slice(0, inputMaxLength) : v;
-                  setInput(next);
-                  if (activeConversation) persistDraft(activeWorkspace.id, activeConversation.id, next);
+                transform={(v) => (isSimulation && v.length > inputMaxLength ? v.slice(0, inputMaxLength) : v)}
+                onTextChange={(next) => {
+                  if (activeConversation) scheduleDraftSave(activeWorkspace.id, activeConversation.id, next);
                 }}
                 placeholder={!isSimulation && pendingAttachments.length > 0 ? `Message + ${pendingAttachments.length} pièce${pendingAttachments.length > 1 ? 's' : ''} jointe${pendingAttachments.length > 1 ? 's' : ''}` : t('typeMessage')}
                 placeholderTextColor={C.textMuted}
-                multiline
                 maxLength={inputMaxLength}
-                onKeyPress={Platform.OS === 'web' ? (e: any) => {
-                  // Entrée envoie le message, Maj+Entrée insère un saut de ligne (évite un clic à chaque message)
-                  const composing = e?.nativeEvent?.isComposing ?? e?.isComposing;
-                  if (e?.key === 'Enter' && !e?.shiftKey && !composing) {
-                    e.preventDefault?.();
-                    handleSend();
-                  }
-                } : undefined}
+                onSubmit={() => sendRef.current()}
               />
               {isSimulation ? (
-                <Text style={{
-                  alignSelf: 'flex-end',
-                  fontSize: 10,
-                  fontFamily: 'monospace',
-                  color: input.length >= inputMaxLength ? C.error : C.textMuted,
-                  paddingHorizontal: 4,
-                }}>
-                  {input.length}/{inputMaxLength}
-                </Text>
+                <ComposerCounter
+                  max={inputMaxLength}
+                  limitColor={C.error}
+                  normalColor={C.textMuted}
+                  style={{ alignSelf: 'flex-end', fontSize: 10, fontFamily: 'monospace', paddingHorizontal: 4 }}
+                />
               ) : null}
             </View>
 
@@ -4316,11 +4429,11 @@ export default function ChatScreen() {
                   icon="send"
                   label="Envoyer"
                   onPress={() => handleSend()}
-                  disabled={!input.trim() && (isSimulation || pendingAttachments.length === 0)}
+                  disabled={!composerHasText && (isSimulation || pendingAttachments.length === 0)}
                   boxSize={44}
-                  backgroundColor={(input.trim() || (!isSimulation && pendingAttachments.length > 0)) ? C.accent : C.bgCardAlt}
+                  backgroundColor={(composerHasText || (!isSimulation && pendingAttachments.length > 0)) ? C.accent : C.bgCardAlt}
                   borderColor="transparent"
-                  color={(input.trim() || (!isSimulation && pendingAttachments.length > 0)) ? C.bg : C.textMuted}
+                  color={(composerHasText || (!isSimulation && pendingAttachments.length > 0)) ? C.bg : C.textMuted}
                   style={{ borderRadius: 22 }}
                 />
               )}
