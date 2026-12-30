@@ -164,6 +164,69 @@ export function findConversationLocation<
   return null;
 }
 
+/**
+ * Conversations issues d'une conversation donnée (branches, nouvelle partie, suite) :
+ * celles dont `simulation.originConversation.conversationId` pointe vers `originId`.
+ * Sert à retrouver une partie alternative depuis la partie terminée, pour pouvoir
+ * rebasculer vers elle au lieu de la croire perdue.
+ */
+export function listDerivedConversations<
+  TConv extends { id: string; title: string; messages?: readonly unknown[]; simulation?: SimulationData; updatedAt?: unknown },
+  TWs extends { id: string; conversations: readonly TConv[] },
+>(
+  workspaces: readonly TWs[],
+  originId?: string,
+): { workspaceId: string; conversation: TConv; kind: SimulationOriginLink['kind'] }[] {
+  if (!originId) return [];
+  const out: { workspaceId: string; conversation: TConv; kind: SimulationOriginLink['kind'] }[] = [];
+  for (const ws of workspaces) {
+    for (const conv of ws.conversations) {
+      const link = conv.simulation?.originConversation;
+      if (!link || conv.id === originId) continue;
+      if (link.conversationId !== originId) continue;
+      out.push({ workspaceId: ws.id, conversation: conv, kind: link.kind });
+    }
+  }
+  // La plus récemment modifiée d'abord.
+  const ts = (v: unknown) => {
+    const t = v instanceof Date ? v.getTime() : Date.parse(String(v ?? ''));
+    return Number.isFinite(t) ? t : 0;
+  };
+  return out.sort((a, b) => ts(b.conversation.updatedAt) - ts(a.conversation.updatedAt));
+}
+
+/**
+ * Parmi les conversations issues de `originId`, retrouve une branche déjà créée
+ * pour le même choix alternatif (même message de départ). Évite de recréer une
+ * branche vierge alors que la partie alternative existe déjà.
+ */
+export function findExistingBranchForChoice<
+  TConv extends { id: string; title: string; messages?: readonly { role: string; content: string }[]; simulation?: SimulationData; updatedAt?: unknown },
+  TWs extends { id: string; conversations: readonly TConv[] },
+>(
+  workspaces: readonly TWs[],
+  originId: string,
+  keptMessages: readonly { id?: string }[],
+  originMessages?: readonly { id?: string }[],
+): { workspaceId: string; conversation: TConv } | null {
+  const derived = listDerivedConversations(workspaces, originId).filter((d) => d.kind === 'branch');
+  const lastKeptId = keptMessages.length ? keptMessages[keptMessages.length - 1]?.id : undefined;
+  for (const d of derived) {
+    const msgs = d.conversation.messages ?? [];
+    const idx = msgs.findIndex((m: any) => m.id === lastKeptId);
+    // La branche part du même point si elle contient le dernier message conservé
+    // et qu'ensuite elle a pris un autre chemin (ou n'a encore rien joué).
+    if (idx >= 0 && idx === keptMessages.length - 1) {
+      // Branche partie plus loin : le message suivant est encore celui de l'origine.
+      const nextOrigin = originMessages?.[keptMessages.length]?.id;
+      const nextBranch = (msgs[keptMessages.length] as any)?.id;
+      if (nextOrigin && nextBranch && nextOrigin === nextBranch) continue;
+      return { workspaceId: d.workspaceId, conversation: d.conversation as TConv };
+    }
+  }
+  return null;
+}
+
 const normCmp = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 function clipText(s: string, max: number): string {
