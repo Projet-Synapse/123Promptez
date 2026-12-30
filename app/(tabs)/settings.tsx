@@ -22,6 +22,8 @@ import { ThemedInput, SliderRow, IconButton, Toggle } from '@/components';
 import { Spacing, Radius, FontSize, FontWeight, normalizeHex, buildThemeColors } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { LLM_MODELS, WEB_SEARCH_ENGINES, APP_LANGUAGES } from '@/constants/config';
+import { AIProviderSwitch } from '@/components/feature/AIProviderSwitch';
+import { normalizeGeminiModel } from '@/services/aiProvider';
 import {
   listLocalModels, isOllamaModel, ollamaModelName, pingOllamaModel,
   OLLAMA_PROVIDER, type LocalModel,
@@ -207,7 +209,7 @@ export default function SettingsScreen() {
   const [keyTest, setKeyTest] = useState<{ state: 'testing' | 'ok' | 'error'; message: string } | null>(null);
   const testApiKey = async () => {
     const key = (bot.apiKey ?? '').trim();
-    const model = bot.llmConfig.model || 'claude-sonnet-5';
+    const model = normalizeGeminiModel(bot.llmConfig.model) || 'claude-sonnet-5';
     // Modèle local : pas de clé — on vérifie qu'Ollama répond avec ce modèle.
     if (isOllamaModel(model)) {
       setKeyTest({ state: 'testing', message: 'Test du modèle local…' });
@@ -229,10 +231,10 @@ export default function SettingsScreen() {
           setKeyTest({ state: 'error', message: 'Ce n’est pas une clé AI Studio : une clé Gemini commence par « AIza… » ou « AQ.… ». Copie la valeur complète depuis aistudio.google.com ▸ Obtenir une clé API.' });
           return;
         }
-        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Dis: ok' }] }], generationConfig: { maxOutputTokens: 8 } }),
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Dis: ok' }] }], generationConfig: { maxOutputTokens: 256, thinkingConfig: { thinkingLevel: 'minimal' } } }),
         });
       } else {
         res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -293,7 +295,7 @@ export default function SettingsScreen() {
     return () => { alive = false; };
   }, []);
 
-  const currentModelId = bot.llmConfig.model;
+  const currentModelId = normalizeGeminiModel(bot.llmConfig.model);
   const selectedModel = LLM_MODELS.find(m => m.id === currentModelId)
     ?? localModels?.find(m => m.id === currentModelId)
     ?? (isOllamaModel(currentModelId)
@@ -591,6 +593,8 @@ export default function SettingsScreen() {
 
         {section === 'aiConfig' ? (
           <>
+            <AIProviderSwitch />
+
             {/* ── API Key ────────────────────────────────────────────── */}
             <View style={{ backgroundColor: C.bgCard, borderRadius: Radius.lg, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.md }}>
               <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
@@ -600,7 +604,7 @@ export default function SettingsScreen() {
                 <ThemedInput
                   value={bot.apiKey}
                   onChangeText={v => updateBot({ apiKey: v })}
-                  placeholder="sk-... (OpenAI, Anthropic, etc.)"
+                  placeholder={(bot.llmConfig.model || '').startsWith('gemini') ? 'Clé Gemini : AIza… ou AQ.…' : 'sk-... (OpenAI, Anthropic, etc.)'}
                   secureTextEntry={!apiKeyVisible}
                   mono
                   style={{ flex: 1 }}
@@ -677,6 +681,11 @@ export default function SettingsScreen() {
               <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
                 Modèle LLM
               </Text>
+              {bot.llmConfig.localAI?.enabled ? (
+                <Text style={{ fontSize: FontSize.xs, color: C.textMuted }}>
+                  Choisis ici le modèle Gemini à utiliser. L’IA locale reste active tant que tu ne cliques pas sur « Gemini » en haut de cette page.
+                </Text>
+              ) : null}
               <Pressable
                 onPress={() => setShowModels(v => !v)}
                 style={({ pressed }) => [{
@@ -706,16 +715,16 @@ export default function SettingsScreen() {
                       style={({ pressed }) => [{
                         flexDirection: 'row' as const, alignItems: 'center' as const, padding: Spacing.md,
                         borderBottomWidth: 1, borderBottomColor: C.border,
-                        backgroundColor: model.id === bot.llmConfig.model ? C.accentGlow : 'transparent',
+                        backgroundColor: model.id === currentModelId ? C.accentGlow : 'transparent',
                       }, pressed && { opacity: 0.75 }]}
                     >
                       <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: FontSize.body, color: model.id === bot.llmConfig.model ? C.accent : C.textPrimary, fontWeight: '500' }}>
+                        <Text style={{ fontSize: FontSize.body, color: model.id === currentModelId ? C.accent : C.textPrimary, fontWeight: '500' }}>
                           {model.label}
                         </Text>
                         <Text style={{ fontSize: FontSize.xs, color: C.textMuted, marginTop: 2 }}>{model.provider}</Text>
                       </View>
-                      {model.id === bot.llmConfig.model ? <MaterialIcons name="check" size={18} color={C.accent} /> : null}
+                      {model.id === currentModelId ? <MaterialIcons name="check" size={18} color={C.accent} /> : null}
                     </Pressable>
                   ))}
 
@@ -786,6 +795,11 @@ export default function SettingsScreen() {
               <Text style={{ fontSize: FontSize.sm, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}>
                 Paramètres de génération
               </Text>
+              {!bot.llmConfig.localAI?.enabled && (bot.llmConfig.model || '').startsWith('gemini') ? (
+                <Text style={{ fontSize: FontSize.xs, color: C.textMuted }}>
+                  Les modèles Gemini actuels n’utilisent plus la température ni le Top P. Ces réglages restent enregistrés et s’appliquent à ton IA locale.
+                </Text>
+              ) : null}
 
               <View style={{ backgroundColor: C.bgCardAlt, borderRadius: Radius.md, borderWidth: 1, borderColor: C.border, padding: Spacing.md, gap: Spacing.xs }}>
                 <SliderRow label="Température" value={bot.llmConfig.temperature} min={0} max={2} step={0.05}

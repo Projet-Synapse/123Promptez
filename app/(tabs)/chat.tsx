@@ -1,3 +1,4 @@
+import { AIProviderSwitch } from '@/components/feature/AIProviderSwitch';
 import { AttachmentChips } from '@/components/feature/AttachmentChips';
 import type { ChatAttachmentRef } from '@/contexts/BotContext';
 import type { ChatImagePayload } from '@/services/localAI';
@@ -3497,6 +3498,7 @@ export default function ChatScreen() {
             ) : null}
           </View>
 
+          <AIProviderSwitch compact disabled={isLoading} />
           {/* Lien rapide vers la conversation d'origine (ex. partie terminée par une fin) */}
           {(() => {
             if (!isSimulation || !simData?.originConversation) return null;

@@ -74,14 +74,19 @@ Deno.serve(async (req: Request) => {
     // ── Gemini (Google AI Studio) — clé personnelle requise ──
     if (modelFinal.startsWith('gemini')) {
       if (!personal) {
-        throw new Error('Aucune clé Gemini — colle ta clé Google AI Studio (gratuite, aistudio.google.com) dans Builder ▸ Paramètres ▸ Clé API');
+        throw new Error('Aucune clé Gemini — colle ta clé Google AI Studio (gratuite, aistudio.google.com) dans Paramètres ▸ Config IA ▸ Clé API');
       }
-      // Raisonnement visible : Gemini 2.5 Flash expose ses « thoughts » via
-      // includeThoughts (Flash-Lite ne le supporte pas → on n'active pas).
-      // Budget réflexion généreux (mais ≥4096 tokens réservés à la réponse) :
-      // un budget trop court donne une pensée survolée ET une réponse tassée.
-      const supportsThinking = /2\.5-flash(?!.*lite)/.test(modelFinal);
+      // Compatibilité avec les anciennes versions installées de l'appli.
+      const geminiModel = typeof modelFinal === 'string' && modelFinal === 'gemini-2.5-flash'
+        ? 'gemini-helium'
+        : modelFinal === 'gemini-2.5-flash-lite' ? 'gemini-3.5-flash-lite' : modelFinal;
+      const modernGemini = !/^gemini-(1\.|2\.)/.test(geminiModel);
+      // Raisonnement visible via includeThoughts, en mode Réfléchie.
+      const supportsThinking = modernGemini || /2\.5-flash(?!.*lite)/.test(geminiModel);
       const gThinkingBudget = Math.min(12288, Math.max(1024, maxTokensFinal - 4096));
+      const thinkingLevel = thinking === true ? 'high'
+        : jsonMode === true ? 'low'
+        : geminiModel === 'gemini-3.5-flash-lite' ? 'low' : 'medium';
       const contents = convo.map((m: any) => {
         const parts: any[] = [];
         if (Array.isArray(m.images)) {
@@ -102,7 +107,7 @@ Deno.serve(async (req: Request) => {
         };
       });
       const gRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelFinal)}:streamGenerateContent?alt=sse`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:streamGenerateContent?alt=sse`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': personal },
@@ -121,8 +126,11 @@ Deno.serve(async (req: Request) => {
             generationConfig: {
               maxOutputTokens: maxTokensFinal,
               ...(jsonMode === true ? { responseMimeType: 'application/json' } : {}),
-              ...(typeof temperature === 'number' ? { temperature } : {}),
-              ...(thinking === true && supportsThinking ? { thinkingConfig: { includeThoughts: true, thinkingBudget: gThinkingBudget } } : {}),
+              // Les modèles Gemini récents ont abandonné la température.
+              ...(!modernGemini && typeof temperature === 'number' ? { temperature } : {}),
+              ...(modernGemini
+                ? { thinkingConfig: { thinkingLevel, ...(thinking === true ? { includeThoughts: true } : {}) } }
+                : thinking === true && supportsThinking ? { thinkingConfig: { includeThoughts: true, thinkingBudget: gThinkingBudget } } : {}),
             },
           }),
         },
