@@ -25,7 +25,7 @@ export const DEFAULT_LOCAL_AI: LocalAIConfig = {
   enabled: false, url: 'http://localhost:11434', protocol: 'ollama',
   narrativeModel: '', memoryModel: '', fallbackGemini: false,
 };
-export const LOCAL_FALLBACK_MODEL = 'gemini-2.5-flash-lite';
+export const LOCAL_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 export function localBaseUrl(config: LocalAIConfig): string {
   const u = new URL(config.url.trim());
   if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password || u.search || u.hash) {

@@ -1,3 +1,4 @@
+import { normalizeGeminiModel } from '@/services/aiProvider';
 import { addUnknownSpeakersToMemory, collectSpeakerCandidates } from '@/services/unknownSpeakerMemory';
 
 import { defaultRules, type RuleRender } from '@/services/roleplayRules';
@@ -254,7 +255,7 @@ export async function completeOnce(opts: {
     },
     body: JSON.stringify({
       messages,
-      model: opts.model || 'claude-sonnet-5',
+      model: normalizeGeminiModel(opts.model) || 'claude-sonnet-5',
       temperature: 0.2,
       maxTokens: opts.maxTokens ?? 4096,
       topP: 0.9,

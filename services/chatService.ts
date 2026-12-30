@@ -1,3 +1,4 @@
+import { normalizeGeminiModel } from '@/services/aiProvider';
 import { Platform } from 'react-native';
 import { localCompletion, LOCAL_FALLBACK_MODEL, isVisionUnsupportedError, VISION_UNSUPPORTED_MESSAGE, type ChatImagePayload } from '@/services/localAI';
 import { withCloudFallback } from '@/services/localFallback';
@@ -300,7 +301,7 @@ export async function sendChatMessage(
 
   // bot.llmConfig.model is already a real Claude model ID (see constants/config.ts
   // LLM_MODELS); fall back to Sonnet if it's ever unset or stale.
-  const model = bot.llmConfig.model || 'claude-sonnet-5';
+  const model = normalizeGeminiModel(bot.llmConfig.model) || 'claude-sonnet-5';
 
   // ── MODÈLE LOCAL (Ollama sur ce PC) : appel direct, sans Edge, sans quota.
   // Les outils serveur (GitHub, Supabase) n'existent pas sur ce chemin ; les
@@ -337,7 +338,7 @@ export async function sendChatMessage(
   if (model.startsWith('gemini')) {
     const geminiKey = String((bot as any).apiKey ?? '').trim();
     if (!geminiKey) {
-      throw new Error('Aucune clé Gemini — colle ta clé Google AI Studio (gratuite, aistudio.google.com) dans Builder ▸ Paramètres ▸ Clé API');
+      throw new Error('Aucune clé Gemini — colle ta clé Google AI Studio (gratuite, aistudio.google.com) dans Paramètres ▸ Config IA ▸ Clé API');
     }
   }
 
